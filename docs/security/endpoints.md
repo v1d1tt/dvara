@@ -1,0 +1,198 @@
+# All routes
+
+One row for each route: who can call it, what comes in, which limit it has, and the slice that builds it. A test fails when the server has a route without a row here, or a row without a route after its slice is merged.
+
+## Rules for every route
+
+1. **Closed by default.** A route without a rule for 'who' refuses everybody.
+2. **Own records only.** Each query starts from the caller. A foreign or unknown ID gives 404.
+3. **Input** goes through a Pydantic schema with sizes. Unknown fields give 422.
+4. **Output** goes through a schema too. No route returns a whole database row.
+5. **Writes** need the CSRF header. Reads change nothing.
+6. **Safe to send twice.** 'Create' calls carry a key that the page makes once. Answers carry the turn number.
+7. **Errors** are short. They hold a code for the page, never a stack trace.
+8. **Tests** for each route: not signed in, wrong role, record of another user, broken input, over the limit.
+
+## Who
+
+| Word | Meaning |
+|---|---|
+| all | Everybody, also without sign-in |
+| person | Signed in |
+| holder | The person, candidate or visitor that the interview belongs to |
+| member | A member of the team that the record belongs to. For the demo workspace everybody can read. |
+| owner | The owner of that team |
+| candidate | Has the cookie of exactly one invite. The cookie of a visitor works in the same way for one trial question. |
+| job | Knows the secret of the scheduled jobs |
+
+## Limits
+
+| Class | Limit |
+|---|---|
+| read | 120 a minute for each caller |
+| write | 30 a minute for each caller |
+| open | 20 a minute for each IP address |
+| speech | 60 pieces a minute for each interview |
+| ai | 20 a minute for each caller, and the units of the budget |
+
+## Public
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| GET /api/health | all | - | open | 1 |
+| GET /api/health/models | all | - | open, saved for 60 s | 5 |
+| GET /api/budget | all | - | open, saved for 60 s | 5 |
+| POST /api/trial | all | type | open, 1 a day | 5 |
+
+## Sign-in (django-allauth)
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| GET /_allauth/browser/v1/config | all | - | open | 2 |
+| GET, DELETE /_allauth/browser/v1/auth/session | all | - | open | 2 |
+| POST /_allauth/browser/v1/auth/provider/redirect | all | provider, way back | open | 2 |
+| GET, POST /_allauth/browser/v1/auth/provider/signup | all | email | open | 2 |
+| GET, DELETE /_allauth/browser/v1/auth/sessions | person | - | write | 2 |
+| GET, DELETE /_allauth/browser/v1/account/providers | person | provider | write | 2 |
+| GET /accounts/github/login/callback/ | all | code, state | open | 2 |
+| GET /accounts/google/login/callback/ | all | code, state | open | 2 |
+
+The package has more routes, for example for passwords and for mobile apps. They stay closed, and a test proves it.
+
+## Me
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| GET /api/me | person | - | read | 2 |
+| PATCH /api/me | person | name, time zone, 18+, Google service on or off | write | 2 |
+| DELETE /api/me | person | the word 'delete' | write | 2 |
+| POST /api/me/own-account | person | - | write | 5 |
+| GET /api/me/own-account/callback | person | code | write | 5 |
+| DELETE /api/me/own-account | person | - | write | 5 |
+
+## Teams
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| GET /api/teams | person | - | read | 2 |
+| POST /api/teams | person | name | write | 2 |
+| GET /api/teams/{team} | member | - | read | 2 |
+| PATCH /api/teams/{team} | owner | name, contact line | write | 2 |
+| DELETE /api/teams/{team} | owner | the team name | write | 2 |
+| DELETE /api/teams/{team}/members/{person} | owner, or the member | - | write | 2 |
+| POST /api/teams/{team}/owner | owner | person | write | 2 |
+| POST /api/teams/{team}/member-invites | owner | - | write | 2 |
+| DELETE /api/teams/{team}/member-invites/{invite} | owner | - | write | 2 |
+| POST /api/member-invites/open | person | token | open | 2 |
+| POST /api/member-invites/accept | person | token | open | 2 |
+| POST /api/teams/{team}/own-account | owner | - | write | 5 |
+| DELETE /api/teams/{team}/own-account | owner | - | write | 5 |
+
+## Interviews
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| GET /api/interviews | person | type, page | read | 3 |
+| POST /api/interviews | person | type, length, topics, voice | ai | 3 |
+| GET /api/interviews/{id} | holder | - | read | 3 |
+| DELETE /api/interviews/{id} | person who holds it | - | write | 3 |
+| POST /api/interviews/{id}/start | holder | - | ai | 3 |
+| POST /api/interviews/{id}/answers | holder | turn, text, signals | ai | 3 |
+| POST /api/interviews/{id}/hint | holder | turn | ai | 3 |
+| POST /api/interviews/{id}/end | holder | - | write | 3 |
+| POST /api/interviews/{id}/continue | holder | - | ai, only after the AI failed | 3 |
+| POST /api/interviews/{id}/speech | holder | turn, piece number, WAV | speech | 4 |
+| PUT /api/interviews/{id}/code | holder | turn, language, code, test results | write | 9 |
+| PUT /api/interviews/{id}/drawing | holder | turn, drawing | write | 10 |
+| GET /api/interviews/{id}/report | holder, but never a candidate | - | read | 8 |
+
+## Practice
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| GET /api/practice/profile | person | - | read | 7 |
+| PUT /api/practice/profile | person | CV text, job description, date, level, minutes | ai | 7 |
+| POST /api/practice/repos | person | name, commit, files | ai | 7 |
+| DELETE /api/practice/repos/{repo} | person | - | write | 7 |
+| POST /api/practice/drills | person | topic | ai | 11 |
+| POST /api/practice/retries | person | question | ai | 11 |
+| GET /api/practice/questions/{question}/answers | person | - | read | 11 |
+| POST /api/practice/self-checks | person | topic, points that I named | write | 11 |
+| GET /api/practice/map | person | - | read | 12 |
+| GET /api/practice/plan | person | - | read | 12 |
+
+## Hiring
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| GET /api/teams/{team}/openings | member | state | read | 13 |
+| POST /api/teams/{team}/openings | member | title, description, next steps, camera | write | 13 |
+| GET /api/openings/{opening} | member | - | read | 13 |
+| PATCH /api/openings/{opening} | member | title, next steps, state | write | 13 |
+| DELETE /api/openings/{opening} | owner | the title | write | 13 |
+| POST /api/openings/{opening}/draft | member | wishes | ai | 13 |
+| PUT /api/openings/{opening}/guide | member | guide | write, 409 when locked | 13 |
+| POST /api/openings/{opening}/copy | member | - | write | 13 |
+| POST /api/openings/{opening}/test-runs | member | - | ai | 14 |
+| GET /api/openings/{opening}/invites | member | - | read | 14 |
+| POST /api/openings/{opening}/invites | member | label, end date, extra time | write | 14 |
+| PATCH /api/invites/{invite} | member | end date, stop | write | 14 |
+| POST /api/invites/{invite}/attempts | member | reason | write | 14 |
+| GET /api/openings/{opening}/candidates | member | - | read | 14 |
+| GET /api/candidates/{candidate} | member | - | read | 16 |
+| DELETE /api/candidates/{candidate} | member | the label | write | 16 |
+| GET /api/candidates/{candidate}/hidden-tests | member | - | read | 16 |
+| POST /api/candidates/{candidate}/test-results | member | results | write | 16 |
+| GET /api/flags/{flag}/picture | member | - | read | 15 |
+| GET /api/candidates/{candidate}/rating | member | - | read, only the own rating | 17 |
+| PUT /api/candidates/{candidate}/rating | member | scores, reasons | write, 409 when sent | 17 |
+| POST /api/candidates/{candidate}/rating/send | member | - | write | 17 |
+| GET /api/candidates/{candidate}/scores | member who sent a rating | - | read, else 403 with a reason | 17 |
+| GET /api/openings/{opening}/comparison | member | - | read | 17 |
+| GET /api/openings/{opening}/decisions | member | - | read | 18 |
+| POST /api/openings/{opening}/decisions | member | candidate, outcome, reason | write | 18 |
+
+`GET /api/candidates/{candidate}` never holds the AI scores. They have their own route, which stays closed until the caller has sent a rating.
+
+## Candidate
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| POST /api/candidate/open | all | token | open | 14 |
+| POST /api/candidate/consent | all | token, name, consent text version, camera | open | 14 |
+| POST /api/candidate/decline | all | token | open. Deletes the answers. | 14 |
+| PUT /api/candidate/cv | candidate | CV text | write | 14 |
+| POST /api/candidate/flags | candidate | kind, time, picture | write, 20 pictures for each interview | 15 |
+| GET /api/candidate/pictures | candidate | - | read | 15 |
+| GET /api/candidate/pictures/{flag} | candidate | - | read | 15 |
+
+The token stands behind a `#` in the link (`/i#token`). A browser never sends that part to a server, so it does not appear in logs. The page sends it in the body.
+
+## Jobs
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| GET /api/jobs/check-models | job | - | once a day | 5 |
+| GET /api/jobs/delete-old | job | - | once a day | 5 |
+| GET /api/jobs/close-stale | job | - | once a day | 5 |
+
+## Attacks that the tests try
+
+| # | Attack | Where |
+|---|---|---|
+| 1 | Script in a name, an answer, code or a drawing | every page that shows text |
+| 2 | Another ID in the address | every route with an ID |
+| 3 | Guess `/admin` | there is no admin page |
+| 4 | Look for a key in the page files | build check in CI |
+| 5 | Orders to the AI in a CV, a repo, a job description or an answer | judge, writer, interviewer |
+| 6 | Extra fields such as `role: owner` | every write |
+| 7 | Send own scores, points or test results | answers, code, ratings |
+| 8 | Call a job or a callback directly | jobs, own account, sign-in |
+| 9 | Send the same call 100 times at once | answers, invites, reservations, ratings |
+| 10 | Negative, zero and huge numbers | extra time, minutes, page, scores |
+| 11 | Guess an invite token | open, consent, accept |
+| 12 | Database text in a search field | names, labels, filters |
+| 13 | Keys in the repo | secret scan in CI and at GitHub |
+| 14 | A file that is not a picture or not a WAV | speech, flags |
+| 15 | Code that tries to reach the page, the cookies or the API | locked frame |
+| 16 | Read AI scores before the own rating | candidate page, comparison |
