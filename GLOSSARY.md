@@ -1,0 +1,105 @@
+# Glossary
+
+Each word below has one meaning everywhere in Dvara: in the code, the database, the pages and the documents. If the code needs a new word, add it here first.
+
+## People and teams
+
+| Word | Meaning |
+|---|---|
+| **Person** | Somebody with an account. One person can practise as a student and also be a member of teams. |
+| **Student** | A person who uses the practice side. |
+| **Team** | A workspace for recruiters. Its data is never visible to another team. |
+| **Member** | A person in a team. A member is the `owner` or a `recruiter`. A team has exactly one owner. |
+| **Candidate** | Somebody who does an interview through an invite. A candidate has no account. |
+| **Visitor** | Somebody who is not signed in. A visitor can try one question and look at the demo workspace. |
+| **Demo workspace** | A team with made-up candidates. Everybody can read it. Nobody can change it. |
+
+## Interview
+
+| Word | Meaning |
+|---|---|
+| **Interview** | One session, from the first question to the report. |
+| **Mode** | Why the interview exists: `practice`, `drill`, `retry`, `candidate`, `test_run` or `trial`. |
+| **Type** | The kind of a question: `cv` (CV and project), `concepts` (computer science and machine learning), `coding`, `design` (system design) or `behavioural`. |
+| **Outline** | The main questions of one interview. It is fixed before the first question. |
+| **Question** | What the interviewer asks. A question is a **main question** or a **follow-up**. |
+| **Point** | One idea that a deep answer explains. Each question has 3 to 5 points. |
+| **Why point** | A point that says why something works, what it costs or where it fails. |
+| **Fact point** | A point that a program decides, for example 'the visible tests pass'. No model decides it. |
+| **Reference** | The trusted answer to a question. Points come from it. |
+| **Turn** | One question together with its answer. Turns have the numbers 1, 2, 3 and so on. |
+| **Sentence** | A numbered part of an answer. The server cuts each answer into sentences. |
+| **Depth** | The level of one answer: `surface`, `partial` or `deep`. |
+| **False claim** | A sentence that says something technically wrong about the topic. |
+| **Follow-up** | A question about the same main question. It is `harder`, `missing_point` or `easier`. |
+| **Hint** | Help that the interviewer gives when the person asks for it. The report shows each hint. |
+| **Transcript** | All turns in order. It keeps the words as heard and the words after a correction. |
+| **Signal** | A fact that the page records with a turn, for example 'the tab was left 2 times'. |
+
+## Report
+
+| Word | Meaning |
+|---|---|
+| **Skill** | The ability that a question measures, for example 'Explains trade-offs'. A report has one result per skill. |
+| **Evidence** | What proves a point: a sentence, lines of code, a test result or a part of the drawing. |
+| **Quote** | Evidence that is a sentence. The server copies it from the transcript. No model writes it. |
+| **Score** | A number from 0 to 5 for one skill. A fixed rule makes it from the points. |
+| **No score** | The skill was not asked. This is different from a score of 0. |
+| **Report** | The result page of one interview. It never has one total score. |
+
+## Practice
+
+| Word | Meaning |
+|---|---|
+| **Profile** | What a student gives for the practice: CV, public code, job description, interview date, level and minutes per day. |
+| **Topic** | One subject of the question content, for example `os.deadlock`. |
+| **Skill map** | All topics of a student with their level and the day when they are due again. |
+| **Due** | The topic must come back today, or its day has passed. |
+| **Box** | The step of a topic, from 1 to 5. A higher box means a longer time until the topic comes back. |
+| **Daily plan** | What to practise on each day until the interview date. |
+| **Drill** | Practice of one question. It takes about 5 minutes. |
+| **Retry** | A new answer to an old question. The page compares both answers. |
+| **Tip** | A signal, written as advice. Only the student sees it. |
+
+## Hiring
+
+| Word | Meaning |
+|---|---|
+| **Opening** | The job that a team wants to fill. Do not call it 'role': a role is what a member has in a team. |
+| **Guide** | The skills, questions and points of an opening. The first invite locks it. |
+| **Test run** | A member does the interview of an opening before the guide is locked. |
+| **Invite** | A link for one candidate. It has an end date. |
+| **Consent** | The candidate's agreement, given after the page says what is recorded, who sees it and for how long. |
+| **Flag** | A signal that a recruiter sees. A flag is a fact. It never changes a score. |
+| **Flag picture** | The one still picture of a camera flag. The candidate can see it too. |
+| **Rating** | The scores that one member gives to one interview. Other members see it only after they send their own. |
+| **Decision** | One line in the decision log: `advance`, `hold` or `decline`, with a written reason. |
+
+## AI and limits
+
+| Word | Meaning |
+|---|---|
+| **Interviewer** | The AI job that writes the next question. |
+| **Judge** | The AI job that finds the sentence for each point. |
+| **Writer** | The AI job that writes the reason, the better answer and the next step in a report. |
+| **Listener** | The AI job that turns speech into text. |
+| **Voice** | The computer voice that speaks the questions. It runs in the visitor's browser. |
+| **Backup** | The second model for a job. It takes over when the first one fails. |
+| **Unit** | The measure for free AI use. One unit is one Cloudflare 'neuron'. |
+| **Budget** | The units that the site, a person or a team can use on one day. |
+| **Reservation** | The units that the server puts aside before an interview starts, so that it cannot stop in the middle. |
+| **Own account** | The OpenRouter account of a person or a team. The budgets do not apply to it. |
+
+## Code
+
+| Word | Meaning |
+|---|---|
+| **Locked frame** | The part of the page where code runs. It has no network, no storage and no way to the rest of the page. |
+
+## Content
+
+| Word | Meaning |
+|---|---|
+| **Card** | One concept question with its reference, points, follow-ups and sources. |
+| **Problem** | One coding task with visible tests and hidden tests. |
+| **Brief** | One system design task. Do not call it 'prompt': a prompt is a text for a model. |

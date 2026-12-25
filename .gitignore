@@ -1,1 +1,33 @@
+# Secrets and local settings
 .env
+.env.*
+!.env.example
+.vercel/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+staticfiles/
+
+# Page
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Score report
+evals/data/
+evals/.quarto/
+.Rproj.user/
+.Rhistory
+
+# Computer
+.DS_Store

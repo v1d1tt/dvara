@@ -1,7 +1,13 @@
-# EightFold-Agentic-AI-Track-A
+# Dvara
 
-status: never got built properly will do soon and then make it public
+An AI interviewer that asks follow-up questions and shows the exact words behind each score. It is for students who practise and for small teams that hire.
 
+**Status:** the plan is finished and the build has started. There is no live site yet.
 
-• Event: APOGEE 2026 (Under Steel Skies) at BITS Pilani, hosted by the AI Club with Eightfold AI.
-• Focus: Building autonomous agentic AI systems that pursue goals, use tools, chain reasoning steps, and act without constant human intervention—rather than simple prompt wrappers.
+- [The plan](docs/PRD.md): what is in, what is out, and how we check that it is done
+- [The decisions](docs/adr/): why each larger choice was made, with test results
+- [The words](GLOSSARY.md) that the code and the pages use
+
+## Where it comes from
+
+The idea comes from the Agentic AI Hackathon by AI Club and Eightfold.AI at APOGEE 2026, BITS Pilani. The hackathon code is kept at the tag [`hackathon-v1`](https://github.com/v1d1tt/dvara/tree/hackathon-v1). Dvara is a new product and uses none of it.
