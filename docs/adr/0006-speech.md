@@ -44,7 +44,7 @@ The download is 70.7 MB. The voice needs about 570 MB of memory in Chromium. On 
 
 ## The test for the listener
 
-The limits were written before the first run. The owner reads 8 texts with technical words, speaks once freely and records silence.
+The limits were written before the first run. The owner reads 8 texts with technical words and answers 2 questions freely. The 8 texts decide, because their words are known. The test adds silence and quiet noise itself.
 
 | Limit | Value |
 |---|---|
