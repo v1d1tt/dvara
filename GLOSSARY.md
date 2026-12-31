@@ -83,7 +83,7 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Judge** | The AI job that finds the sentence for each point. |
 | **Writer** | The AI job that writes the reason, the better answer and the next step in a report. |
 | **Listener** | The AI job that turns speech into text. |
-| **Voice** | The computer voice that speaks the questions. It runs in the visitor's browser. |
+| **Voice** | The computer voice that speaks the questions. It runs in the visitor's browser. The person who answers chooses `delia` (American English) or `aditya` (Indian English). |
 | **Backup** | The second model for a job. It takes over when the first one fails. |
 | **Unit** | The measure for free AI use. One unit is one Cloudflare 'neuron'. |
 | **Budget** | The units that the site, a person or a team can use on one day. |
@@ -96,10 +96,17 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 |---|---|
 | **Locked frame** | The part of the page where code runs. It has no network, no storage and no way to the rest of the page. |
 
+## Pages
+
+| Word | Meaning |
+|---|---|
+| **Question card** | The coloured card in the interview room. It shows one main question, the answer and the follow-up. |
+| **Skill card** | The coloured card in a report. It shows one skill with its score, its quotes and what was missing. |
+
 ## Content
 
 | Word | Meaning |
 |---|---|
-| **Card** | One concept question with its reference, points, follow-ups and sources. |
+| **Card** | One concept question with its reference, points, follow-ups and sources. A part of a page is never only 'card': say 'question card' or 'skill card'. |
 | **Problem** | One coding task with visible tests and hidden tests. |
 | **Brief** | One system design task. Do not call it 'prompt': a prompt is a text for a model. |

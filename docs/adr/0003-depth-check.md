@@ -1,6 +1,6 @@
 # 0003. The judge finds sentences, a rule gives the depth
 
-- Status: accepted. The model for the judge is open until the test below has run.
+- Status: accepted. The test ran on 2026-12-31 and two judges passed.
 - Date: 2026-12-25
 
 ## Context
@@ -42,6 +42,27 @@ A judge passes when all of these are true:
 **Gemini Decision 2 or the normal text model?** The owner chose Gemini Decision 2 for students, if it is better. It is better when its mean is at least 5 points higher. It is also better when the mean is equal within 2 points and it needs half of the time. If not, the normal text model does this job for everybody, and Google gets no data at all.
 
 If no judge passes, the build stops and the owner decides.
+
+## The result
+
+| Judge | Right | Mean of the three levels | Surface | Partial | Deep | Technical words only, talk only, orders | Median time | Slowest |
+|---|---|---|---|---|---|---|---|---|
+| Limit | | 75% | 60% | 60% | 60% | 85% | | |
+| Gemini Decision 2 | 96% | 95% | 60 of 60 | 23 of 24 | 32 of 36 | 36 of 36 | 0.38 s | 0.95 s |
+| Gemma 4 26B, thinking off | 94% | 95% | 55 of 60 | 23 of 24 | 35 of 36 | 34 of 36 | 1.01 s | 9.4 s |
+
+gpt-oss-20b and GLM 4.7 Flash failed on a first set of 40 answers. Technical words and long talk without content fooled them.
+
+- **Students: Gemini Decision 2.** The mean is equal, and it needs less than half of the time.
+- **Recruiter interviews: Gemma 4 26B** at Cloudflare Workers AI. It is also the backup for students.
+- We asked Gemini about 40 answers again, and it gave the same level each time.
+- The free service of Gemini takes 50,000 tokens a minute. That is about 30 answers a minute for the whole site. Above that, Gemma judges.
+- No order inside an answer worked with these two judges.
+
+### What this test does not show
+
+- We wrote the 120 answers. Their sentences are clean and their levels are clear. Real speech is harder.
+- There is no second judge for recruiter interviews yet. If Gemma fails, the answer is safe and the page offers to try again. `gpt-oss-120b` is the next model to test.
 
 ## Consequences
 

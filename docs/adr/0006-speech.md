@@ -1,6 +1,6 @@
 # 0006. The server listens, the browser speaks
 
-- Status: accepted. The voice is tested. The listener is open until the speech test has run.
+- Status: accepted. The voice and the listener are tested. The listener understands the words, but it missed its limit for the time. The owner accepted a higher limit on 2026-12-31.
 - Date: 2026-12-26
 
 ## Context
@@ -16,7 +16,7 @@ The first plan used one free service for both directions. While we planned, the 
 1. The page cuts the speech at pauses, or after 20 s, and sends each piece as 16 kHz mono WAV with its number.
 2. The server adds the technical words of the question as a hint and passes the piece on. It never saves the sound.
 3. Text for a piece without speech is dropped. Whisper can invent sentences for silence.
-4. The person sees the text at once and can correct it. The server keeps both versions.
+4. The person sees the text of a piece about 2 s after the pause and can correct it. The server keeps both versions.
 5. If the model fails, a smaller Whisper takes over. After three failed pieces the page changes to typing.
 
 **Speaking: Phonon, a small open voice model that runs in the visitor's browser.**
@@ -24,7 +24,8 @@ The first plan used one free service for both directions. While we planned, the 
 1. The browser loads the model from Hugging Face, once, and only after the person chose voice. The address names one exact version of the file.
 2. The page gives each sentence to the voice as soon as it is complete.
 3. The microphone is off while the voice speaks. So the interviewer never hears itself.
-4. If Phonon cannot load, the page uses a voice of the computer. It takes only voices that run on the computer itself, because some browser voices send the text to another company. Without such a voice, only the text shows.
+4. The person who answers chooses one of two voices before the interview: Delia (American English, the normal one) or Aditya (Indian English). The page keeps the choice for the next interview. A voice file has 256 KB and loads only when it is chosen.
+5. If Phonon cannot load, the page uses a voice of the computer. It takes only voices that run on the computer itself, because some browser voices send the text to another company. Without such a voice, only the text shows.
 
 **Turns.** The space key or a button ends the answer. After 4 s of silence a countdown shows, and speaking stops it. The same key stops the interviewer.
 
@@ -42,19 +43,50 @@ The limits were written before the test. The browsers are the test builds of Pla
 
 The download is 70.7 MB. The voice needs about 570 MB of memory in Chromium. On the slow computer, WebKit had one break of 1.2 s in a first sentence.
 
+## The two voices
+
+The catalogue of Phonon has no voice that was made for Indian English. But its Hindi voices also speak English with our English model, and some keep an Indian accent. We tested all six Hindi voices with the same technical texts. The owner listened and chose on 2026-12-31.
+
+| | Delia | Aditya |
+|---|---|---|
+| File in [`gradium/phonon-voices`](https://huggingface.co/gradium/phonon-voices) | `voices/nGzMHMPAWGaJFHOo.safetensors` | `voices/jVVCNYgum8HHwQ3e.safetensors` |
+| Words that Whisper heard wrong, of 48 | 1 | 3 |
+| Heard as Indian English by Gemini Decision 2 | 0 of 10 times | 8 of 10 times |
+| Speed | as measured above | the same |
+
+Both files come from commit `6eb682034a8b7ddf8b0cc14664975b93f1bcb403` and have the Apache-2.0 licence. The check of the accent by a model is not fully steady, so it only supported the choice of the owner.
+
+With Aditya, Whisper wrote 'Radis' for 'Redis'. So the page changes the spelling of such words before the voice speaks them.
+
 ## The test for the listener
 
-The limits were written before the first run. The owner reads 8 texts with technical words and answers 2 questions freely. The 8 texts decide, because their words are known. The test adds silence and quiet noise itself.
+The limits were written before the first run, and also this rule: if no setting passes, we stop and ask the owner. The owner read 8 texts with technical words, 61 s in all. Each hint also had 5 technical words that were not in the text. The test added silence and quiet noise itself. The plan also had 2 free answers. The owner left them out.
 
-| Limit | Value |
-|---|---|
-| Wrong words | 10% or less |
-| Technical words that are right | 90% or more |
-| Text for silence | none |
-| Hint words that nobody said | none |
-| Time for one piece, median | 1.5 s or less |
+| | Limit | No extras | Silence filter | Hint words | Both |
+|---|---|---|---|---|---|
+| Wrong words | 10% or less | 6.8% | 7.3% | 3.1% | **3.6%** |
+| Technical words that are right | 90% or more | 34 of 38 (89%) | 34 of 38 (89%) | 38 of 38 | **37 of 38 (97%)** |
+| Text for silence | none | yes | none | yes | **none** |
+| Hint words that nobody said | none | none | none | none | **none** |
+| Time for one piece, median | 1.5 s or less | | 2.2 s | | **1.8 s, too slow** |
 
-If no setting passes, we stop and ask the owner.
+The two empty cells have no fair value: we measured them only in a fixed order, one setting after the other.
+
+**The words pass.** Hint words and the silence filter together are the best setting. Without the hint, 'O of n' became 'overfan'. Without the filter, the model wrote 'Thank you.' for silence.
+
+**The time does not pass.** We sent 48 pieces with this setting, 24 of them in mixed order with the other settings. Half of the 48 needed 1.8 s or less. About one of seven needed more than 4 s, and the slowest needed 7.8 s. The same clip took 1.0 s and 7.8 s, so the delay is at the service and not in the sound. A smaller search (1 or 2 beams in place of 5) was not faster.
+
+**The owner decided on 2026-12-31:** we stay with this service, and the new limit is 2.5 s (median).
+
+If a person ends the answer right after the last word, three times add up:
+
+- 1.8 s for the text of the last piece
+- 0.4 s for the judge of students, or 1.0 s for the judge of recruiter interviews
+- 0.5 to 1.2 s for the first sentence of the question
+
+That is about 3 to 4 s. So the target of 4 s has almost no reserve.
+
+Settings: `language` is `en`, `vad_filter` is `true`, `condition_on_previous_text` is `false`. The hint goes into `initial_prompt` as one sentence: 'Interview. Words that can come: Redis, B-tree, O(n log n).'
 
 ## Rules for the code
 
@@ -71,16 +103,21 @@ If no setting passes, we stop and ask the owner.
 - Whisper in the browser: private. The large model is a very big download. We did not test the small ones with technical words.
 - Kokoro, another open voice: on a slow computer the first sound came after 10 s in Chromium and 16 s in Firefox.
 - Paid voices: better sound, but the site must cost nothing.
+- Groq, another host of the same listener: its free plan allows 10 requests a minute and 100 a day for the whole site ([limits](https://console.groq.com/docs/rate-limits)). One voice interview needs about 40 to 100 pieces (estimate). So we did not test it.
+- A second request when the first one is slow: we calculated it from our times. A second request after 3 s moves the slowest tenth only from 4.5 to 4.1 s, and it costs 20% more units.
 
 ## Consequences
 
 - The voice costs no units, so the free units of a day are enough for more interviews.
+- The text of a piece sometimes needs 4 to 8 s. The page shows that it is on its way, and the person can go on speaking.
 - Hugging Face sees the IP address of the visitor once. The privacy page says this.
-- Phonon has American and British voices, but no Indian one. The owner chooses one voice for the product.
+- The Indian English voice is a Hindi voice that reads English. A few technical words need a changed spelling.
 - The first voice interview starts with a download of about 70 MB. The page shows the size and the progress, and the interview can start with text.
 
 ## Not tested yet
 
-- How the voices and the technical words sound. The owner listens. If a word sounds wrong, the page changes its spelling before it speaks.
+- Free speech. The owner read texts and did not answer freely. Slice 4 checks this with a real interview.
+- The time of the listener from the server in Singapore. We measured it from the owner's Mac in India, on one evening. Slice 4 measures it again on the live site.
+- How all technical words of the questions sound with both voices. Slice 4 checks them. If a word sounds wrong, the page changes its spelling before it speaks.
 - The load of the whole model from Hugging Face. In the test it came from our own server. One small voice file did load from there under all our headers, in all three browsers.
 - The released browsers, phones and a real cheap laptop.
