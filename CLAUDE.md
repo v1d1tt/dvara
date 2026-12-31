@@ -11,6 +11,7 @@ The plan is `docs/PRD.md`. It is the final scope: a feature is in the plan or it
 - **Names:** issue #NN is slice NN. The PR title is `Slice NN: <ticket title>`. PR numbers do not match, because GitHub counts issues and PRs together.
 - **Merging:** the owner gave the merge rights on 2026-12-25. The agent merges a PR when every check is green. From slice 1 on, use auto-merge: `gh pr merge <n> --auto --merge --delete-branch`.
 - **Public repo:** ask the owner before the repo becomes public.
+- **Domain:** ask the owner before anything uses the owner's own domain. The site stays at `dvara.vercel.app`.
 - **README:** update it in the same commit as the slice. It never promises something that is not live.
 - **Docs first:** look up each library and platform in Context7 before you write code for it.
 - **Learning notes:** each slice adds `docs/learning/NN.md`: what was built, how the code flows, why each library, versions, 2 or 3 interview questions with answers.
