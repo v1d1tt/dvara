@@ -45,7 +45,7 @@ A model only finds which sentence proves which point. A fixed rule, printed on t
 
 ## Brand Commitments
 
-- The name is Dvara, a Sanskrit word for a door or gateway. The address is `dvara.viditarora.me`.
+- The name is Dvara, a Sanskrit word for a door or gateway. The address is `dvara.vercel.app`.
 - Simple English, short sentences. No praise that nobody earned.
 
 ## Evidence on Hand

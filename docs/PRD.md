@@ -425,7 +425,6 @@ Slices 1 to 3 come one after the other. Then 4, 5 and 6 are built at the same ti
 
 | When | Step |
 |---|---|
-| Done | The look. The Neon database: region Singapore, plan Free, Auth off, connected to the project `dvara`. The Vercel GitHub app has access to the repo. The Cloudflare and Google keys. The two voices and the speech clips. |
-| Before slice 2 | Make the sign-in apps at GitHub and Google. Add the DNS record for `dvara.viditarora.me`. |
-| Before slice 3 | Put the Cloudflare and Google keys into the Vercel project. |
+| Done | The look. The Neon database: region Singapore, plan Free, Auth off, connected to the project `dvara`. The Vercel GitHub app has access to the repo. The Cloudflare and Google keys. The two voices and the speech clips. The three AI keys are in the Vercel project. |
+| Before slice 2 | Make the sign-in apps at GitHub and Google. |
 | At the end | 3 real practice interviews. Choose the licence. Say yes before the repo becomes public. |
