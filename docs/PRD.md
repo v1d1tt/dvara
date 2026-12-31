@@ -34,7 +34,7 @@ The owner of this project is the first student. All users are 18 or older.
 ### Must have, both sides
 
 1. Five types of questions: CV and project, concepts, live coding, system design, behavioural.
-2. Voice first. Typing works at any time. The transcript is live. A misheard word can be corrected.
+2. Voice first. The person who answers chooses the voice of the interviewer: American or Indian English. Typing works at any time. The transcript is live. A misheard word can be corrected.
 3. After each answer the judge finds the depth: surface, partial or deep. Then the interviewer asks a follow-up or moves on.
 4. Each skill gets a score from 0 to 5 with quotes and a reason. Without evidence there is no score.
 5. Simple words, grammar mistakes and an accent never lower a score.
@@ -97,7 +97,7 @@ On 2026-12-25 we read how real products guide a candidate and a recruiter, for e
 1. Sign in with GitHub or Google. Say that you are 18 or older.
 2. Setup, about 5 minutes: CV (the browser reads the PDF), up to 3 public repos, the job description, the interview date, the level (internship, new graduate, experienced) and minutes per day. Each field can stay empty.
 3. Home shows today's plan: due topics, the next interview and the days that are left.
-4. Choose a type and a length (short or full), or take what the plan proposes. Test the microphone.
+4. Choose a type and a length (short or full), or take what the plan proposes. Choose the voice and test the microphone.
 5. The interviewer speaks and the text shows. You answer by voice or keyboard. You can skip, ask for a hint, or end the interview.
 6. The report is ready in less than one minute. Open a skill to see the points and quotes.
 7. Retry a weak question, or do a drill. The skill map and the daily plan change.
@@ -117,7 +117,7 @@ On 2026-12-25 we read how real products guide a candidate and a recruiter, for e
 1. Open the link. Read who asks, what the interview covers, how long it takes and which browsers work.
 2. Read the consent page: what is recorded, which services get which data, who sees it, when it is deleted, and that people decide. Accept or decline.
 3. Choose whether the camera check runs. Without it the report says 'camera off'.
-4. Test microphone and voice. Type your answers if you prefer that. If there are questions about your CV, add it here. The PDF stays in the browser.
+4. Choose the voice and test it with the microphone. Type your answers if you prefer that. If there are questions about your CV, add it here. The PDF stays in the browser.
 5. Do the interview. After a lost connection, open the same link again.
 6. The last page says what happens next and shows the flag pictures, if there are any.
 
@@ -241,7 +241,7 @@ A short interview has about half of the questions. For coding and system design 
 
 | Moment | Target (median) |
 |---|---|
-| Text of a spoken piece | 1.5 s |
+| Text of a spoken piece | 2.5 s |
 | First word of the next question after 'I am done' | 4 s |
 | Voice after the first sentence arrives | 0.5 s |
 | Report after the last answer | 60 s |
@@ -266,7 +266,7 @@ Versions were checked on 2026-12-25. The column 'Usual default' names what an AI
 | Code editor | Monaco | none | CodeMirror 6 | Small, and it works on a tablet. |
 | Drawing | own canvas | tldraw | Excalidraw | MIT licence. Its data is easy to turn into text. |
 | Text models | OpenAI | Groq, Gemini, OpenRouter | Cloudflare Workers AI | 10,000 free units a day. No training on our data and no storage ([statement](https://developers.cloudflare.com/workers-ai/platform/data-usage/)). |
-| Judge for students | the same text model | Kev | Gemini Decision 2 (owner) | Built for typed decisions. It stays only if our own test shows a gain (ADR 0003). |
+| Judge for students | the same text model | Kev | Gemini Decision 2 (owner) | Built for typed decisions. In our own test it was as good as the text model and needed less than half of the time (ADR 0003). |
 | Package tools | npm, pip | bun, Poetry | pnpm 12, uv | pnpm runs no install scripts of packages and waits one day before it takes a new release ([source](https://pnpm.io/supply-chain-security)). |
 | Checks | ESLint, Prettier, Jest | oxlint, ty | Biome, Vitest, Playwright, Ruff, pytest, mypy with django-stubs | mypy knows the relations between Django models. The newer `ty` does not know reverse relations yet. |
 | Score report | a Python notebook | Observable | R and Quarto (owner) | Strong tools for agreement between graders, and new in this portfolio. |
@@ -352,6 +352,7 @@ Rules for the build:
 - **Bad network:** the user always sees a clear state, keeps the typed text and can try again. Tests cover: offline, slow, 30 s without an answer, a login page in place of the API, the same request twice, an expired sign-in, the AI service down.
 - **Safe to send twice:** each answer carries its turn number. Each 'create' request carries a key that the page makes once.
 - **Sizes:** 320, 375, 768 and 1280 pixels, without sideways scrolling. Coding and system design need 768 pixels or more, and the page says this before the start.
+- **Look:** [DESIGN.md](../DESIGN.md). The owner chose it on 2026-12-31. Every page uses its colours, type and parts.
 - **Access:** WCAG 2.2 AA. Every action works with the keyboard. Each spoken question is also text. Colour never carries a meaning alone.
 - **Browsers:** the last two versions of Chrome, Edge, Firefox and Safari.
 - **Tests:** each rule of the engine is a plain function with a table of cases. Model calls are replaced in tests; a separate script asks the real models.
@@ -361,12 +362,12 @@ Rules for the build:
 
 Four risks were tested before any code. If one of them fails, the work stops and the owner decides.
 
-| Risk | State on 2026-12-26 | What we do |
+| Risk | State on 2026-12-31 | What we do |
 |---|---|---|
 | C++ does not run well in the browser | **Passed** in three browser engines, also in the locked frame ([0007](adr/0007-code-in-a-locked-frame.md)) | Tell the student what is different. No problem needs deep recursion. |
 | Django does not stream on Vercel | **Passed** on the real host ([0001](adr/0001-django-on-vercel.md)) | Slice 1 proves the database connection there. |
-| The listener does not understand the owner's accent or technical words | Open. The test is ready and needs a key and 10 clips ([0006](adr/0006-speech.md)). | The person corrects the text before it is sent. Typing always works. |
-| The judge cannot tell deep answers from surface ones | Open. The test with 120 answers is ready and needs two keys ([0003](adr/0003-depth-check.md)). | A rule gives the score, not the model. The report shows each quote. |
+| The listener does not understand the owner's accent or technical words | **Passed** for the words: 96% right, and 37 of 38 technical words. The time missed its limit: 1.8 s in place of 1.5 s. The owner accepted 2.5 s ([0006](adr/0006-speech.md)). | The person corrects the text before it is sent. Typing always works. |
+| The judge cannot tell deep answers from surface ones | **Passed** with 120 answers: 96% right for students, 94% for recruiter interviews ([0003](adr/0003-depth-check.md)) | A rule gives the score, not the model. The report shows each quote. |
 
 | Risk | What we do |
 |---|---|
@@ -424,8 +425,7 @@ Slices 1 to 3 come one after the other. Then 4, 5 and 6 are built at the same ti
 
 | When | Step |
 |---|---|
-| Before slice 1 | Choose the look from the drawn screens. Add the Neon database from the Vercel Marketplace: region Singapore, plan Free, Auth off, connected to the project `dvara`. Give the Vercel GitHub app access to the repo. |
+| Done | The look. The Neon database: region Singapore, plan Free, Auth off, connected to the project `dvara`. The Vercel GitHub app has access to the repo. The Cloudflare and Google keys. The two voices and the speech clips. |
 | Before slice 2 | Make the sign-in apps at GitHub and Google. Add the DNS record for `dvara.viditarora.me`. |
-| Before slice 3 | Cloudflare account ID and token. Google AI Studio key. |
-| Before slice 4 | 10 short voice clips. Choose the interviewer's voice. |
+| Before slice 3 | Put the Cloudflare and Google keys into the Vercel project. |
 | At the end | 3 real practice interviews. Choose the licence. Say yes before the repo becomes public. |

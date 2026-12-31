@@ -42,7 +42,7 @@ The plan is `docs/PRD.md`. The tickets are GitHub issues #1 to #21 on `v1d1tt/dv
 
 ### Design
 
-The look is in `docs/design/ui-direction.md` after slice 1. The owner chooses it from drawn screens. Use the `impeccable` skill for pages.
+The look is in `DESIGN.md`, with pictures in `docs/design/`. The owner chose it on 2026-12-31. Read it before you build a page. Use the `impeccable` skill for pages.
 
 ### Domain docs
 

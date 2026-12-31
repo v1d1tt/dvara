@@ -7,6 +7,7 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 - [The plan](docs/PRD.md): what is in, what is out, and how we check that it is done
 - [The decisions](docs/adr/): why each larger choice was made, with test results
 - [The words](GLOSSARY.md) that the code and the pages use
+- [The look](DESIGN.md) of the pages, with pictures
 
 ## Where it comes from
 
