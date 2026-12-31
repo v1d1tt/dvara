@@ -1,6 +1,6 @@
 # 0010. A static React app with types from the server
 
-- Status: accepted. Slice 1 proves the marked points.
+- Status: accepted. Slice 1 proved the open points on 2026-12-31.
 - Date: 2026-12-25
 
 ## Context
@@ -22,11 +22,11 @@ Scripts come only from our own site, plus `'wasm-unsafe-eval'` for WebAssembly. 
 
 Every page also sends the two isolation headers of [0006](0006-speech.md). So a picture from another site does not load without its permission. We use none, not even the profile pictures of GitHub and Google.
 
-## To prove in slice 1
+## Proven in slice 1
 
-- `openapi-typescript` 7.13 asks for TypeScript 5. The app uses TypeScript 7. The tool must run with its own copy. If that fails, `@hey-api/openapi-ts` is the other choice.
-- vanilla-extract, TanStack Router and Vitest with Vite 8 and TypeScript 7.
-- The strict header with React Aria.
+- `openapi-typescript` 7.13 fails with TypeScript 7. It works with its own copy of TypeScript 5, which `pnpm-workspace.yaml` gives it.
+- vanilla-extract 1.21, TanStack Router 1.172 and Vitest 5.1 work with Vite 8.4 and TypeScript 7.1.
+- React Aria works with the strict header. It adds one small style tag to the page. The header allows exactly this tag by its hash. When an update of React Aria changes the tag, the browser tests fail and the hash must be made again.
 
 ## Options considered
 

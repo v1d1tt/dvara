@@ -1,0 +1,26 @@
+# The Vercel CLI does not read .gitignore. No secret and no local file may go up.
+.env
+.env.*
+**/.env
+**/.env.*
+.git
+.github
+.claude
+.impeccable
+.local
+.serena
+.vercel
+docs
+*.md
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+**/tests
+**/playwright-report
+**/test-results
+**/*.log
+**/.DS_Store

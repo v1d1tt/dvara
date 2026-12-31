@@ -365,7 +365,7 @@ Four risks were tested before any code. If one of them fails, the work stops and
 | Risk | State on 2026-12-31 | What we do |
 |---|---|---|
 | C++ does not run well in the browser | **Passed** in three browser engines, also in the locked frame ([0007](adr/0007-code-in-a-locked-frame.md)) | Tell the student what is different. No problem needs deep recursion. |
-| Django does not stream on Vercel | **Passed** on the real host ([0001](adr/0001-django-on-vercel.md)) | Slice 1 proves the database connection there. |
+| Django does not stream on Vercel | **Passed** on the real host ([0001](adr/0001-django-on-vercel.md)) | Slice 1 also proved the database connection there. |
 | The listener does not understand the owner's accent or technical words | **Passed** for the words: 96% right, and 37 of 38 technical words. The time missed its limit: 1.8 s in place of 1.5 s. The owner accepted 2.5 s ([0006](adr/0006-speech.md)). | The person corrects the text before it is sent. Typing always works. |
 | The judge cannot tell deep answers from surface ones | **Passed** with 120 answers: 96% right for students, 94% for recruiter interviews ([0003](adr/0003-depth-check.md)) | A rule gives the score, not the model. The report shows each quote. |
 
