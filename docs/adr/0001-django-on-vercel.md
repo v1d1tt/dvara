@@ -43,6 +43,14 @@ Two requests in one day got no answer for 50 to 60 s. All repeats were normal, a
 - The free plan is for non-commercial use.
 - Only `vercel.json` belongs to the host. The app is plain Django and static files, so it can move.
 
-## Not tested yet
+## The database, tested in slice 1
 
-Neon behind its pooler from Vercel, and many server copies against the connection limit. Slice 1 proves both.
+On 2026-12-31 a build on Vercel called the database through the pooler of Neon. Each call held its connection for 0.4 s.
+
+| 20 calls at the same time from | Errors | Most connections of the app |
+|---|---|---|
+| 1 copy of the server | 0 | 3 |
+| 4 copies | 0 | 8 |
+| 20 copies | 0 | 14 |
+
+The limit of the database is 112. The numbers also hold connections that the pooler had kept open from the row above. The direct address works too, and migrations use it. The build ran in Washington, not in the function in Singapore.

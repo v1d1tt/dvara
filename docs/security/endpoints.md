@@ -40,6 +40,7 @@ One row for each route: who can call it, what comes in, which limit it has, and 
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
 | GET /api/health | all | - | open | 1 |
+| GET /api/health/database | all | - | open, saved for 60 s | 1 |
 | GET /api/health/models | all | - | open, saved for 60 s | 5 |
 | GET /api/budget | all | - | open, saved for 60 s | 5 |
 | POST /api/trial | all | type | open, 1 a day | 5 |
@@ -173,7 +174,7 @@ The token stands behind a `#` in the link (`/i#token`). A browser never sends th
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
 | GET /api/jobs/check-models | job | - | once a day | 5 |
-| GET /api/jobs/delete-old | job | - | once a day | 5 |
+| GET /api/jobs/delete-old | job | - | once a day | 1 |
 | GET /api/jobs/close-stale | job | - | once a day | 5 |
 
 ## Attacks that the tests try

@@ -1,6 +1,49 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {
-    "deploymentEnabled": false
-  }
+  "regions": ["sin1"],
+  "services": {
+    "web": {
+      "root": "web/",
+      "framework": "vite",
+      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+    },
+    "server": {
+      "root": "server/",
+      "framework": "django",
+      "entrypoint": "config.asgi:application",
+      "buildCommand": "sh build.sh"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "server" } },
+    { "source": "/_allauth/(.*)", "destination": { "service": "server" } },
+    { "source": "/accounts/(.*)", "destination": { "service": "server" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ],
+  "schedules": {
+    "delete-old": {
+      "schedule": "0 20 * * *",
+      "path": "/api/jobs/delete-old",
+      "requestMethod": "GET"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o='; img-src 'self' data: blob:; connect-src 'self' https://huggingface.co https://*.hf.co https://api.github.com https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; form-action 'self' https://github.com https://accounts.google.com; base-uri 'none'; object-src 'none'"
+        },
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
+        { "key": "Cross-Origin-Embedder-Policy", "value": "require-corp" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "same-origin" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
 }

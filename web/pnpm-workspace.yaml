@@ -1,0 +1,12 @@
+# esbuild works without its install script. The script only makes the start a little faster.
+allowBuilds:
+  esbuild: false
+
+# openapi-typescript 7 needs the program interface of TypeScript 5, which version 7 no longer has.
+# So it gets its own copy, and the app keeps the new one.
+packageExtensions:
+  openapi-typescript@7:
+    dependencies:
+      typescript: ^5.9.3
+overrides:
+  "openapi-typescript>typescript:peer": "-"
