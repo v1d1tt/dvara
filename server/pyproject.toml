@@ -1,0 +1,42 @@
+[project]
+name = "dvara-server"
+version = "0.1.0"
+description = "The server of Dvara"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django>=6.1.4,<6.2",
+    "django-ninja>=1.8.0,<2",
+    "psycopg[binary,pool]>=3.3.11,<4",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs[compatible-mypy]>=6.1.4",
+    "mypy>=2.5.0",
+    "pytest>=9",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.8",
+    "uvicorn>=0.58.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.mypy]
+strict = true
+plugins = ["mypy_django_plugin.main"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "DJ", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S603"]
