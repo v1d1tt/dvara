@@ -258,7 +258,8 @@ Slice 5 built them. ![The first page, the result of one question, and the first 
 - **Tabs:** 46 px high, 97, 94 and 91% as wide as the card. They show only a name. The done tab has a check mark and the word 'done'.
 - **Wash:** the deep colour rises from the lower edge while the person speaks. A blue-grey comes from the upper edge while the interviewer speaks. It rises fast and falls slowly, so it follows the voice and does not flicker.
 - **Follow-up:** the first question gets smaller (14.5 px, `soft`). Only the sentence that the follow-up is about stays. The new question comes on a white slip over the lower part of the card.
-- **State line:** words at the left of the buttons say who speaks, for example 'Your turn. Speak.' The wash is never the only sign.
+- **State line:** words at the left of the buttons say who speaks, for example 'Your turn. Speak.' The wash is never the only sign. The same place shows the countdown.
+- **Room by voice:** the field stays, because spoken and typed words stand in the same text. The main button is 'Answer now' while the interviewer speaks and 'I am done' after that. 'Type instead' and 'Speak instead' change the way at any time. [Picture](docs/design/voice-room.png)
 
 ### Skill card
 

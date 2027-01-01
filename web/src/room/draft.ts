@@ -1,5 +1,6 @@
 import type { components } from '../api/schema'
 import type { Interview } from './calls'
+import type { Piece } from './speech'
 
 type Signals = components['schemas']['Signals']
 
@@ -11,6 +12,8 @@ export type Draft = {
   openedAt: number
   /** The tab is in the background since then. */
   awaySince: number | null
+  /** The number of the last spoken piece whose words are in the text. */
+  pieces: number
 } & Signals
 
 const keyOf = (interview: string) => `dvara-draft-${interview}`
@@ -20,6 +23,7 @@ export const newDraft = (turn: number, now: number, text = ''): Draft => ({
   text,
   openedAt: now,
   awaySince: null,
+  pieces: 0,
   away_times: 0,
   away_seconds: 0,
   pasted_characters: 0,
@@ -51,6 +55,20 @@ export const typed = (draft: Draft, text: string, now: number): Draft => ({
   first_character_seconds:
     draft.first_character_seconds ?? (text ? seconds(draft.openedAt, now) : null),
 })
+
+/** Adds the words of new pieces at the end. A piece without a text yet stops the later ones, so the
+ * order stays right. What the person changed by hand stays as it is. */
+export function heard(draft: Draft, turn: number, pieces: Piece[], now: number): Draft {
+  if (draft.turn !== turn) return draft
+  let next = draft
+  for (const { number, text } of pieces) {
+    if (number <= (next.pieces ?? 0)) continue
+    if (text === null) break
+    const all = [next.text.trimEnd(), text].filter(Boolean).join(' ')
+    next = { ...(text ? typed(next, all, now) : next), pieces: number }
+  }
+  return next
+}
 
 export const pasted = (draft: Draft, characters: number): Draft => ({
   ...draft,

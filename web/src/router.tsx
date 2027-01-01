@@ -79,6 +79,11 @@ const routes = [
   createRoute({ ...route, path: '/status', component: StatusPage }),
   createRoute({ ...route, path: '/privacy', component: PrivacyPage }),
   createRoute({ ...route, path: '/terms', component: TermsPage }),
+  createRoute({
+    ...route,
+    path: '/licences',
+    component: lazyRouteComponent(() => import('./legal/LicencesPage'), 'LicencesPage'),
+  }),
 ] as const
 
 export const router = createRouter({

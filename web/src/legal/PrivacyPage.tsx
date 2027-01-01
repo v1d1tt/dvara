@@ -44,8 +44,12 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>How you answered:</strong> for each answer, how often and how long you left the
-            tab, how many characters you pasted, and when you began to type. In practice nobody else
+            tab, how many characters you pasted, and when your answer began. In practice nobody else
             sees this.
+          </li>
+          <li>
+            <strong>If you speak:</strong> the text of each piece of your speech as the listener
+            heard it, its length, and your settings for the voice. We never save the sound.
           </li>
           <li>
             <strong>Your own account at OpenRouter,</strong> if you connect one: the key that
@@ -117,6 +121,17 @@ export function PrivacyPage() {
             model. We ask only for companies that do not keep the texts and do not train on them.
             What OpenRouter itself saves about your account stands in its own rules.
           </li>
+          <li>
+            <strong>If you speak,</strong> Cloudflare Workers AI also gets the sound, cut into
+            pieces of at most 20 seconds, and the technical words of the question. It turns the
+            sound into text. On your own account, OpenRouter gets the sound in its place. The sound
+            goes through our server, and we never write it down there. Cloudflare says that it does
+            not keep it, and at OpenRouter we ask only for companies that do not keep it.
+          </li>
+          <li>
+            The voice of the interviewer runs in your browser. So no service gets the sentences that
+            it speaks.
+          </li>
           <li>None of them gets your name or your email address from us.</li>
         </ul>
       </Sheet>
@@ -132,6 +147,10 @@ export function PrivacyPage() {
             and of the sign-in.
           </li>
           <li>GitHub or Google know that you signed in to Dvara.</li>
+          <li>
+            If you choose the voice Delia or Aditya, your browser loads its files from Hugging Face,
+            in most cases only once. Hugging Face sees your IP address then.
+          </li>
         </ul>
       </Sheet>
       <Sheet title="Cookies">
@@ -141,6 +160,10 @@ export function PrivacyPage() {
           visitors who try one question, and it ends after 24 hours. The page also keeps an opened
           invite link in the tab until you join or close the tab. An answer that you did not send
           yet stays in the tab too, until you send it or close the tab.
+        </p>
+        <p>
+          If you choose the voice Delia or Aditya, its files stay in your browser, about 70 MB. They
+          hold nothing about you. They go away when you delete the data of this site in the browser.
         </p>
       </Sheet>
       <Sheet title="When you delete something">

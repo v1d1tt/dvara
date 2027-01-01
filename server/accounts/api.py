@@ -55,6 +55,9 @@ def own_account_out(
     return OwnAccountOut(last_four=last_four, works=account.key() is not None)
 
 
+Voice = Literal["delia", "aditya", "device"]
+
+
 class Me(Schema):
     email: str
     name: str
@@ -62,6 +65,9 @@ class Me(Schema):
     is_adult: bool
     is_complete: bool
     google_service: bool
+    voice_on: bool
+    voice: Voice | None
+    only_i_end: bool
     sign_ins: list[LinkedWay]
     own_account: OwnAccountOut | None
 
@@ -83,6 +89,12 @@ class MeChange(Input):
     # Nobody can take it back: a person under 18 deletes the account.
     is_adult: Literal[True] | None = None
     google_service: bool | None = None
+    voice_on: bool | None = None
+    voice: Voice | None = None
+    only_i_end: bool | None = None
+
+
+CHOICES = ("google_service", "voice_on", "voice", "only_i_end")
 
 
 class DeleteWord(Input):
@@ -109,6 +121,9 @@ def describe(caller: Person) -> Me:
         is_adult=caller.adult_confirmed_at is not None,
         is_complete=caller.is_complete,
         google_service=caller.google_service,
+        voice_on=caller.voice_on,
+        voice=caller.voice or None,  # type: ignore[arg-type]
+        only_i_end=caller.only_i_end,
         sign_ins=[
             LinkedWay(way=account.provider, label=account.extra_data.get("label", ""))
             for account in accounts
@@ -140,9 +155,10 @@ def change_me(request: PersonRequest, change: MeChange) -> Me:
             caller.time_zone = change.time_zone
         if change.is_adult and caller.adult_confirmed_at is None:
             caller.adult_confirmed_at = timezone.now()
-        if change.google_service is not None:
-            caller.google_service = change.google_service
-        caller.save(update_fields=["name", "time_zone", "adult_confirmed_at", "google_service"])
+        for name in CHOICES:
+            if (value := getattr(change, name)) is not None:
+                setattr(caller, name, value)
+        caller.save(update_fields=["name", "time_zone", "adult_confirmed_at", *CHOICES])
     return describe(caller)
 
 

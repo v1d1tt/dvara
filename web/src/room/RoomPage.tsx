@@ -4,6 +4,7 @@ import { useMachine } from '@xstate/react'
 import { useEffect } from 'react'
 import { GoBackLater } from '../account/Gate'
 import { Problem } from '../api/client'
+import { useVoiceChoice } from '../voice/choice'
 import { After, Before, Closed } from './Around'
 import { room } from './machine'
 import { Question } from './Question'
@@ -23,10 +24,15 @@ function gateOf(error: unknown): '/sign-in' | '/welcome' | undefined {
 
 function Room({ id }: { id: string }) {
   const [now, send] = useMachine(room, { input: { id } })
-  const { interview, isSaved } = now.context
-  const [draft, change] = useDraft(id, interview, isSaved)
+  const { interview } = now.context
+  const [draft, change] = useDraft(id, now.context)
 
-  const isOffline = now.matches('offline')
+  // A visitor types and has no settings.
+  const choice = useVoiceChoice(interview !== null && interview.length !== 'one')
+  const { voice, onlyIEnd } = choice
+  useEffect(() => send({ type: 'CHOOSE', choice: { voice, onlyIEnd } }), [send, voice, onlyIEnd])
+
+  const isOffline = now.matches({ interview: 'offline' })
   useEffect(() => {
     if (!isOffline) return
     const online = () => send({ type: 'TRY_AGAIN' })
@@ -45,11 +51,11 @@ function Room({ id }: { id: string }) {
     [queries],
   )
 
-  const gate = now.matches('gone') && gateOf(now.context.error)
+  const gate = now.matches({ interview: 'gone' }) && gateOf(now.context.error)
   if (gate) return <GoBackLater to={gate} />
-  if (now.matches('gone') || !interview) return <Closed now={now} send={send} />
-  if (now.matches('finished')) return <After interview={interview} />
+  if (now.matches({ interview: 'gone' }) || !interview) return <Closed now={now} send={send} />
+  if (now.matches({ interview: 'finished' })) return <After interview={interview} />
   const open = interview.turns.at(-1)
-  if (!open) return <Before now={now} send={send} interview={interview} />
-  return <Question {...{ now, send, interview, open, draft, change }} />
+  if (!open) return <Before now={now} send={send} interview={interview} choice={choice} />
+  return <Question {...{ now, send, interview, open, draft, change, voice }} />
 }

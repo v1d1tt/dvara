@@ -22,7 +22,7 @@ type Props = { now: RoomNow; send: SendToRoom; interview: Interview }
 export function Ways({ now, send, interview }: Props) {
   const isVisitor = interview.length === 'one'
   const noUnits = !interview.own_account && hasNoUnits(now.context.error)
-  const noAccount = interview.own_account && now.matches('failed')
+  const noAccount = interview.own_account && now.matches({ interview: 'failed' })
   const me = useQuery({ ...meQuery, enabled: noUnits && !isVisitor })
   if (isVisitor) return null
   if (noAccount) {

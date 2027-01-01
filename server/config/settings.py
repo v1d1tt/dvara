@@ -118,6 +118,8 @@ AUTH_USER_MODEL = "accounts.Person"
 
 # Django refuses a body above 2.5 MB. The host takes up to 4.5 MB.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+# Above this size Django writes a body to a file for a moment. Speech must never be in a file.
+FILE_UPLOAD_MAX_MEMORY_SIZE = DATA_UPLOAD_MAX_MEMORY_SIZE
 
 # One line of numbers for each turn, see `interviews/work.py`. Never a text and never a name.
 LOGGING = {

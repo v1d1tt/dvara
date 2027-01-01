@@ -1,6 +1,16 @@
 import { afterEach, expect, it } from 'vitest'
 import { secondsLeft } from './clock'
-import { loadDraft, looked, newDraft, pasted, saveDraft, settle, signalsOf, typed } from './draft'
+import {
+  heard,
+  loadDraft,
+  looked,
+  newDraft,
+  pasted,
+  saveDraft,
+  settle,
+  signalsOf,
+  typed,
+} from './draft'
 import { interview, turn } from './made-up'
 
 afterEach(() => sessionStorage.clear())
@@ -77,4 +87,22 @@ it('shows the time that is left, at most five minutes for one question', () => {
   expect(secondsLeft(now, 5 * S, 0)).toBe(400)
   expect(secondsLeft(interview({ seconds_left: 20 }), 0, 60 * S)).toBe(0)
   expect(secondsLeft(interview({ state: 'thinking' }), 0, 60 * S)).toBe(720)
+})
+
+it('adds the spoken words in order, and keeps what the person changed', () => {
+  const words = (number: number, text: string | null) => ({ number, text })
+  let now = heard(newDraft(1, 0), 1, [words(1, 'One.'), words(2, null), words(3, 'Three.')], 4 * S)
+  expect([now.text, now.pieces, now.first_character_seconds]).toEqual(['One.', 1, 4])
+  now = typed(now, 'Changed. ', 5 * S)
+  now = heard(now, 1, [words(1, 'One.'), words(2, 'Two.'), words(3, 'Three.')], 6 * S)
+  expect([now.text, now.pieces]).toEqual(['Changed. Two. Three.', 3])
+  expect(heard(now, 1, [words(1, 'One.'), words(3, 'Three.')], 7 * S)).toBe(now)
+  expect(heard(now, 1, [words(4, '')], 7 * S).text).toBe('Changed. Two. Three.')
+  expect(heard(now, 2, [words(4, 'Other question.')], 7 * S)).toBe(now)
+})
+
+it('takes the spoken words also into a draft from before this field existed', () => {
+  const { pieces: _, ...old } = draft
+  const now = heard(old as typeof draft, 1, [{ number: 1, text: 'And more.' }], 0)
+  expect(now.text).toBe('My words. And more.')
 })

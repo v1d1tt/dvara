@@ -11,6 +11,8 @@ import * as field from '../ui/Field.css'
 import { Loaded, Wrong } from '../ui/Loaded'
 import { PageTitle, Sheet } from '../ui/Page'
 import * as css from '../ui/Page.css'
+import { useVoiceChoice } from '../voice/choice'
+import { OnlyIEnd, VoiceChoice } from '../voice/VoiceChoice'
 import { PersonOnly } from './Gate'
 import { DeleteAccount, SignOut, SignOutEverywhere } from './leave'
 import { OwnAccount } from './OwnAccount'
@@ -41,6 +43,7 @@ function Settings() {
           <Details me={data} />
           <SignInWays me={data} />
           <WhoReads me={data} />
+          <Voice />
           <OwnAccount account={data.own_account} came={own_account}>
             <p>
               You can practise on your own account at OpenRouter. Then your interviews have no daily
@@ -198,6 +201,19 @@ function WhoReads({ me }: { me: Me }) {
       </Check>
       <span role="status">{save.isSuccess && 'Saved.'}</span>
       <Wrong error={save.error} />
+    </Sheet>
+  )
+}
+
+function Voice() {
+  const choice = useVoiceChoice()
+  return (
+    <Sheet title="Interviews by voice">
+      <p>You choose before each interview if you speak or type.</p>
+      <VoiceChoice choice={choice} />
+      <OnlyIEnd choice={choice} />
+      <span role="status">{choice.isSaved && 'Saved.'}</span>
+      <Wrong error={choice.error} />
     </Sheet>
   )
 }

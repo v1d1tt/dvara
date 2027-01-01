@@ -94,7 +94,8 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Judge** | The AI job that finds the sentence for each point. |
 | **Writer** | The AI job that writes the reason, the better answer and the next step in a report. |
 | **Listener** | The AI job that turns speech into text. |
-| **Voice** | The computer voice that speaks the questions. It runs in the visitor's browser. The person who answers chooses `delia` (American English) or `aditya` (Indian English). |
+| **Speech piece** | A part of a spoken answer, cut at a pause, at most 20 s long. It has a number, and the number decides its place in the answer. The server saves its text and never its sound. |
+| **Voice** | The computer voice that speaks the questions. It runs in the visitor's browser. The person who answers chooses `delia` (American English), `aditya` (Indian English) or `device` (a voice that is already on the computer or phone). |
 | **Backup** | The second model for a job. It takes over when the first one fails. |
 | **Unit** | The measure for free AI use. One unit is one Cloudflare 'neuron'. |
 | **Budget** | The units that the site, a person or a team can use on one day. |

@@ -15,6 +15,8 @@ export const words = new Map(
     owner_stays: 'The owner cannot leave. Make another member the owner first.',
     last_way: 'This is your only way to sign in. Add the other one first.',
     wrong_name: 'This is not the name of the team.',
+    speech_full: 'The microphone takes no more speech here. Type the rest.',
+    typing_only: 'This question takes only typed answers.',
     invite_unknown: 'This link does not work. Ask the owner of the team for a new one.',
     invite_used: 'Somebody has already used this link. Ask the owner of the team for a new one.',
     invite_ended: 'This link has ended. A link works for 7 days. Ask for a new one.',
@@ -23,6 +25,10 @@ export const words = new Map(
     limit_drill: 'You started your free drills for today.',
     limit_trial: 'Your network had its free questions for today.',
     pot_empty: 'The free AI units of today are used up for everybody.',
+    listener: 'The listener does not answer now. Type your answer.',
+    too_large: 'This piece of sound is too long.',
+    voice_pot_empty:
+      'The free AI units of today do not reach for an interview by voice. You can type your answers.',
     no_own_account: 'No own account is connected. Connect one in the settings.',
   }),
 )
@@ -43,7 +49,8 @@ function waitFor({ code, seconds }: Problem): string {
 
 /** No free units are left, for this person or for all. Only time or another payer helps. */
 export const hasNoUnits = (error: unknown) =>
-  error instanceof Problem && ['limit_interview', 'pot_empty'].includes(error.code)
+  error instanceof Problem &&
+  ['limit_interview', 'pot_empty', 'voice_pot_empty'].includes(error.code)
 
 /** What the sign-in says when it comes back without success (`?error=...`). */
 export const signInWords = new Map(

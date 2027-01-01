@@ -57,6 +57,9 @@ export function Layout() {
         <Link to="/status" className={css.footerLink}>
           Status
         </Link>
+        <Link to="/licences" className={css.footerLink}>
+          Licences
+        </Link>
       </footer>
     </div>
   )

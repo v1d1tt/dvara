@@ -9,11 +9,9 @@ import wave
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
-from django.conf import settings
-
 from ai.judge import Answered, gemini, text_model
-from ai.models import GEMINI, GEMMA, GPT_OSS, LISTENER
-from ai.service import CLOUDFLARE, Failed, WrongForm, post
+from ai.models import GEMINI, GEMMA, GPT_OSS, LISTENER, LISTENER_BACKUP
+from ai.service import Failed, WrongForm, hear_cloudflare
 
 log = logging.getLogger(__name__)
 
@@ -37,15 +35,15 @@ class Checked:
     units: float
 
 
-def silence(seconds: int = 2) -> str:
-    """A WAV file as base64, 16 kHz with one channel, as the microphone sends it."""
+def silence(seconds: int = 2) -> bytes:
+    """A WAV file, 16 kHz with one channel, as the microphone sends it."""
     file = io.BytesIO()
     with wave.open(file, "wb") as sound:
         sound.setnchannels(1)
         sound.setsampwidth(2)
         sound.setframerate(16_000)
         sound.writeframes(bytes(2 * 16_000 * seconds))
-    return base64.b64encode(file.getvalue()).decode()
+    return file.getvalue()
 
 
 async def _ask_gemini() -> float:
@@ -61,14 +59,12 @@ async def _ask_gpt_oss() -> float:
 
 
 async def _ask_listener() -> float:
-    address = settings.AI_ADDRESS or CLOUDFLARE
-    account, token = settings.CLOUDFLARE_ACCOUNT_ID, settings.CLOUDFLARE_API_TOKEN
-    url = f"{address}/client/v4/accounts/{account}/ai/run/{LISTENER}"
-    headers = {"Authorization": f"Bearer {token}" if account and token else ""}
-    reply = await post(url, headers, {"audio": silence(), "language": "en"}, LIMIT)
-    if not isinstance(reply.body, dict) or not isinstance(reply.body.get("result"), dict):
-        raise WrongForm(reply.units)
-    return reply.units
+    sound = base64.b64encode(silence()).decode()
+    return (await hear_cloudflare(LISTENER, {"audio": sound, "language": "en"}, LIMIT))[1]
+
+
+async def _ask_listener_backup() -> float:
+    return (await hear_cloudflare(LISTENER_BACKUP, silence(), LIMIT))[1]
 
 
 QUESTIONS: dict[str, Callable[[], Awaitable[float]]] = {
@@ -76,6 +72,7 @@ QUESTIONS: dict[str, Callable[[], Awaitable[float]]] = {
     GEMMA: _ask_gemma,
     GPT_OSS: _ask_gpt_oss,
     LISTENER: _ask_listener,
+    LISTENER_BACKUP: _ask_listener_backup,
 }
 
 

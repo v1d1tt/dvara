@@ -4,14 +4,15 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 
 **Status:** Dvara is being built. What works now at [dvara.vercel.app](https://dvara.vercel.app):
 
-- Sign in with GitHub or Google and practise an interview about algorithms and data structures, operating systems or databases. You type your answers. A short interview has 3 questions, a full one has 5. There are 22 questions so far.
+- Sign in with GitHub or Google and practise an interview about algorithms and data structures, operating systems or databases. You speak or type your answers. A short interview has 3 questions, a full one has 5. There are 22 questions so far.
+- The interviewer speaks with an American or an Indian English voice. Your words show up as text a few seconds after each pause, and you can correct them before they are sent.
 - After each answer the interviewer asks for the point that you left out, asks something harder or easier, or moves on.
 - Close the page at any time and go on within 7 days. At the end you can read everything that was said.
-- Try one question without an account. At the end you see which points you explained. All of it is deleted within 24 hours.
+- Try one typed question without an account. At the end you see which points you explained. All of it is deleted within 24 hours.
 - Make a team and invite members with a link that works once.
 - Connect your own account at [OpenRouter](https://openrouter.ai) if you want more than 2 free interviews a day. OpenRouter charges you for it, and Dvara gets nothing. This way is tested with made-up services only. No real account has used it yet.
 
-Voice, coding tasks, scores and interviews for teams do not exist yet.
+Coding tasks, scores and interviews for teams do not exist yet.
 
 - [The plan](docs/PRD.md): what is in, what is out, and how we check that it is done
 - [The decisions](docs/adr/): why each larger choice was made, with test results
@@ -33,6 +34,24 @@ We tested the judge with 120 answers written for this test: 96% got the right le
 
 ![The first page with the question for visitors, and its result](docs/design/try-one-question.png)
 
+## How the voice works
+
+![The room while the interviewer listens, on a computer and on a phone](docs/design/voice-room.png)
+
+The page cuts your speech at the pauses and sends each piece to a listener, Whisper at Cloudflare. Pieces can get lost or come back in the wrong order, so each one has a number, and the text stands in the order in which you said it. If three pieces in a row get no text, the page changes to typing and tells you why. Dvara never saves the sound.
+
+The voice of the interviewer is a small open model that runs in your browser. It loads about 70 MB, once, and only after you choose to speak. You can also use the voice of your device, which loads nothing.
+
+In a test with 8 recorded texts the listener got 37 of 38 technical words right. The median time for one piece was 2.4 s, and the slowest took 7.3 s.
+
+Known limits:
+
+- One person read these 8 texts. The test says little about other accents or free speech.
+- When the main listener is down, a smaller one takes over. It got 32 of the 38 words, and for a piece of 18 s it gave no answer within 30 s.
+- On your own account, OpenRouter turns the speech into text. That part is built from its documentation, and no real account has tried it.
+
+[The note about speech](docs/adr/0006-speech.md) has all numbers.
+
 ## Why the free units last
 
 Dvara runs on a free service that gives 10,000 units a day. So the server puts the units of an interview aside before it starts, and an interview that runs can always finish. 50 starts at the same moment, over 50 real connections, gave exactly the 22 interviews that fit, in 20 of 20 rounds.
@@ -43,7 +62,7 @@ Candidates have their own part, and practice cannot use it up. When the free uni
 
 Every route is closed until it names a rule, and all rules are in one file. Somebody outside a team gets 'not found' for it, so nobody can find out which teams exist. The tests call every route as a visitor, a stranger, a member and the owner. Only you can open your practice interviews.
 
-Google Gemini and Cloudflare read your answers to choose the next question. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
+Google Gemini and Cloudflare read your answers to choose the next question. If you speak, Cloudflare also gets the sound. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
 
 With your own account at OpenRouter, only OpenRouter gets them. Visitors who try one question are never sent to Google.
 
@@ -53,10 +72,10 @@ Dvara has no passwords and keeps no access key of GitHub or Google. The key of O
 
 | Part | Folder | Made with |
 |---|---|---|
-| Page | `web` | React 19, TypeScript 7, Vite, TanStack Router and Query, XState, React Aria Components, vanilla-extract |
+| Page | `web` | React 19, TypeScript 7, Vite, TanStack Router and Query, XState, React Aria Components, vanilla-extract, Phonon for the voice |
 | Server | `server` | Python 3.13, Django 6.1, Django Ninja, django-allauth, LangGraph |
 | Questions | `server/content` | Text files with sources. A checker reads each one. |
-| Models | `server/ai` | Gemini Decision 2, Gemma 4 and gpt-oss-120b, in free services |
+| Models | `server/ai` | Gemini Decision 2, Gemma 4, gpt-oss-120b and Whisper, in free services |
 | Database | | Postgres 18 at Neon, in Singapore |
 | Host | `vercel.json` | Vercel. Page and server have one address. Daily jobs delete old data, end old interviews and test the models. |
 

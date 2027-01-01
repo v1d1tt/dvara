@@ -40,13 +40,19 @@ class Reply:
     units: float
 
 
-async def post(url: str, headers: dict[str, str], body: dict[str, Any], limit: float) -> Reply:
+async def post(
+    url: str, headers: dict[str, str], body: dict[str, Any] | bytes, limit: float
+) -> Reply:
     if not all(headers.values()):
         raise Failed("no_key")
     try:
         # httpx limits each step of a call. This limits the whole call.
         async with asyncio.timeout(limit), httpx.AsyncClient(timeout=limit) as client:
-            answer = await client.post(url, headers=headers, json=body)
+            if isinstance(body, bytes):
+                headers = headers | {"Content-Type": "application/octet-stream"}
+                answer = await client.post(url, headers=headers, content=body)
+            else:
+                answer = await client.post(url, headers=headers, json=body)
     except (TimeoutError, httpx.TimeoutException):
         raise Failed("slow") from None
     except httpx.HTTPError as error:
@@ -124,4 +130,36 @@ def _text_of(reply: Reply) -> str:
         text = reply.body["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
         raise WrongForm(reply.units) from None
+    return text if isinstance(text, str) else ""
+
+
+async def hear_cloudflare(
+    model: str, body: dict[str, Any] | bytes, limit: float
+) -> tuple[str, float]:
+    """The words in a sound, and the units. Nothing here keeps the sound."""
+    address = settings.AI_ADDRESS or CLOUDFLARE
+    account, token = settings.CLOUDFLARE_ACCOUNT_ID, settings.CLOUDFLARE_API_TOKEN
+    url = f"{address}/client/v4/accounts/{account}/ai/run/{model}"
+    headers = {"Authorization": f"Bearer {token}" if account and token else ""}
+    reply = await post(url, headers, body, limit)
+    try:
+        return _words(reply.body["result"]), reply.units
+    except (KeyError, TypeError):
+        raise WrongForm(reply.units) from None
+
+
+async def hear_openrouter(key: str, model: str, body: dict[str, Any], limit: float) -> str:
+    """The same, paid by the own account of a person."""
+    address = settings.AI_ADDRESS or OPENROUTER
+    headers = {"Authorization": f"Bearer {key}"}
+    body = {"model": model, "provider": PRIVATE, **body}
+    reply = await post(f"{address}/api/v1/audio/transcriptions", headers, body, limit)
+    try:
+        return _words(reply.body)
+    except (KeyError, TypeError):
+        raise WrongForm from None
+
+
+def _words(found: Any) -> str:
+    text = found["text"]
     return text if isinstance(text, str) else ""

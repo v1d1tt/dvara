@@ -505,6 +505,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interviews/{interview}/speech": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hear Piece */
+        post: operations["interviews_api_hear_piece"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/interviews/{interview}/end": {
         parameters: {
             query?: never;
@@ -584,15 +601,13 @@ export interface components {
              * Job
              * @enum {string}
              */
-            job: "judge" | "interviewer";
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "works" | "backup" | "down";
+            job: "judge" | "interviewer" | "listener";
+            state: components["schemas"]["JobState"];
             /** Checked At */
             checked_at: string | null;
         };
+        /** @enum {string} */
+        JobState: "works" | "backup" | "down";
         /** SignIn */
         SignIn: {
             /**
@@ -642,6 +657,12 @@ export interface components {
             is_complete: boolean;
             /** Google Service */
             google_service: boolean;
+            /** Voice On */
+            voice_on: boolean;
+            /** Voice */
+            voice: ("delia" | "aditya" | "device") | null;
+            /** Only I End */
+            only_i_end: boolean;
             /** Sign Ins */
             sign_ins: components["schemas"]["LinkedWay"][];
             own_account: components["schemas"]["OwnAccountOut"] | null;
@@ -666,6 +687,12 @@ export interface components {
             is_adult?: true | null;
             /** Google Service */
             google_service?: boolean | null;
+            /** Voice On */
+            voice_on?: boolean | null;
+            /** Voice */
+            voice?: ("delia" | "aditya" | "device") | null;
+            /** Only I End */
+            only_i_end?: boolean | null;
         };
         /** DeleteWord */
         DeleteWord: {
@@ -834,6 +861,16 @@ export interface components {
         };
         /** @enum {string} */
         EndReason: "all_questions" | "time" | "person" | "end_date";
+        /**
+         * HeardOut
+         * @description One spoken piece. Without a text, the listener still works on it.
+         */
+        HeardOut: {
+            /** Number */
+            number: number;
+            /** Text */
+            text: string | null;
+        };
         /** InterviewOut */
         InterviewOut: {
             /**
@@ -906,6 +943,8 @@ export interface components {
             question: string;
             /** Hint */
             hint: string;
+            /** Heard */
+            heard: components["schemas"]["HeardOut"][];
             /** Answer */
             answer: string;
             /** Skipped */
@@ -1953,6 +1992,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_hear_piece: {
+        parameters: {
+            query: {
+                turn: number;
+                number: number;
+            };
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "audio/wav": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeardOut"];
                 };
             };
             /** @description Conflict */

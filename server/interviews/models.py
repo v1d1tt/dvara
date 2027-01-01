@@ -155,3 +155,29 @@ class Turn(models.Model):
 
     def __str__(self) -> str:
         return f"{self.interview_id} {self.number}"
+
+
+class SpeechPiece(models.Model):
+    """The text of one spoken part of an answer, as the listener heard it. The person can correct
+    the words before sending, and `Turn.answer` holds what was sent. The sound is never saved."""
+
+    turn = models.ForeignKey(Turn, on_delete=models.CASCADE, related_name="pieces")
+    # The page counts the pieces of a turn. The order of the numbers is the order of the words.
+    number = models.PositiveSmallIntegerField()
+    # Null while the listener works on it.
+    text = models.TextField(null=True)  # noqa: DJ001
+    seconds = models.FloatField()
+    claim = models.UUIDField()
+    claimed_at = models.DateTimeField()
+    model = models.CharField(max_length=80, blank=True)
+    units = models.FloatField(default=0)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["turn", "number"], name="one_speech_piece_per_number_in_a_turn"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.turn_id} {self.number}"

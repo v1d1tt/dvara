@@ -123,7 +123,7 @@ The switch for the Google service came with slice 3, together with the part that
 | POST /api/interviews/{interview}/hint | holder | turn | ai | 3 |
 | POST /api/interviews/{interview}/end | holder | - | write | 3 |
 | POST /api/interviews/{interview}/continue | holder | - | ai, only after the AI failed | 3 |
-| POST /api/interviews/{interview}/speech | holder | turn, piece number, WAV | speech | 4 |
+| POST /api/interviews/{interview}/speech | holder | turn, piece number, WAV (16 kHz, one channel, 16 bit, at most 21 s and 700 KB) | speech, and the units of the budget. One turn: 40 pieces and 6 minutes. One interview: its time limit and 6 minutes more. A visitor gets 403, because that question is typed. | 4 |
 | PUT /api/interviews/{interview}/code | holder | turn, language, code, test results | write | 9 |
 | PUT /api/interviews/{interview}/drawing | holder | turn, drawing | write | 10 |
 | GET /api/interviews/{interview}/report | holder, but never a candidate | - | read | 8 |

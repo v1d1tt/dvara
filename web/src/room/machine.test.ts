@@ -31,14 +31,14 @@ async function enter(...plays: Play[]) {
     clock,
     settled,
     get state() {
-      return actor.getSnapshot().value
+      return actor.getSnapshot().value.interview
     },
     get context() {
       return actor.getSnapshot().context
     },
     async send(event: Parameters<typeof actor.send>[0]) {
       actor.send(event)
-      const during = actor.getSnapshot().value
+      const during = actor.getSnapshot().value.interview
       await settled()
       return during
     },

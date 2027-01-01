@@ -184,6 +184,11 @@ def ai(rule: Callable[[HttpRequest], Any]) -> Limited:
     return Limited(rule, "ai")
 
 
+def pieces(rule: Callable[[HttpRequest], Any]) -> Limited:
+    """Spoken pieces. It counts them for each interview."""
+    return Limited(rule, "speech")
+
+
 def few(rule: Callable[[HttpRequest], Any]) -> Limited:
     """The class 'open' of the table: it always counts the network address."""
     return Limited(rule, "open")

@@ -131,7 +131,7 @@ Try one question without an account and see its points and quotes. Open the demo
 
 | In | Limit |
 |---|---|
-| Spoken answer, cut at pauses, 16 kHz mono WAV | 20 s and 1 MB for each piece |
+| Spoken answer, cut at pauses, 16 kHz mono WAV | 20 s and 700 KB for each piece, 40 pieces and 6 minutes for one answer |
 | Typed or corrected answer | 8,000 characters |
 | Code | 20,000 characters |
 | Drawing | 300 KB |
@@ -295,7 +295,7 @@ First draft. The slices can refine it. Every table with personal data has an own
 | interviews | Interview | mode, type, length, state, reason of the end, person or invite, opening, time limit, seconds used, end date, AI source (free units or own account), hash of the visitor's cookie |
 | interviews | Question | position, parent, follow-up kind, type, topic, skill, text, reference, points, source |
 | interviews | Turn | number (unique per interview), bridge, time of the question and the answer, claim, heard text, final text, input, signals, hint, depth, shown points with sentence numbers, false claim, model and units of the judge |
-| interviews | SpeechPiece | turn, piece number, text as heard |
+| interviews | SpeechPiece | turn, piece number, text as heard, seconds, claim, model and units of the listener |
 | interviews | CodeSnapshot, Drawing | code with test results and who checked them; drawing with its text |
 | reports | Report, SkillResult, Evidence | state, score or reason for no score, reason, missing points, better answer; exact place of each quote |
 | practice | Profile, Repo, TopicState | CV facts, job facts, date, minutes; files read; box and due day of each topic |
@@ -325,6 +325,9 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 
 - The server reserves the units before an interview starts. A running interview never stops because of a budget.
 - A typed interview reserves 300 units (full) or 180 (short), and the question of a visitor 60. That is 20 for each possible answer. In tests one typed answer used about 7 units.
+- An interview by voice reserves 1,600 units (full) or 800 (short). A typed interview gets this amount with its first spoken piece. If the pot has too little for that, the page says so and the person types.
+- All speech of one interview together is at most its time limit and 6 minutes more.
+- A visitor types the answers.
 - A reservation ends 60 minutes after the last answer. Else a forgotten interview would block the units for 7 days. The next answer after that reserves again. If the pot is empty then, the text stays on the page.
 - When the budget is used up, the page says so, names the time of the next start, and offers the own account or a drill without AI.
 - With an own OpenRouter account the interview uses a fixed list of models that we tested.
@@ -339,7 +342,7 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Question, points and answer | Google Gemini, free service | students only. A notice says that Google can use this text. A switch turns it off. |
 | The same data | OpenRouter | only when an interview runs on an own account. We ask for companies that save nothing and train on nothing. |
 | That a person signs in to Dvara | GitHub or Google | at the sign-in |
-| IP address | Hugging Face | once, when the browser loads the voice |
+| IP address | Hugging Face | when the browser loads the voice, in most cases once |
 | Repo names | GitHub | when a student reads a repo in the browser |
 | Code runs, face check, PDF reading | nobody | they run in the browser |
 

@@ -17,10 +17,10 @@ log = logging.getLogger(__name__)
 # The task stops itself. `steps.CLAIM_TTL` is longer, so an older claim has no task any more.
 LIMIT = 50.0  # seconds
 
-_tasks: set[asyncio.Task[bool]] = set()  # asyncio itself keeps only weak references.
+_tasks: set[asyncio.Task[Any]] = set()  # asyncio itself keeps only weak references.
 
 
-async def _finish_anyway(work: Coroutine[Any, Any, bool]) -> bool:
+async def finish_anyway[T](work: Coroutine[Any, Any, T]) -> T:
     """A client that leaves cancels its request. The shield keeps that away from the work."""
     task = asyncio.create_task(work)
     _tasks.add(task)
@@ -39,7 +39,7 @@ async def answer(
             await _work_on(interview_id, number, claim)
         return claim is not None
 
-    return await _finish_anyway(work())
+    return await finish_anyway(work())
 
 
 async def try_again(interview_id: UUID) -> bool:
@@ -49,7 +49,7 @@ async def try_again(interview_id: UUID) -> bool:
             await _work_on(interview_id, *taken)
         return taken is not None
 
-    return await _finish_anyway(work())
+    return await finish_anyway(work())
 
 
 async def _work_on(interview_id: UUID, number: int, claim: UUID) -> None:

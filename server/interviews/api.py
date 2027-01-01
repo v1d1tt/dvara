@@ -5,12 +5,13 @@ from uuid import UUID
 from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.db import close_old_connections
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from ninja import Query, Router, Schema, Status
 from pydantic import Field, model_validator
 
+from ai.listener import NobodyHeard
 from config.access import (
     HolderRequest,
     PersonRequest,
@@ -21,13 +22,14 @@ from config.access import (
     interview_of_cookie,
     person,
     person_who_holds_it,
+    pieces,
     read,
     write,
 )
 from config.problems import Problem
 from config.schemas import Answer, Input
 from content.library import cards, field_of, fields
-from interviews import rules, steps, work
+from interviews import rules, speech, steps, work
 from interviews.models import Interview, Question, Turn
 from interviews.rules import EndReason, Length
 from limits import budget
@@ -91,6 +93,13 @@ class InterviewPage(Schema):
     has_more: bool
 
 
+class HeardOut(Schema):
+    """One spoken piece. Without a text, the listener still works on it."""
+
+    number: int
+    text: str | None
+
+
 class TurnOut(Schema):
     """Never a point, a level or the reference: the interviewer does not say what is right."""
 
@@ -103,6 +112,8 @@ class TurnOut(Schema):
     bridge: str
     question: str
     hint: str
+    # Only for the open question: a page that opens again can go on with these words.
+    heard: list[HeardOut]
     answer: str
     skipped: bool
     answered: bool
@@ -241,10 +252,18 @@ def describe_turn(turn: Turn) -> TurnOut:
         bridge=turn.bridge,
         question=question.text,
         hint=turn.hint,
+        heard=[] if turn.answered_at else heard(turn),
         answer=turn.answer,
         skipped=turn.skipped,
         answered=turn.answered_at is not None,
     )
+
+
+def heard(turn: Turn) -> list[HeardOut]:
+    # No text and an old claim: the server of the piece is gone, and its number is free again.
+    dead = Q(text=None, claimed_at__lte=timezone.now() - speech.CLAIM_TTL)
+    pieces = turn.pieces.exclude(dead).order_by("number").values_list("number", "text")
+    return [HeardOut(number=number, text=text) for number, text in pieces]
 
 
 type Result = InterviewOut | Status[InterviewOut]
@@ -342,6 +361,49 @@ def choose_payer(request: HolderRequest, interview: UUID, body: PayerIn) -> Resu
 @router.post("/{uuid:interview}/hint", auth=ai(holder), response=STATES)
 def give_hint(request: HolderRequest, interview: UUID, body: HintIn) -> Result:
     return result(interview, steps.give_hint(interview, body.turn))
+
+
+# The sound is the whole body. A form with a file could write it to the disk.
+WAV = {"requestBody": {"required": True, "content": {"audio/wav": {"schema": {"type": "string"}}}}}
+NOT_HEARD = {"full": (429, "speech_full"), "busy": (503, "busy")}
+
+
+@router.post(
+    "/{uuid:interview}/speech",
+    auth=pieces(holder),
+    response={200: HeardOut, 409: InterviewOut},
+    openapi_extra=WAV,
+)
+async def hear_piece(
+    request: HolderRequest,
+    interview: UUID,
+    turn: TurnNumber,
+    number: Annotated[int, Query(ge=1, le=10_000)],
+) -> HeardOut | Status[InterviewOut]:
+    if request.auth.mode == "trial":  # A visitor types. The units of visitors are few.
+        raise Problem(403, "typing_only")
+    fits = await sync_to_async(speech.is_open)(interview, turn)
+    if fits:
+        seconds = length_of(request.body)
+        await give_connection_back()
+        try:
+            found = await speech.listen(interview, turn, number, request.body, seconds)
+        except NobodyHeard:
+            raise Problem(503, "listener") from None
+        if isinstance(found, speech.Words):
+            return HeardOut(number=number, text=found.text)
+        if found != "late":
+            raise Problem(*NOT_HEARD[found])
+    return Status(409, await sync_to_async(describe)(interview))
+
+
+def length_of(wav: bytes) -> float:
+    if len(wav) > speech.MOST_BYTES:
+        raise Problem(413, "too_large")
+    try:
+        return speech.seconds_of(wav)
+    except speech.NoWav:
+        raise Problem(422, "input") from None
 
 
 @router.post("/{uuid:interview}/end", auth=write(holder), response=STATES)

@@ -11,7 +11,11 @@ import * as css from './StatusPage.css'
 
 type Job = components['schemas']['JobHealth']
 
-const jobs: Record<Job['job'], string> = { judge: 'Reads answers', interviewer: 'Writes questions' }
+const jobs: Record<Job['job'], string> = {
+  judge: 'Reads answers',
+  interviewer: 'Writes questions',
+  listener: 'Turns speech into text',
+}
 const states: Record<Job['state'], string> = {
   works: 'It works.',
   backup: 'The first model is down. Its backup works.',

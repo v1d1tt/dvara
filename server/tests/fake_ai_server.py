@@ -9,6 +9,8 @@ call fail. The words in an answer decide what the judge finds:
     'first', 'second', 'third', 'fourth'   this point of the list is shown
     'wrong claim'                          there is a false claim
 
+The listener always hears 'The first spoken words.'
+
 `POST /play` with {"play": "..."} changes what happens to the next calls: `normal`, `slow`, `hang`,
 `json` (a wrong form), `429`, `500` or `cut`. Only the first judge fails with {"only_first": true}.
 """
@@ -21,12 +23,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-from ai.models import GEMINI, LISTENER
+from ai.models import GEMINI
 
 POINTS = ("first", "second", "third", "fourth")
 SLOW = 1.5  # seconds
 # The tests search for it in answers, logs and files. It opens nothing.
 OWN_KEY = "made-up-key-of-openrouter-for-tests-7f3a"
+WORDS = {"text": "The first spoken words."}
 REFUSALS = {"no money": 402, "no access": 401}
 
 
@@ -43,12 +46,16 @@ class Service(BaseHTTPRequestHandler):
         self.reply(200, {"calls": Service.calls})
 
     def do_POST(self) -> None:
-        body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+        sent = self.rfile.read(int(self.headers["content-length"]))
+        listens = "/ai/run/" in self.path
+        body: dict[str, Any] = {"model": ""} if listens else json.loads(sent)
         if self.path == "/play":
             Service.play, Service.only_first = body["play"], body.get("only_first", False)
             return self.reply(200, {})
         if self.path == "/api/v1/auth/keys":
             return self.reply(200, {"key": OWN_KEY})
+        if self.path == "/api/v1/audio/transcriptions":
+            return self.reply(200, WORDS)
         if self.path.startswith("/api/v1/"):
             asked = body["messages"][1]["content"].lower()
             for words, status in REFUSALS.items():
@@ -56,8 +63,8 @@ class Service(BaseHTTPRequestHandler):
                     return self.reply(status, {})
             return self.reply(200, answer_to(body))
         Service.calls += 1
-        if self.path.endswith(LISTENER):
-            return self.reply(200, {"result": {"text": ""}}, {"cf-ai-neurons": "1"})
+        if listens:
+            return self.reply(200, {"result": WORDS}, {"cf-ai-neurons": "5"})
         play = Service.play
         if Service.only_first and body["model"] != GEMINI:
             play = "normal"
