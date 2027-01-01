@@ -7,12 +7,14 @@ import httpx
 import jwt
 import pytest
 import requests
+from django.core.cache import cache
 from django.test import Client
 from django.utils import timezone
 from pytest_django import Settings
 
 from accounts.models import Person
 from accounts.sign_in import SignInAdapter
+from limits import budget, rates
 from tests.fake_ai import FakeAI
 
 type MakePerson = Callable[[str], Person]
@@ -42,6 +44,17 @@ def ai(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> FakeAI:
         httpx.AsyncHTTPTransport, "handle_async_request", lambda *call: fake.handle(*call)
     )
     return fake
+
+
+@pytest.fixture(autouse=True)
+def far_limits(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test clicks faster than a person, and one person does a lot in it. The tests of the limits
+    have the mark `limits`: they use the real numbers."""
+    cache.clear()
+    if "limits" not in request.keywords:
+        for numbers in (rates.CALLS, budget.STARTS):
+            for name in numbers:
+                monkeypatch.setitem(numbers, name, 100_000)  # type: ignore[misc]
 
 
 def browser(person: Person | None = None, **options: Any) -> Client:

@@ -118,7 +118,8 @@ def test_the_live_site_starts_without_the_sign_in_keys() -> None:
 
 
 @pytest.mark.parametrize("where", ["production", "preview", "development", ""])
-def test_answers_of_people_never_go_to_a_made_up_ai_server(where: str) -> None:
-    code = "import config.settings as s; print(repr(s.AI_ADDRESS))"
-    result = start_live(code, **SECRETS, VERCEL_ENV=where, AI_ADDRESS="http://127.0.0.1:1")
-    assert result.stdout.strip() == "''"
+def test_the_host_has_no_made_up_ai_server_and_no_larger_pots(where: str) -> None:
+    code = "import config.settings as s; print(repr(s.AI_ADDRESS), s.POTS_TIMES)"
+    more = {"AI_ADDRESS": "http://127.0.0.1:1", "POTS_TIMES": "100"}
+    result = start_live(code, **SECRETS, VERCEL_ENV=where, **more)
+    assert result.stdout.strip() == "'' 1"

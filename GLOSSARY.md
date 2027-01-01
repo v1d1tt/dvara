@@ -98,8 +98,14 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Backup** | The second model for a job. It takes over when the first one fails. |
 | **Unit** | The measure for free AI use. One unit is one Cloudflare 'neuron'. |
 | **Budget** | The units that the site, a person or a team can use on one day. |
-| **Reservation** | The units that the server puts aside before an interview starts, so that it cannot stop in the middle. |
+| **Day** | For all limits: the UTC day. Cloudflare gives new units at 00:00 UTC. |
+| **Pot** | A part of the units of one day. One pot is for candidates. The other one is for students and visitors, and visitors get only a part of it. |
+| **Reservation** | The units that the server puts aside before an interview starts, so that it cannot stop in the middle. It ends 60 minutes after the last answer. The next answer then needs a new one. |
+| **Start** | One started interview, drill or trial of a person or a network address. It counts for the day, also when the interview is deleted later. |
+| **Payer** | Who pays the AI of one interview: the free units or the own account. Only the person changes it. |
 | **Own account** | The OpenRouter account of a person or a team. The budgets do not apply to it. |
+| **Limit class** | How many calls in one minute a route takes from one caller. Each row of `docs/security/endpoints.md` names one. |
+| **Resting model** | A model that failed three times in a row. For 30 minutes its backup goes first. |
 
 ## Code
 

@@ -29,7 +29,7 @@ export default defineConfig({
       command: `uv run uvicorn config.asgi:application --port ${serverPort} --lifespan off`,
       cwd: '../server',
       url: `http://127.0.0.1:${serverPort}/api/health`,
-      env: { AI_ADDRESS: `http://127.0.0.1:${aiPort}`, ...madeUpKeys },
+      env: { AI_ADDRESS: `http://127.0.0.1:${aiPort}`, POTS_TIMES: '100', ...madeUpKeys },
     },
     {
       // It serves `dist`, so `pnpm build` must run first.

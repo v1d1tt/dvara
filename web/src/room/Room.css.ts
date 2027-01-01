@@ -313,7 +313,7 @@ export const partSheet = style({
   background: vars.color.sheet,
 })
 
-export const transcript = style({ marginBottom: 20 })
+export const transcript = style({ marginTop: 14, marginBottom: 20 })
 
 export const pairOfTexts = style({ display: 'grid', gap: 6 })
 

@@ -50,6 +50,32 @@
         ]
       }
     },
+    "/api/health/models": {
+      "get": {
+        "operationId": "health_api_models",
+        "summary": "Models",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobHealth"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "health"
+        ]
+      }
+    },
     "/api/sign-in": {
       "get": {
         "operationId": "accounts_api_show_sign_in",
@@ -70,6 +96,42 @@
         "description": "The first call of the page. It also sets the cookie that every write needs.",
         "tags": [
           "sign-in"
+        ]
+      }
+    },
+    "/api/me/own-account": {
+      "post": {
+        "operationId": "own_accounts_api_connect",
+        "summary": "Connect",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WayToOpenRouter"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "own account"
+        ]
+      },
+      "delete": {
+        "operationId": "own_accounts_api_remove",
+        "summary": "Remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "At once: each call to a model reads the row again.",
+        "tags": [
+          "own account"
         ]
       }
     },
@@ -212,6 +274,63 @@
         },
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/api/teams/{team}/own-account": {
+      "post": {
+        "operationId": "own_accounts_api_connect_team",
+        "summary": "Connect Team",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WayToOpenRouter"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "own account"
+        ]
+      },
+      "delete": {
+        "operationId": "own_accounts_api_remove_from_team",
+        "summary": "Remove From Team",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "own account"
         ]
       }
     },
@@ -602,6 +721,61 @@
         }
       }
     },
+    "/api/budget": {
+      "get": {
+        "operationId": "limits_api_show_budget",
+        "summary": "Show Budget",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "budget"
+        ]
+      }
+    },
+    "/api/trial": {
+      "post": {
+        "operationId": "interviews_api_try_one_question",
+        "summary": "Try One Question",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "A browser that has a question already gets the same one again.",
+        "tags": [
+          "interviews"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/interviews/choices": {
       "get": {
         "operationId": "interviews_api_show_choices",
@@ -885,6 +1059,59 @@
         ]
       }
     },
+    "/api/interviews/{interview}/payer": {
+      "put": {
+        "operationId": "interviews_api_choose_payer",
+        "summary": "Choose Payer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayerIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/interviews/{interview}/hint": {
       "post": {
         "operationId": "interviews_api_give_hint",
@@ -1007,6 +1234,37 @@
           }
         ]
       }
+    },
+    "/api/jobs/check-models": {
+      "get": {
+        "operationId": "jobs_api_check_models",
+        "summary": "Check Models",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CheckedModel"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "jobs"
+        ],
+        "security": [
+          {
+            "JobSecret": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1041,6 +1299,47 @@
           "checked_at"
         ],
         "title": "DatabaseHealth",
+        "type": "object"
+      },
+      "JobHealth": {
+        "description": "One job of the AI. `backup`: its first model is down, and the interviews go on.",
+        "properties": {
+          "job": {
+            "enum": [
+              "judge",
+              "interviewer"
+            ],
+            "title": "Job",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "works",
+              "backup",
+              "down"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          }
+        },
+        "required": [
+          "job",
+          "state",
+          "checked_at"
+        ],
+        "title": "JobHealth",
         "type": "object"
       },
       "SignIn": {
@@ -1089,6 +1388,19 @@
           "ready"
         ],
         "title": "SignInWay",
+        "type": "object"
+      },
+      "WayToOpenRouter": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "WayToOpenRouter",
         "type": "object"
       },
       "LinkedWay": {
@@ -1145,6 +1457,16 @@
             },
             "title": "Sign Ins",
             "type": "array"
+          },
+          "own_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1154,9 +1476,29 @@
           "is_adult",
           "is_complete",
           "google_service",
-          "sign_ins"
+          "sign_ins",
+          "own_account"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "OwnAccountOut": {
+        "description": "Never the key. A member of a team who is not its owner sees only that there is one.",
+        "properties": {
+          "last_four": {
+            "title": "Last Four",
+            "type": "string"
+          },
+          "works": {
+            "title": "Works",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "last_four",
+          "works"
+        ],
+        "title": "OwnAccountOut",
         "type": "object"
       },
       "MeChange": {
@@ -1366,6 +1708,16 @@
             },
             "title": "Member Invites",
             "type": "array"
+          },
+          "own_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnAccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1374,7 +1726,8 @@
           "contact_line",
           "role",
           "members",
-          "member_invites"
+          "member_invites",
+          "own_account"
         ],
         "title": "TeamOut",
         "type": "object"
@@ -1531,81 +1884,29 @@
         "title": "InviteToken",
         "type": "object"
       },
-      "Choices": {
-        "description": "What a person can choose before an interview.",
+      "BudgetOut": {
+        "description": "If a new start gets units now. The pages ask before they offer one.",
         "properties": {
-          "fields": {
-            "items": {
-              "$ref": "#/components/schemas/FieldOut"
-            },
-            "title": "Fields",
-            "type": "array"
+          "students": {
+            "title": "Students",
+            "type": "boolean"
           },
-          "lengths": {
-            "items": {
-              "$ref": "#/components/schemas/LengthOut"
-            },
-            "title": "Lengths",
-            "type": "array"
-          }
-        },
-        "required": [
-          "fields",
-          "lengths"
-        ],
-        "title": "Choices",
-        "type": "object"
-      },
-      "FieldOut": {
-        "properties": {
-          "field": {
-            "title": "Field",
+          "visitors": {
+            "title": "Visitors",
+            "type": "boolean"
+          },
+          "new_at": {
+            "format": "date-time",
+            "title": "New At",
             "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "cards": {
-            "title": "Cards",
-            "type": "integer"
           }
         },
         "required": [
-          "field",
-          "name",
-          "cards"
+          "students",
+          "visitors",
+          "new_at"
         ],
-        "title": "FieldOut",
-        "type": "object"
-      },
-      "Length": {
-        "enum": [
-          "short",
-          "full"
-        ],
-        "type": "string"
-      },
-      "LengthOut": {
-        "properties": {
-          "length": {
-            "$ref": "#/components/schemas/Length"
-          },
-          "questions": {
-            "title": "Questions",
-            "type": "integer"
-          },
-          "minutes": {
-            "title": "Minutes",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "length",
-          "questions",
-          "minutes"
-        ],
-        "title": "LengthOut",
+        "title": "BudgetOut",
         "type": "object"
       },
       "EndReason": {
@@ -1614,94 +1915,6 @@
           "time",
           "person",
           "end_date"
-        ],
-        "type": "string"
-      },
-      "InterviewLine": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "state": {
-            "$ref": "#/components/schemas/State"
-          },
-          "length": {
-            "$ref": "#/components/schemas/Length"
-          },
-          "skills": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Skills",
-            "type": "array"
-          },
-          "minutes": {
-            "title": "Minutes",
-            "type": "integer"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "ends_at": {
-            "format": "date-time",
-            "title": "Ends At",
-            "type": "string"
-          },
-          "end_reason": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EndReason"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "state",
-          "length",
-          "skills",
-          "minutes",
-          "created_at",
-          "ends_at",
-          "end_reason"
-        ],
-        "title": "InterviewLine",
-        "type": "object"
-      },
-      "InterviewPage": {
-        "properties": {
-          "interviews": {
-            "items": {
-              "$ref": "#/components/schemas/InterviewLine"
-            },
-            "title": "Interviews",
-            "type": "array"
-          },
-          "has_more": {
-            "title": "Has More",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "interviews",
-          "has_more"
-        ],
-        "title": "InterviewPage",
-        "type": "object"
-      },
-      "State": {
-        "enum": [
-          "ready",
-          "listening",
-          "thinking",
-          "finishing"
         ],
         "type": "string"
       },
@@ -1749,6 +1962,10 @@
               }
             ]
           },
+          "own_account": {
+            "title": "Own Account",
+            "type": "boolean"
+          },
           "turns": {
             "items": {
               "$ref": "#/components/schemas/TurnOut"
@@ -1767,6 +1984,23 @@
           "clock_runs_for": {
             "title": "Clock Runs For",
             "type": "integer"
+          },
+          "own_account_problem": {
+            "enum": [
+              "",
+              "removed",
+              "refused",
+              "no_money"
+            ],
+            "title": "Own Account Problem",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointOut"
+            },
+            "title": "Points",
+            "type": "array"
           }
         },
         "required": [
@@ -1778,13 +2012,51 @@
           "created_at",
           "ends_at",
           "end_reason",
+          "own_account",
           "turns",
           "can_go_on",
           "seconds_left",
-          "clock_runs_for"
+          "clock_runs_for",
+          "own_account_problem",
+          "points"
         ],
         "title": "InterviewOut",
         "type": "object"
+      },
+      "Length": {
+        "enum": [
+          "short",
+          "full",
+          "one"
+        ],
+        "type": "string"
+      },
+      "PointOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "explained": {
+            "title": "Explained",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "explained"
+        ],
+        "title": "PointOut",
+        "type": "object"
+      },
+      "State": {
+        "enum": [
+          "ready",
+          "listening",
+          "thinking",
+          "finishing"
+        ],
+        "type": "string"
       },
       "TurnOut": {
         "description": "Never a point, a level or the reference: the interviewer does not say what is right.",
@@ -1845,6 +2117,214 @@
         "title": "TurnOut",
         "type": "object"
       },
+      "TrialIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "const": "concepts",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "TrialIn",
+        "type": "object"
+      },
+      "Choices": {
+        "description": "What a person can choose before an interview.",
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "lengths": {
+            "items": {
+              "$ref": "#/components/schemas/LengthOut"
+            },
+            "title": "Lengths",
+            "type": "array"
+          },
+          "today": {
+            "$ref": "#/components/schemas/Today"
+          },
+          "own_account": {
+            "title": "Own Account",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fields",
+          "lengths",
+          "today",
+          "own_account"
+        ],
+        "title": "Choices",
+        "type": "object"
+      },
+      "FieldOut": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "field",
+          "name",
+          "cards"
+        ],
+        "title": "FieldOut",
+        "type": "object"
+      },
+      "LengthOut": {
+        "properties": {
+          "length": {
+            "enum": [
+              "short",
+              "full"
+            ],
+            "title": "Length",
+            "type": "string"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "length",
+          "questions",
+          "minutes"
+        ],
+        "title": "LengthOut",
+        "type": "object"
+      },
+      "Today": {
+        "description": "The free interviews of the UTC day.",
+        "properties": {
+          "started": {
+            "title": "Started",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "new_at": {
+            "format": "date-time",
+            "title": "New At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "started",
+          "limit",
+          "new_at"
+        ],
+        "title": "Today",
+        "type": "object"
+      },
+      "InterviewLine": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "length": {
+            "$ref": "#/components/schemas/Length"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "own_account": {
+            "title": "Own Account",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "length",
+          "skills",
+          "minutes",
+          "created_at",
+          "ends_at",
+          "end_reason",
+          "own_account"
+        ],
+        "title": "InterviewLine",
+        "type": "object"
+      },
+      "InterviewPage": {
+        "properties": {
+          "interviews": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewLine"
+            },
+            "title": "Interviews",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "interviews",
+          "has_more"
+        ],
+        "title": "InterviewPage",
+        "type": "object"
+      },
       "InterviewCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1859,7 +2339,12 @@
             "type": "string"
           },
           "length": {
-            "$ref": "#/components/schemas/Length"
+            "enum": [
+              "short",
+              "full"
+            ],
+            "title": "Length",
+            "type": "string"
           },
           "fields": {
             "items": {
@@ -1959,6 +2444,20 @@
         "title": "Signals",
         "type": "object"
       },
+      "PayerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "own_account": {
+            "title": "Own Account",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "own_account"
+        ],
+        "title": "PayerIn",
+        "type": "object"
+      },
       "HintIn": {
         "additionalProperties": false,
         "properties": {
@@ -1992,15 +2491,60 @@
           "ended_interviews": {
             "title": "Ended Interviews",
             "type": "integer"
+          },
+          "trials": {
+            "title": "Trials",
+            "type": "integer"
+          },
+          "starts": {
+            "title": "Starts",
+            "type": "integer"
+          },
+          "counts": {
+            "title": "Counts",
+            "type": "integer"
           }
         },
         "required": [
           "sessions",
           "member_invites",
           "graph_rows",
-          "ended_interviews"
+          "ended_interviews",
+          "trials",
+          "starts",
+          "counts"
         ],
         "title": "Deleted",
+        "type": "object"
+      },
+      "CheckedModel": {
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "works": {
+            "title": "Works",
+            "type": "boolean"
+          },
+          "ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ms"
+          }
+        },
+        "required": [
+          "model",
+          "works",
+          "ms"
+        ],
+        "title": "CheckedModel",
         "type": "object"
       }
     },

@@ -8,7 +8,7 @@ import {
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
-import { HomePage } from './HomePage'
+import { StatusPage } from './StatusPage'
 
 type Answers = Record<string, () => Response | Promise<Response>>
 
@@ -16,6 +16,10 @@ const json = (body: unknown) => () => Response.json(body)
 const good: Answers = {
   '/api/health': json({ version: '37cb70a' }),
   '/api/health/database': json({ answers: true, checked_at: '2026-12-31T10:00:00Z' }),
+  '/api/health/models': json([
+    { job: 'judge', state: 'backup', checked_at: '2026-12-31T00:30:00Z' },
+    { job: 'interviewer', state: 'works', checked_at: null },
+  ]),
 }
 
 function open(answers: Answers) {
@@ -26,8 +30,7 @@ function open(answers: Answers) {
   })
   vi.stubGlobal('fetch', calls)
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  // The page has a link, and a link needs a router.
-  const routeTree = createRootRoute({ component: HomePage })
+  const routeTree = createRootRoute({ component: StatusPage })
   const router = createRouter({ routeTree, history: createMemoryHistory() })
   render(
     <QueryClientProvider client={queries}>

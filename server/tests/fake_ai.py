@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 
-from ai.models import GEMINI
+from ai.models import GEMINI, LISTENER
 
 type Play = Callable[[dict[str, Any]], httpx.Response | Exception | float]
 
@@ -35,7 +35,8 @@ class FakeAI:
 
     async def handle(self, _: object, request: httpx.Request) -> httpx.Response:
         body = json.loads(await request.aread())
-        model = body["model"]
+        # Only the listener has its name in the address.
+        model = body.get("model") or LISTENER
         self.calls.append((model, body, request))
         kind = "bridge" if is_bridge(request) else model
         plays = self.plays.get(kind, [])
@@ -49,6 +50,12 @@ class FakeAI:
             await asyncio.sleep(result)
         if kind == "bridge":
             return text(self.sentence, units=2)
+        if model == LISTENER:
+            return httpx.Response(
+                200, json={"result": {"text": ""}}, headers={"cf-ai-neurons": "1.6"}
+            )
+        if request.url.host == "openrouter.ai":  # It knows no units.
+            return httpx.Response(200, content=self.text_judge().content)
         return self.gemini(body) if model == GEMINI else self.text_judge()
 
     def gemini(self, body: dict[str, Any]) -> httpx.Response:

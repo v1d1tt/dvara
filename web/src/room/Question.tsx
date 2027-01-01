@@ -7,7 +7,7 @@ import {
   ModalOverlay,
   Button as Plain,
 } from 'react-aria-components'
-import { wordsFor } from '../api/words'
+import { hasNoUnits, wordsFor } from '../api/words'
 import { Button } from '../ui/Button'
 import { useTitle } from '../ui/Page'
 import * as page from '../ui/Page.css'
@@ -20,6 +20,7 @@ import { type Draft, signalsOf } from './draft'
 import type { RoomNow, SendToRoom } from './machine'
 import * as css from './Room.css'
 import { Said, Transcript } from './Transcript'
+import { accountProblems, Ways } from './Ways'
 
 type Props = {
   now: RoomNow
@@ -58,7 +59,7 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
   const before = thread.slice(0, -1)
   return (
     <div className={css.page}>
-      <Bar>
+      <Bar isVisitor={interview.length === 'one'}>
         <span role="timer" className={css.time}>
           {minutes(left)} left
         </span>
@@ -133,6 +134,7 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
               </Button>
             </>
           )}
+          <Ways now={now} send={send} interview={interview} />
         </div>
       </footer>
     </div>
@@ -143,11 +145,15 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
 function stateLine(now: RoomNow, left: number): string {
   const { interview, error, wentOn, step } = now.context
   if (now.matches('failed')) {
+    if (error) return `Your answer is saved. ${wordsFor(error)}`
+    const problem = accountProblems[interview?.own_account_problem ?? '']
+    if (problem) return `Your answer is saved. ${problem} How do you want to go on?`
     return 'Your answer is saved, but the interviewer does not answer now. Try again in a minute.'
   }
   if (now.matches('offline')) return `${wordsFor(error)} Your text stays in this tab.`
   if (now.matches('listening')) {
     if (wentOn) return 'The interview went on in another window. Your text is not sent yet.'
+    if (hasNoUnits(error)) return `${wordsFor(error)} Your text stays in this tab.`
     if (error) return wordsFor(error)
     return left === 0 ? 'The time is over. Finish this answer.' : 'Your turn. Type your answer.'
   }

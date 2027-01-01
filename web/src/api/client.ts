@@ -37,6 +37,8 @@ export class Problem extends Error {
     readonly status: number,
     readonly code: string,
     readonly fields: string[] = [],
+    /** For 429: so long the caller must wait. */
+    readonly seconds = 0,
   ) {
     super(`The server answered ${status} ${code}`)
   }
@@ -59,9 +61,10 @@ export async function done(call: Call<unknown>): Promise<void> {
 }
 
 export function problemOf(status: number, body: unknown): Problem {
-  const { code, fields } = (typeof body === 'object' && body !== null ? body : {}) as {
+  const { code, fields, seconds } = (typeof body === 'object' && body !== null ? body : {}) as {
     code?: string
     fields?: string[]
+    seconds?: number
   }
-  return new Problem(status, code ?? '', fields)
+  return new Problem(status, code ?? '', fields, seconds)
 }

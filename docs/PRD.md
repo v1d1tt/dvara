@@ -290,9 +290,9 @@ First draft. The slices can refine it. Every table with personal data has an own
 | accounts | Person | email, name, time zone, level, 18+ confirmed, Google service on or off |
 | accounts | Session | random number, person, end date |
 | accounts | SocialAccount (from django-allauth) | sign-in way, account number at GitHub or Google, a label for the settings |
-| accounts | OwnAccount | encrypted OpenRouter key of one person or one team, last 4 characters |
+| own_accounts | OwnAccount, Connecting | encrypted OpenRouter key of one person or one team, last 4 characters; a sign-in at OpenRouter that is not finished yet |
 | teams | Team, Membership, MemberInvite | name, contact line, owner (exactly one, and the database checks that the owner is a member), hashed link, end date |
-| interviews | Interview | mode, type, length, state, reason of the end, person or invite, opening, time limit, seconds used, end date, AI source |
+| interviews | Interview | mode, type, length, state, reason of the end, person or invite, opening, time limit, seconds used, end date, AI source (free units or own account), hash of the visitor's cookie |
 | interviews | Question | position, parent, follow-up kind, type, topic, skill, text, reference, points, source |
 | interviews | Turn | number (unique per interview), bridge, time of the question and the answer, claim, heard text, final text, input, signals, hint, depth, shown points with sentence numbers, false claim, model and units of the judge |
 | interviews | SpeechPiece | turn, piece number, text as heard |
@@ -303,7 +303,7 @@ First draft. The slices can refine it. Every table with personal data has an own
 | hiring | Invite, Candidate | hashed link, end date, extra time, state; name, consent, camera choice, delete date |
 | hiring | Flag, FlagPicture | kind, time, turn; picture and its delete date |
 | hiring | Rating, Decision | scores and reasons, sent time; outcome and reason (rows are only added) |
-| limits | Usage, Reservation, ModelState | units per day and scope; units per interview; which model works |
+| limits | Used, Reservation, Start, Count, ModelState | units per day and group; units per interview; starts per day and calls per minute, both with a keyed hash in place of a name or address; which model works |
 
 LangGraph keeps its own tables. The server deletes the rows of an interview when its report is saved.
 
@@ -318,12 +318,14 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Budget for one day | Start value |
 |---|---|
 | Kept for candidates | 3,200 units, about 2 interviews |
-| For students and visitors | 6,800 units, about 4 interviews by voice or 7 typed |
+| For students and visitors | 6,800 units, about 4 interviews by voice or 22 typed. Visitors get at most 1,000 of them. |
 | One person | 2 full interviews and 5 drills |
 | One team | 2 candidate interviews |
-| One visitor | 1 question, by IP address |
+| Visitors | 1 question for each browser, and 3 for each network address, because a college shares one |
 
 - The server reserves the units before an interview starts. A running interview never stops because of a budget.
+- A typed interview reserves 300 units (full) or 180 (short), and the question of a visitor 60. That is 20 for each possible answer. In tests one typed answer used about 7 units.
+- A reservation ends 60 minutes after the last answer. Else a forgotten interview would block the units for 7 days. The next answer after that reserves again. If the pot is empty then, the text stays on the page.
 - When the budget is used up, the page says so, names the time of the next start, and offers the own account or a drill without AI.
 - With an own OpenRouter account the interview uses a fixed list of models that we tested.
 - A daily job asks each model one test question. If a model is gone, its backup takes over and the health page shows it.
@@ -335,7 +337,7 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Spoken pieces | Cloudflare Workers AI | while somebody speaks. Dvara does not save them. |
 | Questions and answers | Cloudflare Workers AI | after each answer |
 | Question, points and answer | Google Gemini, free service | students only. A notice says that Google can use this text. A switch turns it off. |
-| The same data | OpenRouter | only with an own account, with data collection denied |
+| The same data | OpenRouter | only when an interview runs on an own account. We ask for companies that save nothing and train on nothing. |
 | That a person signs in to Dvara | GitHub or Google | at the sign-in |
 | IP address | Hugging Face | once, when the browser loads the voice |
 | Repo names | GitHub | when a student reads a repo in the browser |
@@ -349,6 +351,7 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | A sign-in | 14 days, or until the person signs out |
 | A member invite | 30 days after its end |
 | A visitor's question | 24 hours |
+| The hash of a network address or email that counts the starts of a day | until the day ends, and at most 24 hours longer |
 
 Deleted data can stay a little longer in two technical copies. Neon can take the database back up to 6 hours. Each preview works on its own copy of the live database, and the copy goes away with the preview after the merge. The privacy page says both.
 

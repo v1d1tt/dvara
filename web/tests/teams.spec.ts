@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { call, complaints, newLink, newTeam, signIn } from './people'
+import { expect } from '@playwright/test'
+import { call, complaints, newLink, newTeam, signIn, test } from './people'
 
 test('a stranger comes with an invite link, signs in and joins', async ({ page, browser }) => {
   const asha = await browser.newContext()

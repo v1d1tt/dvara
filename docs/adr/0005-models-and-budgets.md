@@ -1,6 +1,6 @@
 # 0005. Free models with reserved budgets, and the own account
 
-- Status: accepted. Slice 3 chose the model of the interviewer on 2027-01-01.
+- Status: accepted. Slice 3 chose the model of the interviewer on 2027-01-01. Slice 5 added the limits and the own account on 2027-01-02.
 - Date: 2026-12-25
 
 ## Context
@@ -15,12 +15,12 @@ The server has five AI jobs: interviewer, judge, writer, listener and voice. The
 |---|---|---|
 | Student, free | Cloudflare Workers AI. The judge is Gemini Decision 2, and its backup is Gemma 4 26B at Workers AI ([0003](0003-depth-check.md)). | Cloudflare Workers AI |
 | Candidate, free | Cloudflare Workers AI only. The judge is Gemma 4 26B, and its backup is gpt-oss-120b. | Cloudflare Workers AI |
-| Own OpenRouter account | a fixed list of models that we tested, with data collection denied | the same account |
+| Own OpenRouter account | `google/gemma-4-26b-a4b-it` as interviewer and judge, and `openai/gpt-oss-120b` as the backup of the judge | `openai/whisper-large-v3-turbo` in the same account |
 
 - **Direct HTTP calls** with `httpx`. Each job has one function. There is no AI library in between.
 - **Answers as JSON** are checked with Pydantic. A wrong form gets one retry, then the backup.
 - **Thinking is off** for every text model, and each call has a time limit. With thinking on, Gemma needed 18 s to judge one answer and 9 s to write one question.
-- **Reservation.** Before an interview starts, the server puts its units aside in one database step. A running interview cannot stop because of a budget. The unused part goes back at the end.
+- **Reservation.** Before an interview starts, the server puts its units aside in one database step. A running interview cannot stop because of a budget. The unused part goes back at the end. A reservation lives for 60 minutes after the last answer.
 - **Units for candidates.** A part of each day belongs to candidates only. If it is used up, the invite gets one more day and the page says so.
 - **Daily check.** A job asks each model one test question. A model that fails is replaced by its backup. The health page shows this.
 - **Own account.** The person signs in at OpenRouter (OAuth with PKCE). The server gets a key that belongs to this person, encrypts it and never sends it back. A team can do the same through its owner.
@@ -69,7 +69,23 @@ In the depth test one call to GLM took 22 s, and one to Gemma 9 s. So the time l
 - Gemini Flash free: 20 requests a day.
 - Workers AI (picked): one budget that we control, no training on the data and no storage.
 
+## How the limits work (slice 5)
+
+**Two pots.** Candidates have 3,200 units a day. Students and visitors share 6,800, and visitors get at most 1,000 of them. Taken is what was used today plus what the living reservations can still use. Each start takes the lock of its pot, adds both in one SQL statement and then writes its reservation. Two starts at the same moment wait for each other, so they cannot both take the last units.
+
+**Amounts for typed answers.** We first wanted 900 units for a full interview. One typed answer used 6.2 units in slice 3 and 6.8 in slice 5, with the judge Gemma. So the server reserves 20 for each of the 3 possible answers to a question: 300 for a full interview, 180 for a short one and 60 for a visitor. 900 would stop the site after 7 interviews, although most of the units were still there.
+
+**A day is the UTC day,** because Cloudflare starts again at 00:00 UTC.
+
+**A model that is down.** After 3 failures in a row a model rests for 30 minutes: its backup goes first, and the model itself goes last. One success ends the rest. Calls on an own account do not count, because a wrong key says nothing about the model. Once a day a job asks each model a test question. The status page shows the result.
+
+**The own account is never a silent change.** One payer belongs to each interview. If the key is removed, refused or without money, the answer stays saved and the page asks how to go on. The server does not use the free units by itself, and it does not spend the person's money without a press.
+
+**Speech at OpenRouter.** Whisper large v3 turbo is there with `POST /api/v1/audio/transcriptions`, and some of its providers keep no data (looked up on 2027-01-02). So an interview by voice can run on the own account too. Each call to OpenRouter sends `data_collection: deny` and `zdr: true`.
+
+**Schedules.** Each one runs once a day. Two pages of the Vercel documentation say different things about the free plan: [one](https://vercel.com/docs/schedules/configuration) allows shorter times with a window of 15 minutes, and [the older one](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing) allows one run a day and stops the deployment else. So the clean-up has two daily schedules, at 00:00 and 12:00 UTC.
+
 ## Consequences
 
-- About 5 full interviews by voice fit into one day for the whole site. That is enough for a student project, not for a company. The page says this openly.
-- Typed interviews cost about half.
+- About 5 full interviews by voice fit into one day for the whole site. That is enough for a student project, not for a company.
+- 22 full typed interviews fit into the pot of the students. The daily limit of 2 for each person lets at least 11 people practise.

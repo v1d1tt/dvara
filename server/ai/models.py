@@ -7,6 +7,7 @@ type Mode = Literal["practice", "drill", "retry", "candidate", "test_run", "tria
 GEMINI = "gemini-decision-2"
 GEMMA = "@cf/google/gemma-4-26b-a4b-it"
 GPT_OSS = "@cf/openai/gpt-oss-120b"
+LISTENER = "@cf/openai/whisper-large-v3-turbo"
 
 # Google can use what its free service gets. So only the own practice of a person goes there.
 # A mode that is not in this list never reaches Google.
@@ -14,9 +15,16 @@ MODES_WITH_GOOGLE: frozenset[Mode] = frozenset({"practice", "drill", "retry"})
 
 INTERVIEWER = GEMMA
 
+# The same two models at OpenRouter, for somebody with an own account.
+OWN_GEMMA = "google/gemma-4-26b-a4b-it"
+OWN_GPT_OSS = "openai/gpt-oss-120b"
+OWN_INTERVIEWER = OWN_GEMMA
 
-def judges(mode: Mode, google_service: bool) -> tuple[str, str]:
+
+def judges(mode: Mode, google_service: bool, own_account: bool = False) -> tuple[str, str]:
     """The judge and its backup. `google_service` is the switch of the person."""
+    if own_account:
+        return OWN_GEMMA, OWN_GPT_OSS
     if mode in MODES_WITH_GOOGLE and google_service:
         return GEMINI, GEMMA
     return GEMMA, GPT_OSS

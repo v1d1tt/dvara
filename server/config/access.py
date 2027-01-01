@@ -1,12 +1,15 @@
 """Who may call a route. This is the only place that decides it (ADR 0009).
 
 Each route names one rule: `@router.get("", auth=person)`. A route without a rule is closed.
-`who` is the word in docs/security/endpoints.md, and a test compares the two.
+`who` is the word in docs/security/endpoints.md, and a test compares the two. The word around the
+rule is the limit of the route: `auth=read(person)`. It counts each call, also a refused one.
 
 A person who is not in a team gets the same 404 for it as for a team that does not exist.
 """
 
+import hashlib
 from collections.abc import Callable
+from typing import Any
 from uuid import UUID
 
 from django.conf import settings
@@ -17,6 +20,8 @@ from ninja.security import HttpBearer
 from accounts.models import Person
 from config.problems import Problem
 from interviews.models import Interview
+from limits.address import address_of, hidden
+from limits.rates import Limit, count
 from teams.models import Membership, Team
 
 
@@ -91,19 +96,36 @@ class TeamRule:
         return membership
 
 
-class Holder:
-    """For a route with `{uuid:interview}` in its address."""
+def token_hash(token: str) -> str:
+    """A token is random and long, so a simple hash is enough."""
+    return hashlib.sha256(token.encode()).hexdigest()
 
-    def __init__(self, who: str) -> None:
+
+def interview_of_cookie(request: HttpRequest) -> Interview | None:
+    """The one interview that the cookie of a visitor or a candidate opens."""
+    token = request.COOKIES.get(settings.INTERVIEW_COOKIE_NAME)
+    return Interview.objects.filter(cookie_hash=token_hash(token)).first() if token else None
+
+
+class Holder:
+    """For a route with `{uuid:interview}` in its address. An interview belongs to a person, or to
+    the browser that has its cookie. Some routes are only for a person."""
+
+    def __init__(self, who: str, cookie: bool) -> None:
         self.who = who
+        self.cookie = cookie
 
     def __call__(self, request: HttpRequest) -> Interview | None:
+        wanted = id_in_address(request, "interview")
+        by_cookie = interview_of_cookie(request) if self.cookie else None
+        if by_cookie and by_cookie.id == wanted:
+            return by_cookie
         caller = person(request)
         if caller is None:
+            if by_cookie:
+                raise Problem(404, "not_found")
             return None
-        interview = Interview.objects.filter(
-            person=caller, id=id_in_address(request, "interview")
-        ).first()
+        interview = Interview.objects.filter(person=caller, id=wanted).first()
         if interview is None:
             raise Problem(404, "not_found")
         return interview
@@ -113,6 +135,58 @@ def id_in_address(request: HttpRequest, name: str) -> UUID:
     assert request.resolver_match is not None  # noqa: S101  Django sets it before the view.
     # Ninja gives the ID as text here. A text is never equal to a UUID.
     return UUID(str(request.resolver_match.kwargs[name]))
+
+
+class Everybody:
+    who = "all"
+
+    def __call__(self, request: HttpRequest) -> bool:
+        return True
+
+
+class Limited:
+    """A rule with a limit for each minute. The caller is the person, the interview of a cookie,
+    or the network address."""
+
+    def __init__(self, rule: Callable[[HttpRequest], Any], limit: Limit) -> None:
+        self.who: str = rule.who  # type: ignore[attr-defined]
+        self.rule = rule
+        self.limit = limit
+
+    def __call__(self, request: HttpRequest) -> Any:
+        try:
+            found = self.rule(request)
+        except Problem:
+            self._count(request, None)
+            raise
+        self._count(request, found)
+        return found
+
+    def _count(self, request: HttpRequest, found: object) -> None:
+        if isinstance(found, Interview) and (self.limit == "speech" or found.person_id is None):
+            caller = f"interview {found.id}"
+        elif self.limit != "open" and request.user.is_authenticated:
+            caller = f"person {request.user.id}"
+        else:
+            caller = f"address {address_of(request)}"
+        count(self.limit, hidden("caller", caller))
+
+
+def read(rule: Callable[[HttpRequest], Any]) -> Limited:
+    return Limited(rule, "read")
+
+
+def write(rule: Callable[[HttpRequest], Any]) -> Limited:
+    return Limited(rule, "write")
+
+
+def ai(rule: Callable[[HttpRequest], Any]) -> Limited:
+    return Limited(rule, "ai")
+
+
+def few(rule: Callable[[HttpRequest], Any]) -> Limited:
+    """The class 'open' of the table: it always counts the network address."""
+    return Limited(rule, "open")
 
 
 class JobSecret(HttpBearer):
@@ -132,6 +206,7 @@ owner_or_the_member = TeamRule(
     "owner, or the member",
     lambda mine, request: mine.is_owner or id_in_address(request, "person") == mine.person_id,
 )
-holder = Holder("holder")
-person_who_holds_it = Holder("person who holds it")
+holder = Holder("holder", cookie=True)
+person_who_holds_it = Holder("person who holds it", cookie=False)
+everybody = Everybody()
 job = JobSecret()

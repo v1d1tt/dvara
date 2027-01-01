@@ -2,7 +2,9 @@
 
     uv run python -m tests.fake_ai_server 8834
 
-It is on 127.0.0.1 and knows nobody. The words in an answer decide what the judge finds:
+It is on 127.0.0.1 and knows nobody. It also plays OpenRouter: each visit of `/auth` says yes and
+gives the same key. With an own account the words 'no money' and 'no access' in an answer make the
+call fail. The words in an answer decide what the judge finds:
 
     'first', 'second', 'third', 'fourth'   this point of the list is shown
     'wrong claim'                          there is a false claim
@@ -17,11 +19,15 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
-from ai.models import GEMINI
+from ai.models import GEMINI, LISTENER
 
 POINTS = ("first", "second", "third", "fourth")
 SLOW = 1.5  # seconds
+# The tests search for it in answers, logs and files. It opens nothing.
+OWN_KEY = "made-up-key-of-openrouter-for-tests-7f3a"
+REFUSALS = {"no money": 402, "no access": 401}
 
 
 class Service(BaseHTTPRequestHandler):
@@ -30,6 +36,10 @@ class Service(BaseHTTPRequestHandler):
     calls = 0
 
     def do_GET(self) -> None:
+        address = urlsplit(self.path)
+        if address.path == "/auth":
+            way_back = parse_qs(address.query)["callback_url"][0]
+            return self.reply(302, {}, {"location": f"{way_back}&code=made-up-code"})
         self.reply(200, {"calls": Service.calls})
 
     def do_POST(self) -> None:
@@ -37,7 +47,17 @@ class Service(BaseHTTPRequestHandler):
         if self.path == "/play":
             Service.play, Service.only_first = body["play"], body.get("only_first", False)
             return self.reply(200, {})
+        if self.path == "/api/v1/auth/keys":
+            return self.reply(200, {"key": OWN_KEY})
+        if self.path.startswith("/api/v1/"):
+            asked = body["messages"][1]["content"].lower()
+            for words, status in REFUSALS.items():
+                if words in asked:
+                    return self.reply(status, {})
+            return self.reply(200, answer_to(body))
         Service.calls += 1
+        if self.path.endswith(LISTENER):
+            return self.reply(200, {"result": {"text": ""}}, {"cf-ai-neurons": "1"})
         play = Service.play
         if Service.only_first and body["model"] != GEMINI:
             play = "normal"

@@ -456,8 +456,8 @@ def test_an_interview_that_is_deleted_while_a_model_thinks(
     one.answer(None)
 
     def delete(_: object) -> float:
-        sql("DELETE FROM interviews_turn")
-        sql("DELETE FROM interviews_question")
+        for table in ("interviews_turn", "interviews_question", "limits_reservation"):
+            sql(f"DELETE FROM {table}")
         sql("DELETE FROM interviews_interview")
         return 0
 

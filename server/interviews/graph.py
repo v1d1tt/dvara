@@ -6,7 +6,7 @@ it runs the old steps again, they find their work done, and it catches up.
 """
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import Any, TypedDict
 from uuid import UUID
@@ -20,9 +20,11 @@ from langgraph.types import Command, interrupt
 from psycopg import AsyncConnection
 
 from ai.bridge import bridge
-from ai.judge import judge
+from ai.judge import NobodyAnswered, judge
+from ai.models import INTERVIEWER, Mode
 from interviews import steps
 from interviews.graph_tables import connection_settings
+from limits import budget, model_state
 
 
 class State(TypedDict):
@@ -40,6 +42,8 @@ class Work:
     model: str = ""
     judge_ms: int = 0
     bridge_ms: int = 0
+    # The models that rest now.
+    down: Collection[str] = ()
 
 
 def ms_since(start: float) -> int:
@@ -69,21 +73,49 @@ async def judge_answer(state: State, runtime: Runtime[Work]) -> dict[str, Any]:
     place = (work.interview_id, state["number"], work.claim)
     if to_judge := await in_database(steps.to_judge, *place):
         start = time.perf_counter()
-        found = await judge(to_judge.answered, to_judge.mode, to_judge.google_service)
-        work.judge_ms, work.model = ms_since(start), found.model
+        ask, key = to_judge, to_judge.key
+        work.down = () if key else await in_database(model_state.down)
+        try:
+            found = await judge(ask.answered, ask.mode, ask.google_service, key, work.down)
+        except NobodyAnswered as error:
+            await count(work, ask.mode, error.units, error.failed, own_account=bool(key))
+            raise
+        finally:
+            work.judge_ms = ms_since(start)
+        work.model = found.model
+        await count(work, ask.mode, found.units, found.failed, found.model, own_account=bool(key))
         await in_database(steps.save_judgement, *place, found)
     return {}
+
+
+async def count(
+    work: Work,
+    mode: Mode,
+    units: float,
+    failed: Collection[str] = (),
+    worked: str = "",
+    *,
+    own_account: bool = False,
+) -> None:
+    """Right after the call, and not together with the result: the units are gone also when the
+    interview is over or deleted. Own accounts say nothing about our models."""
+    if not own_account:
+        await in_database(budget.spend, work.interview_id, mode, units)
+        await in_database(model_state.saw, failed, worked)
 
 
 async def go_on(state: State, runtime: Runtime[Work]) -> dict[str, Any]:
     work = runtime.context
     place = (work.interview_id, state["number"], work.claim)
     text, units = "", 0.0
-    if to_bridge := await in_database(steps.to_bridge, *place):
+    to_bridge = await in_database(steps.to_bridge, *place)
+    # It has no backup: the follow-up also stands alone.
+    if to_bridge and (to_bridge.key or INTERVIEWER not in work.down):
         start = time.perf_counter()
-        made = await bridge(to_bridge.main_question, to_bridge.answer)
+        made = await bridge(to_bridge.main_question, to_bridge.answer, to_bridge.key)
         work.bridge_ms = ms_since(start)
         text, units = made.text, made.units
+        await count(work, to_bridge.mode, units, own_account=bool(to_bridge.key))
     goes_on = await in_database(steps.save_next, *place, text, units)
     return {"number": state["number"] + 1, "goes_on": goes_on}
 

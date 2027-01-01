@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { PersonOnly } from '../account/Gate'
+import { OwnAccount } from '../account/OwnAccount'
 import { api, dataOf, done, Problem } from '../api/client'
 import type { components } from '../api/schema'
 import { Button } from '../ui/Button'
@@ -29,6 +30,7 @@ export function TeamPage() {
 
 function OneTeam({ id }: { id: string }) {
   const team = useQuery(teamQuery(id))
+  const { own_account } = getRouteApi('/teams/$team').useSearch()
   const isGone = team.error instanceof Problem && [404, 422].includes(team.error.status)
   if (isGone) {
     return (
@@ -62,11 +64,23 @@ function OneTeam({ id }: { id: string }) {
             {data.role === 'owner' ? (
               <>
                 <MemberInvites team={data} />
+                <OwnAccount account={data.own_account} team={id} came={own_account}>
+                  <p>
+                    A team can have its own account at OpenRouter. Nothing in Dvara uses it yet.
+                  </p>
+                </OwnAccount>
                 <TeamDetails team={data} />
                 <DeleteTeam team={data} />
               </>
             ) : (
-              <Leave team={data} />
+              <>
+                {data.own_account && (
+                  <Sheet title="Own account">
+                    <p>This team has an own account at OpenRouter. Only the owner can change it.</p>
+                  </Sheet>
+                )}
+                <Leave team={data} />
+              </>
             )}
           </>
         )}

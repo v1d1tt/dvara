@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "The server of Dvara"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "cryptography>=51.0.1,<52",
     "django>=6.1.4,<6.2",
     "django-allauth[headless,socialaccount]>=65.23.3",
     "django-ninja>=1.8.0,<2",
@@ -29,6 +30,7 @@ dev = [
 DJANGO_SETTINGS_MODULE = "config.settings"
 testpaths = ["tests"]
 filterwarnings = ["error"]
+markers = ["limits: uses the real limits of the live site"]
 
 [tool.mypy]
 strict = true

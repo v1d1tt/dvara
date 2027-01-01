@@ -9,11 +9,14 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { Label, Radio, RadioGroup } from 'react-aria-components'
 import { PersonOnly } from '../account/Gate'
+import { useMe } from '../account/session'
 import { api, dataOf, done } from '../api/client'
 import type { components } from '../api/schema'
+import { budgetQuery } from '../limits/budget'
 import { dayOf } from '../teams/queries'
 import { Button } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
+import { timeOf } from '../ui/clock'
 import { Check } from '../ui/Field'
 import * as field from '../ui/Field.css'
 import { Loaded, Wrong } from '../ui/Loaded'
@@ -21,7 +24,7 @@ import { PageTitle, Sheet } from '../ui/Page'
 import * as css from '../ui/Page.css'
 
 type Choices = components['schemas']['Choices']
-type Length = components['schemas']['Length']
+type Length = 'short' | 'full'
 type Line = components['schemas']['InterviewLine']
 
 const choicesQuery = queryOptions({
@@ -103,6 +106,7 @@ function WhereItGoes() {
           </Link>
           .
         </li>
+        <li>If you connect an own account at OpenRouter, only that service gets them.</li>
         <li>You can delete each interview here at any time.</li>
       </ul>
       <p>
@@ -111,6 +115,35 @@ function WhereItGoes() {
         </Link>
       </p>
     </Sheet>
+  )
+}
+
+/** What is left today, and what a person can do when nothing is left. */
+function Today({ choices: { today, own_account } }: { choices: Choices }) {
+  const zone = useMe().data?.time_zone
+  const pot = useQuery(budgetQuery)
+  if (own_account) return <p>Your own account pays for new interviews, so they have no limit.</p>
+  const newOnes = `New ones at ${timeOf(today.new_at, zone)}.`
+  const isOver = today.started >= today.limit
+  const isEmpty = pot.data?.students === false
+  return (
+    <>
+      <p>
+        Today: {Math.min(today.started, today.limit)} of {today.limit} interviews. {newOnes}
+      </p>
+      {(isOver || isEmpty) && (
+        <p role="status">
+          {isOver
+            ? 'You started all your free interviews for today.'
+            : 'The free AI units of today are used up. All students share them.'}{' '}
+          You can start the next one at {timeOf(today.new_at, zone)}, or at any time with{' '}
+          <Link to="/settings" hash="own-account" className={css.link}>
+            your own account
+          </Link>
+          .
+        </p>
+      )}
+    </>
   )
 }
 
@@ -147,6 +180,7 @@ function NewInterview({ choices }: { choices: Choices }) {
 
   return (
     <Sheet title="New interview">
+      <Today choices={choices} />
       <form onSubmit={send} className={css.form} noValidate>
         <fieldset className={css.choices}>
           <legend className={css.legend}>Topics</legend>

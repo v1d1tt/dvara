@@ -17,12 +17,18 @@ class Interview(models.Model):
         FINISHING = "finishing"  # No more answers. The report comes next.
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="interviews")
+    # Empty for a visitor or a candidate: then the cookie of one browser opens it.
+    person = models.ForeignKey(
+        Person, null=True, on_delete=models.CASCADE, related_name="interviews"
+    )
+    cookie_hash = models.CharField(max_length=64, null=True, unique=True)  # noqa: DJ001  Two empty ones differ.
     # The page makes it once, so sending 'create' twice makes one interview.
     create_key = models.UUIDField()
     mode = models.CharField(max_length=10)
     type = models.CharField(max_length=12)
     length = models.CharField(max_length=5)
+    # If the person pays for the models at OpenRouter. Else the free units of the day.
+    own_account = models.BooleanField(default=False, db_default=False)
     state = models.CharField(max_length=10, choices=State, default=State.READY)
     # Empty until the end: all_questions, time, person or end_date.
     end_reason = models.CharField(max_length=13, blank=True)
@@ -35,6 +41,11 @@ class Interview(models.Model):
 
     class Meta:
         constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(person=None, cookie_hash__isnull=False)
+                | Q(person__isnull=False, cookie_hash=None),
+                name="interview_has_one_holder",
+            ),
             models.UniqueConstraint(
                 fields=["person", "create_key"], name="interview_is_made_once_per_key"
             ),
@@ -120,6 +131,8 @@ class Turn(models.Model):
     claimed_at = models.DateTimeField(null=True, blank=True)
     # No judge answered. The person can try again at once.
     failed = models.BooleanField(default=False)
+    # Why the own account did not answer, if we know it: removed, refused or no_money.
+    failed_why = models.CharField(max_length=8, blank=True, db_default="")
 
     judged = models.BooleanField(default=False)
     # Which sentence of this answer shows which point: [{"point": 1, "sentence": 2}]. For the
