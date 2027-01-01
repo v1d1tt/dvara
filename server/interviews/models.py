@@ -1,0 +1,144 @@
+import uuid
+from typing import ClassVar
+
+from django.db import models
+from django.db.models import Q
+
+from accounts.models import Person
+
+
+class Interview(models.Model):
+    """One session. Its state is decided in `steps.py` and nowhere else."""
+
+    class State(models.TextChoices):
+        READY = "ready"
+        LISTENING = "listening"  # The newest turn waits for an answer.
+        THINKING = "thinking"  # The newest turn has an answer, and a task works on it.
+        FINISHING = "finishing"  # No more answers. The report comes next.
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="interviews")
+    # The page makes it once, so sending 'create' twice makes one interview.
+    create_key = models.UUIDField()
+    mode = models.CharField(max_length=10)
+    type = models.CharField(max_length=12)
+    length = models.CharField(max_length=5)
+    state = models.CharField(max_length=10, choices=State, default=State.READY)
+    # Empty until the end: all_questions, time, person or end_date.
+    end_reason = models.CharField(max_length=13, blank=True)
+    seconds_limit = models.PositiveIntegerField()
+    seconds_used = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # After this moment nobody can start it or go on. Each answer moves it.
+    ends_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["person", "create_key"], name="interview_is_made_once_per_key"
+            ),
+            models.CheckConstraint(
+                condition=Q(state="finishing", ended_at__isnull=False) & ~Q(end_reason="")
+                | Q(state__in=["ready", "listening", "thinking"], ended_at=None, end_reason=""),
+                name="interview_ends_with_a_reason",
+            ),
+        ]
+        indexes: ClassVar = [
+            models.Index(fields=["person", "-created_at"], name="interviews_of_a_person"),
+        ]
+
+    def __str__(self) -> str:
+        return str(self.id)
+
+
+class Question(models.Model):
+    """A main question of the outline, or a follow-up. It holds a copy of every text that it needs,
+    so a later change of a card does not change an old interview."""
+
+    interview = models.ForeignKey(Interview, on_delete=models.CASCADE, related_name="questions")
+    # The place of the main question in the outline, from 1. A follow-up has the place of its
+    # main question.
+    position = models.PositiveSmallIntegerField()
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.CASCADE, related_name="follow_ups"
+    )
+    # Empty for a main question: harder, missing_point or easier.
+    follow_up = models.CharField(max_length=13, blank=True)
+    # The point that a `missing_point` follow-up asks for.
+    point = models.PositiveSmallIntegerField(null=True, blank=True)
+    topic = models.CharField(max_length=80)
+    skill = models.CharField(max_length=80)
+    text = models.TextField()
+    # Only a main question has the rest. Each point: text, ask, why.
+    reference = models.TextField(blank=True)
+    points = models.JSONField(default=list, blank=True)
+    # question, reference, points
+    harder = models.JSONField(default=dict, blank=True)
+    # question, points (the numbers of the main points that it leads to)
+    easier = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["interview", "position"],
+                condition=Q(parent=None),
+                name="one_main_question_per_position",
+            ),
+            models.CheckConstraint(
+                condition=Q(parent=None, follow_up="") | Q(parent__isnull=False) & ~Q(follow_up=""),
+                name="only_a_follow_up_has_a_parent",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.topic} {self.follow_up}".strip()
+
+
+class Turn(models.Model):
+    """One question together with its answer. The row exists from the moment of the question."""
+
+    interview = models.ForeignKey(Interview, on_delete=models.CASCADE, related_name="turns")
+    number = models.PositiveSmallIntegerField()
+    question = models.OneToOneField(Question, on_delete=models.CASCADE, related_name="turn")
+    # One short sentence before the question.
+    bridge = models.CharField(max_length=300, blank=True)
+    hint = models.TextField(blank=True)
+    asked_at = models.DateTimeField()
+
+    answered_at = models.DateTimeField(null=True, blank=True)
+    answer = models.TextField(blank=True)
+    skipped = models.BooleanField(default=False)
+    # The signals, as the page counted them.
+    away_times = models.PositiveIntegerField(default=0)
+    away_seconds = models.PositiveIntegerField(default=0)
+    pasted_characters = models.PositiveIntegerField(default=0)
+    first_character_seconds = models.PositiveIntegerField(null=True, blank=True)
+
+    # The task that works on this answer. Only the newest claim may write.
+    claim = models.UUIDField(null=True, blank=True)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    # No judge answered. The person can try again at once.
+    failed = models.BooleanField(default=False)
+
+    judged = models.BooleanField(default=False)
+    # Which sentence of this answer shows which point: [{"point": 1, "sentence": 2}]. For the
+    # answer to a harder question the numbers are those of its own points.
+    shown = models.JSONField(default=list, blank=True)
+    false_claim = models.BooleanField(default=False)
+    false_sentence = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The level of the main question after this answer, or of the harder question. Empty after
+    # a skip.
+    depth = models.CharField(max_length=7, blank=True)
+    judge_model = models.CharField(max_length=80, blank=True)
+    units = models.FloatField(default=0)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=["interview", "number"], name="one_turn_per_number_in_an_interview"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.interview_id} {self.number}"

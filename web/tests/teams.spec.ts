@@ -126,7 +126,7 @@ test('no page scrolls sideways, also with long names', async ({ page, context })
   await signIn(context, 'N'.repeat(80))
   const team = await newTeam(context, 'W'.repeat(80))
   const link = await newLink(context, team)
-  const pages = ['/teams', `/teams/${team}`, '/settings', link, '/privacy', '/terms']
+  const pages = ['/practise', '/teams', `/teams/${team}`, '/settings', link, '/privacy', '/terms']
   for (const path of pages) {
     await page.goto(path)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

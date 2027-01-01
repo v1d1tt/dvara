@@ -1,0 +1,56 @@
+title = "Process or thread"
+level = "internship"
+question = "What is the difference between a process and a thread, and when would you choose each one?"
+reference = '''
+A process is a running program with its own address space, which is the memory that it can see.
+A thread is one line of work inside a process, and all threads of a process share its memory, such as global variables and the heap.
+What each thread has for itself is a stack for its function calls and the registers, which also hold its place in the code.
+I choose threads when the parts work on the same data, because they can read it directly and nothing must be copied.
+The price is that two threads can change the same data at the same moment, so they need locks.
+I choose processes when the parts must be protected from each other, because this isolation means that a crash in one process does not stop the other one.
+A bad memory access in one thread normally ends the whole process with all its threads.
+'''
+terms = ["process", "thread", "address space", "heap", "stack", "registers", "isolation", "shared memory", "lock"]
+
+[[points]]
+text = "Threads of one process share its memory, while each process has its own memory."
+ask = "Who can read a variable in the memory of a program: another thread, another process, or both?"
+
+[[points]]
+text = "Each thread still has something of its own, for example its stack, its registers or its place in the code."
+ask = "What does the system keep separately for every single thread?"
+
+[[points]]
+text = "Processes protect the parts from each other, for example a crash in one thread can end the whole program, but another process goes on."
+ask = "One part of a program crashes because of a bad memory access. What happens to the rest, with threads and with processes?"
+why = true
+
+[[points]]
+text = "Why threads fit some work, for example they use the same data without copying it, or they cost less to start and to switch."
+ask = "Think of a job where you would take threads. What makes them the better choice there?"
+why = true
+
+[harder]
+question = "Two separate processes must work on the same large image. How can they share it, and what can go wrong?"
+reference = '''
+The processes can ask the system for shared memory, which is one piece of memory that both of them can see.
+Then nobody has to copy the large image, and this is why it is faster than sending the image through a pipe or a socket.
+But now they have the same problem as threads: one process can read a part while the other one is still changing it.
+So they must coordinate, for example with a semaphore that works between processes, or each one gets its own part of the image.
+'''
+points = [
+  "The system can give both processes the same piece of memory, or they send the data, for example through a pipe, a socket or a file.",
+  "With shared memory they must coordinate, for example with a semaphore or separate parts, because both can touch the same data at the same moment.",
+]
+
+[easier]
+question = "Some people cook together in one kitchen, others each cook in a kitchen of their own. What is easier in each case, and what can go wrong?"
+points = [1, 3]
+
+[[sources]]
+title = "Operating Systems: Three Easy Pieces, chapter Concurrency: An Introduction"
+url = "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf"
+
+[[sources]]
+title = "Linux manual page shm_overview, POSIX shared memory"
+url = "https://man7.org/linux/man-pages/man7/shm_overview.7.html"

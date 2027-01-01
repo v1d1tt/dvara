@@ -1,0 +1,117 @@
+title = "Playlist without a repeat"
+technique = "sliding-window"
+level = "internship"
+size = "short"
+statement = '''
+A music app plays songs one after the other. Each song has a number, and the same song can come more than once.
+
+Find the longest part of the list in which no song comes twice. A part has no gaps: you cannot leave out a song in the middle.
+
+Print how many songs this part has.
+'''
+input = "The first line holds n, the number of songs. The second line holds n song numbers with spaces between them. It is empty when n is 0."
+output = "One number: how many songs the longest part without a repeat has."
+limits = ["0 <= n <= 20000", "0 <= song number <= 1000000000"]
+mistakes = [
+  "The left edge of the window moves back, because the last copy of a song stands before the window.",
+  "The best length is only updated when a repeat is found, so a list without a repeat gives a wrong answer.",
+  "Every part is checked on its own, which is too slow for a long list.",
+]
+terms = ["sliding window", "left edge", "right edge", "hash map", "last position", "O(n)", "duplicate"]
+
+[best]
+time = "O(n)"
+memory = "O(n)"
+
+[phases.understand]
+reference = '''
+The program gets a list of songs and looks for the longest block in which every song is different.
+The block has no gaps, so I cannot leave out a song in the middle.
+It prints only the length, not the songs.
+An empty list gives 0, and a list with the same song again and again gives 1.
+'''
+[[phases.understand.points]]
+text = "The part has no gaps, so a song in the middle cannot be left out."
+ask = "What exactly counts as one part of the playlist?"
+[[phases.understand.points]]
+text = "The output is only the length of the part, not the songs."
+ask = "What exactly does your program print?"
+[[phases.understand.points]]
+text = "An input that can cause trouble, with its right answer, for example an empty list gives 0 or equal songs give 1."
+ask = "Which input could cause trouble, and what is the right answer for it?"
+why = true
+
+[phases.approach]
+reference = '''
+I move a window over the list and remember for each song the last place where I saw it.
+The right edge takes one new song at a time.
+When this song is already in the window, the left edge jumps to the place after its last copy.
+Nothing good is lost, because every window that still holds the old copy has a repeat.
+Both edges only move to the right, so one pass is enough, while checking every part would need many more steps.
+'''
+[[phases.approach.points]]
+text = "A window with two edges moves over the list, and a set or a map remembers which songs are inside."
+ask = "How do you go through the list, and what do you remember on the way?"
+[[phases.approach.points]]
+text = "When the new song is already in the window, the left edge moves past the old copy."
+ask = "What do you do when the next song is already in your part?"
+[[phases.approach.points]]
+text = "Why nothing is missed: every window that still holds the old copy has a repeat."
+ask = "How do you know that your idea never misses a longer part?"
+why = true
+[[phases.approach.points]]
+text = "Why it is faster than checking every part: both edges only move to the right, so one pass is enough."
+ask = "Why is your idea faster than checking every possible part?"
+why = true
+
+[phases.code]
+reference = '''
+The map holds the last place of each song. For each new song, the left edge becomes the larger one of its old place and the place after the last copy.
+The larger one matters, because the last copy can stand before the window, and then the edge would move back and count a repeat.
+After that, the best length is compared with the length of the window for every song.
+'''
+[[phases.code.points]]
+text = "The left edge never moves back, for example through a maximum or a check that the old copy is inside the window."
+ask = "Which line moves the start of the part, and in which direction can it go?"
+[[phases.code.points]]
+text = "The best length is updated for every new song, after the left edge has moved."
+ask = "When do you update the best length, and why at this place?"
+[[phases.code.points]]
+text = "Says why the left edge must not move back: the last copy of a song can stand before the window."
+ask = "What could go wrong if you always jump behind the last copy of a song?"
+why = true
+
+[phases.test]
+reference = '''
+I test 1 2 2 1, which must give 2. It finds the mistake that the left edge moves back, because the first song stands before the window when it comes again.
+I test an empty list, which must give 0, and a list where all songs are different, which must give its full length.
+At the end I test 20000 songs, to see that it is fast enough.
+'''
+[[phases.test.points]]
+text = "A test where an old copy stands before the window, such as 1 2 2 1, with the right answer 2."
+ask = "Can you give me a short playlist that breaks a careless program, and its right answer?"
+[[phases.test.points]]
+text = "A test at a border, such as an empty list, one song or only different songs, with its right answer."
+ask = "Which very small or extreme playlist would you test, and what must come out?"
+[[phases.test.points]]
+text = "Says which mistake one of the tests would find."
+ask = "Take one test. Which mistake in a program would it find?"
+why = true
+
+[phases.cost]
+reference = '''
+The time grows in a straight line with the number of songs, because each song enters the window once and the left edge only moves forward.
+The memory grows with the number of different songs, because the map holds one place for each of them.
+It cannot be faster than that, because every song must be read at least once.
+'''
+[[phases.cost.points]]
+text = "The time is linear, because each edge moves over the list at most once."
+ask = "How does the time grow when the playlist gets twice as long, and why?"
+why = true
+[[phases.cost.points]]
+text = "The memory grows with the number of different songs, because the map or set holds one entry for each."
+ask = "How much memory does your program need, and what does it depend on?"
+[[phases.cost.points]]
+text = "It cannot be faster, because every song must be read at least once."
+ask = "Could any program solve this faster, and why?"
+why = true

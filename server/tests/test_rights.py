@@ -10,6 +10,8 @@ from django.test import Client
 from accounts.models import Person
 from config.api import api
 from config.schemas import Input
+from interviews.models import Interview
+from interviews.steps import create
 from teams.models import MemberInvite, Membership, Team
 from tests.conftest import MakePerson, browser
 from tests.test_routes import operations_of, who_can_call
@@ -27,16 +29,19 @@ WRITES = [(method, path) for method, path, _ in ROUTES if method != "GET"]
 
 @dataclass
 class World:
-    """Two teams. `asha` owns Blue and `ravi` is a recruiter there. `mia` owns Red."""
+    """Two teams. `asha` owns Blue and `ravi` is a recruiter there. `mia` owns Red. The interview
+    belongs to `asha`, and no team sees it."""
 
     blue: Team
     asha: Person
     ravi: Person
     mia: Person
     invite: MemberInvite
+    interview: Interview
 
     def address(self, path: str, person: Person) -> str:
         ids = {"team": self.blue.id, "person": person.id, "invite": self.invite.id}
+        ids["interview"] = self.interview.id
         values = {"way": "github"} | {name: str(value) for name, value in ids.items()}
         return re.sub(r"{(?:\w+:)?(\w+)}", lambda found: values[found[1]], path)
 
@@ -49,12 +54,15 @@ def make_team(name: str, owner: Person, *recruiters: Person) -> Team:
 
 
 @pytest.fixture
-def world(make_person: MakePerson) -> World:
+def world(make_person: MakePerson, monkeypatch: pytest.MonkeyPatch) -> World:
+    # These tests run inside one transaction, so the connection must stay open.
+    monkeypatch.setattr("interviews.api.close_old_connections", lambda: None)
     asha, ravi, mia = (make_person(name) for name in ("asha", "ravi", "mia"))
     blue = make_team("Blue", asha, ravi)
     make_team("Red", mia)
     invite = MemberInvite.objects.create(team=blue, token_hash="h", create_key=uuid4())
-    return World(blue, asha, ravi, mia, invite)
+    interview = create(asha, uuid4(), "short", ["dsa"])
+    return World(blue, asha, ravi, mia, invite, interview)
 
 
 def call(client: Client, method: str, address: str) -> tuple[int, str]:
@@ -78,6 +86,9 @@ EXPECTED: dict[str, tuple[object, ...]] = {
     "owner": (NOBODY, HALF, HIDDEN, NO_RIGHT, IN),
     # The address names the owner here, so the recruiter asks to remove somebody else.
     "owner, or the member": (NOBODY, HALF, HIDDEN, NO_RIGHT, IN),
+    # A colleague in the team is a stranger here.
+    "holder": (NOBODY, HALF, HIDDEN, HIDDEN, IN),
+    "person who holds it": (NOBODY, HALF, HIDDEN, HIDDEN, IN),
     "job": (NOBODY, NOBODY, NOBODY, NOBODY, NOBODY),
 }
 
@@ -167,6 +178,7 @@ def test_reading_changes_nothing(world: World, call_it: str) -> None:
         getattr(client, call_it)(world.address(path, world.ravi))
     assert Person.objects.count() == 3
     assert Membership.objects.count() == 3
+    assert Interview.objects.get().state == "ready"
     assert client.get("/api/me").status_code == 200
 
 

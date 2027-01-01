@@ -274,6 +274,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interviews/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Choices */
+        get: operations["interviews_api_show_choices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Interviews */
+        get: operations["interviews_api_list_interviews"];
+        put?: never;
+        /** Create Interview */
+        post: operations["interviews_api_create_interview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interviews/{interview}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Interview */
+        get: operations["interviews_api_show_interview"];
+        put?: never;
+        post?: never;
+        /** Delete Interview */
+        delete: operations["interviews_api_delete_interview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interviews/{interview}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Interview */
+        post: operations["interviews_api_start_interview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interviews/{interview}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Question */
+        post: operations["interviews_api_answer_question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interviews/{interview}/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try Again */
+        post: operations["interviews_api_try_again"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interviews/{interview}/hint": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Give Hint */
+        post: operations["interviews_api_give_hint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interviews/{interview}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Interview */
+        post: operations["interviews_api_end_interview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/delete-old": {
         parameters: {
             query?: never;
@@ -352,6 +490,8 @@ export interface components {
             is_adult: boolean;
             /** Is Complete */
             is_complete: boolean;
+            /** Google Service */
+            google_service: boolean;
             /** Sign Ins */
             sign_ins: components["schemas"]["LinkedWay"][];
         };
@@ -363,6 +503,8 @@ export interface components {
             time_zone?: string | null;
             /** Is Adult */
             is_adult?: true | null;
+            /** Google Service */
+            google_service?: boolean | null;
         };
         /** DeleteWord */
         DeleteWord: {
@@ -513,12 +655,197 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * Choices
+         * @description What a person can choose before an interview.
+         */
+        Choices: {
+            /** Fields */
+            fields: components["schemas"]["FieldOut"][];
+            /** Lengths */
+            lengths: components["schemas"]["LengthOut"][];
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Field */
+            field: string;
+            /** Name */
+            name: string;
+            /** Cards */
+            cards: number;
+        };
+        /** @enum {string} */
+        Length: "short" | "full";
+        /** LengthOut */
+        LengthOut: {
+            length: components["schemas"]["Length"];
+            /** Questions */
+            questions: number;
+            /** Minutes */
+            minutes: number;
+        };
+        /** @enum {string} */
+        EndReason: "all_questions" | "time" | "person" | "end_date";
+        /** InterviewLine */
+        InterviewLine: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            state: components["schemas"]["State"];
+            length: components["schemas"]["Length"];
+            /** Skills */
+            skills: string[];
+            /** Minutes */
+            minutes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            end_reason: components["schemas"]["EndReason"] | null;
+        };
+        /** InterviewPage */
+        InterviewPage: {
+            /** Interviews */
+            interviews: components["schemas"]["InterviewLine"][];
+            /** Has More */
+            has_more: boolean;
+        };
+        /** @enum {string} */
+        State: "ready" | "listening" | "thinking" | "finishing";
+        /** InterviewOut */
+        InterviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            state: components["schemas"]["State"];
+            length: components["schemas"]["Length"];
+            /** Skills */
+            skills: string[];
+            /** Minutes */
+            minutes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            end_reason: components["schemas"]["EndReason"] | null;
+            /** Turns */
+            turns: components["schemas"]["TurnOut"][];
+            /** Can Go On */
+            can_go_on: boolean;
+            /** Seconds Left */
+            seconds_left: number;
+            /** Clock Runs For */
+            clock_runs_for: number;
+        };
+        /**
+         * TurnOut
+         * @description Never a point, a level or the reference: the interviewer does not say what is right.
+         */
+        TurnOut: {
+            /** Number */
+            number: number;
+            /** Position */
+            position: number;
+            /** Is Follow Up */
+            is_follow_up: boolean;
+            /** Skill */
+            skill: string;
+            /** Bridge */
+            bridge: string;
+            /** Question */
+            question: string;
+            /** Hint */
+            hint: string;
+            /** Answer */
+            answer: string;
+            /** Skipped */
+            skipped: boolean;
+            /** Answered */
+            answered: boolean;
+        };
+        /** InterviewCreate */
+        InterviewCreate: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /**
+             * Type
+             * @constant
+             */
+            type: "concepts";
+            length: components["schemas"]["Length"];
+            /** Fields */
+            fields: string[];
+        };
+        /** AnswerIn */
+        AnswerIn: {
+            /** Turn */
+            turn: number;
+            /** Text */
+            text?: string | null;
+            /**
+             * Skip
+             * @default false
+             */
+            skip: boolean;
+            signals: components["schemas"]["Signals"];
+        };
+        /**
+         * Signals
+         * @description What the page counted while the question was open.
+         */
+        Signals: {
+            /**
+             * Away Times
+             * @default 0
+             */
+            away_times: number;
+            /**
+             * Away Seconds
+             * @default 0
+             */
+            away_seconds: number;
+            /**
+             * Pasted Characters
+             * @default 0
+             */
+            pasted_characters: number;
+            /** First Character Seconds */
+            first_character_seconds?: number | null;
+        };
+        /** HintIn */
+        HintIn: {
+            /** Turn */
+            turn: number;
+        };
         /** Deleted */
         Deleted: {
             /** Sessions */
             sessions: number;
             /** Member Invites */
             member_invites: number;
+            /** Graph Rows */
+            graph_rows: number;
+            /** Ended Interviews */
+            ended_interviews: number;
         };
     };
     responses: never;
@@ -967,6 +1294,277 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeamLine"];
+                };
+            };
+        };
+    };
+    interviews_api_show_choices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Choices"];
+                };
+            };
+        };
+    };
+    interviews_api_list_interviews: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewPage"];
+                };
+            };
+        };
+    };
+    interviews_api_create_interview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterviewCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_show_interview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_delete_interview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    interviews_api_start_interview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_answer_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_try_again: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_give_hint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HintIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_end_interview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
                 };
             };
         };

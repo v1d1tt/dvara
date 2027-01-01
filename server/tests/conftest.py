@@ -3,6 +3,7 @@ from collections.abc import Callable, Iterator
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+import httpx
 import jwt
 import pytest
 import requests
@@ -12,6 +13,7 @@ from pytest_django import Settings
 
 from accounts.models import Person
 from accounts.sign_in import SignInAdapter
+from tests.fake_ai import FakeAI
 
 type MakePerson = Callable[[str], Person]
 
@@ -27,6 +29,19 @@ def make_person(db: None) -> MakePerson:
         return person
 
     return make
+
+
+@pytest.fixture(autouse=True)
+def ai(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> FakeAI:
+    """No test reaches a real model. `ai` decides what the made-up ones answer."""
+    settings.GEMINI_API_KEY = "gemini-key"
+    settings.CLOUDFLARE_ACCOUNT_ID = "account"
+    settings.CLOUDFLARE_API_TOKEN = "cloudflare-token"
+    fake = FakeAI()
+    monkeypatch.setattr(
+        httpx.AsyncHTTPTransport, "handle_async_request", lambda *call: fake.handle(*call)
+    )
+    return fake
 
 
 def browser(person: Person | None = None, **options: Any) -> Client:

@@ -10,6 +10,7 @@ from accounts.api import me, sign_in
 from config.access import closed
 from config.problems import Problem
 from health.api import router as health
+from interviews.api import router as interviews
 from jobs.api import router as jobs
 from teams.api import invites, teams
 
@@ -19,6 +20,7 @@ api.add_router("/sign-in", sign_in)
 api.add_router("/me", me)
 api.add_router("/teams", teams)
 api.add_router("/member-invites", invites)
+api.add_router("/interviews", interviews)
 api.add_router("/jobs", jobs)
 
 if not settings.LIVE:

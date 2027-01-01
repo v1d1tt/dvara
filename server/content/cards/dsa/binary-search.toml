@@ -1,0 +1,57 @@
+title = "Binary search"
+level = "internship"
+question = "Why is binary search so fast, and what can go wrong when you write it yourself?"
+reference = '''
+Binary search looks at the middle item and throws away the half that cannot hold the value.
+So the range gets half as long in each step, which is called logarithmic time, and even a million items need only about twenty steps.
+This works only with a sorted array, because otherwise one look at the middle does not tell you on which side the value is.
+The usual mistakes are at the two borders of the range, and they are called off by one errors.
+If the lower bound moves to the middle and not one item further, the range can stop getting smaller, and the loop never ends.
+The code must also give the right answer for an empty list, for the last item that is left, and for a value that is not there.
+'''
+terms = ["binary search", "sorted array", "midpoint", "lower bound", "upper bound", "off by one", "loop invariant", "logarithmic", "O(log n)", "overflow"]
+
+[[points]]
+text = "Each step throws away half of the items that are left, so even a very long list needs only a few steps."
+ask = "What happens to the range of possible places in each step, and what does that mean for a very long list?"
+why = true
+
+[[points]]
+text = "The items must be sorted, because only then one look at the middle tells on which side the value can be."
+ask = "What must be true about the list before you can use binary search, and why?"
+why = true
+
+[[points]]
+text = "A wrong step at the borders can make the loop endless, for example when a border stays on the middle and the range stops shrinking."
+ask = "Where in the code of a binary search do people make mistakes, and what happens then?"
+why = true
+
+[[points]]
+text = "Special cases need care, for example an empty list, the last item that is left, or a value that is not there."
+ask = "Which inputs would you try first to test your own binary search?"
+
+[harder]
+question = "The list holds the same value many times, and you need the first one. How do you change binary search?"
+reference = '''
+When the middle is equal to the value, the search does not stop, because there can be equal items before it.
+It remembers this position and goes on in the left half.
+When nothing is left, the last position that it remembered is the first of the equal items.
+This stays fast, because each step still throws away half of the range.
+A walk to the left from any match can be slow, because it can pass thousands of equal items.
+'''
+points = [
+  "When the middle is equal, the search goes on in the left half, because the first one can be there.",
+  "It stays fast because each step still halves the range, while a walk to the left can pass thousands of equal items.",
+]
+
+[easier]
+question = "I think of a number between one and a hundred, and I only say higher or lower. Which number do you try first, and why?"
+points = [1]
+
+[[sources]]
+title = "Carnegie Mellon University, course 15-122, lecture Binary Search"
+url = "https://www.cs.cmu.edu/~15122/handouts/lectures/06-binsearch.pdf"
+
+[[sources]]
+title = "Python documentation, bisect: Array bisection algorithm"
+url = "https://docs.python.org/3/library/bisect.html"

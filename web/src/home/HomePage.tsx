@@ -1,7 +1,9 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { api, dataOf } from '../api/client'
 import { Button } from '../ui/Button'
+import { link } from '../ui/Page.css'
 import * as css from './HomePage.css'
 
 const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -32,7 +34,13 @@ export function HomePage() {
           Where the work stands
         </h2>
         <p className={css.sentence}>
-          Dvara is being built. You can sign in and make a team. You cannot start an interview yet.
+          You can practise now: an interview about concepts, with typed answers and follow-up
+          questions. Voice, coding and the report with scores do not exist yet.
+        </p>
+        <p className={css.way}>
+          <Link to="/practise" className={link}>
+            Practise an interview
+          </Link>
         </p>
         <div className={css.slip}>
           <dl aria-live="polite" aria-busy={asking}>

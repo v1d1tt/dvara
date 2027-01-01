@@ -1,0 +1,56 @@
+title = "Big O"
+level = "internship"
+question = "What does big O tell you about a program, and what does it not tell you?"
+reference = '''
+Big O says how the work of a program grows when its input grows, and it says nothing about seconds.
+With a large input this growth decides which program is faster.
+For example, twice the items mean about twice the work in linear time, O(n), but four times the work in quadratic time, O(n squared).
+Big O leaves out the constant factor, which says how expensive a single step is, so with a small input the program with the worse big O can still win.
+It also does not say whether the worst case or the average case is meant, and in a hash map these two are far apart.
+So big O is good for a choice between two ideas, and a test with real data shows which program is really faster.
+'''
+terms = ["big O", "constant factor", "worst case", "average case", "input size", "linear", "quadratic", "logarithmic", "O(1)", "O(n)", "O(n log n)", "n squared"]
+
+[[points]]
+text = "It says how the time or the memory grows when the input grows, and not how many seconds a program needs."
+ask = "If a program is O of n, what do you know about it, and what do you not know?"
+
+[[points]]
+text = "With a large input this growth decides which program is faster, for example because twice the items mean four times the work for O of n squared."
+ask = "What happens to a program with O of n squared when the input gets twice as long, and why does that matter?"
+why = true
+
+[[points]]
+text = "It hides how expensive a single step is, so with a small input the program with the worse big O can be the faster one."
+ask = "Can the program with the worse big O still be the faster one, and when?"
+why = true
+
+[[points]]
+text = "The worst case and the average case can be far apart, for example in a hash map or in quicksort, so you must know which one is meant."
+ask = "People say that a hash map finds a key in constant time. Is that always true?"
+
+[harder]
+question = "A loop goes over n names and asks each time whether the name is in a second list. Why is this slower than O of n, and what would you change?"
+reference = '''
+The question whether a name is in a list is a loop of its own, because the program must look at one name after the other.
+So the lengths of the two lists are multiplied, and this gives n squared when both lists hold n names.
+A hash set makes it faster, because on average it finds a name in a few steps, for any number of names.
+The price is the memory of the set and one walk through the second list to fill it.
+'''
+points = [
+  "The check is a loop of its own through the second list, so the lengths of the two lists are multiplied.",
+  "The second list needs a faster search, for example a hash set, or a sorted list with binary search.",
+  "The faster search has a price, for example memory for the set or the time to sort the list first.",
+]
+
+[easier]
+question = "You look for one name in a list without any order. What happens to your work when the list gets ten times longer?"
+points = [1]
+
+[[sources]]
+title = "Carnegie Mellon University, course 15-122, lecture Sorting, part Big-O Notation"
+url = "https://www.cs.cmu.edu/~15122/handouts/lectures/05-bigo.pdf"
+
+[[sources]]
+title = "Python documentation, Time complexity of the built-in types"
+url = "https://docs.python.org/3/builtins/time-complexity.html"

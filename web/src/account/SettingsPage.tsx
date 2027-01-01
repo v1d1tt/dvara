@@ -6,7 +6,7 @@ import type { components } from '../api/schema'
 import { signInProblem } from '../api/words'
 import { Button } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
-import { Field } from '../ui/Field'
+import { Check, Field } from '../ui/Field'
 import * as field from '../ui/Field.css'
 import { Loaded, Wrong } from '../ui/Loaded'
 import { PageTitle, Sheet } from '../ui/Page'
@@ -38,6 +38,7 @@ function Settings() {
         <>
           <Details me={data} />
           <SignInWays me={data} />
+          <WhoReads me={data} />
           <Sheet title="Your sessions">
             <p>A sign-in ends by itself after 14 days.</p>
             <div className={css.actions}>
@@ -164,6 +165,31 @@ function SignInWays({ me }: { me: Me }) {
           )
         })}
       </ul>
+    </Sheet>
+  )
+}
+
+function WhoReads({ me }: { me: Me }) {
+  const queries = useQueryClient()
+  const save = useMutation({
+    mutationFn: (google_service: boolean) =>
+      dataOf(api.PATCH('/api/me', { body: { google_service } })),
+    onSuccess: (data) => queries.setQueryData(meQuery.queryKey, data),
+  })
+  // The box shows the wish at once, and goes back when the server does not save it.
+  const isOn = save.isPending ? save.variables : me.google_service
+  return (
+    <Sheet title="Who reads your practice answers">
+      <p>
+        With this switch on, Google Gemini looks which points your answer shows. Google can use the
+        text to make its products better, and people at Google can read it. With the switch off,
+        only Cloudflare reads your answers. Then the interviewer needs a little longer.
+      </p>
+      <Check isSelected={isOn} onChange={(value) => save.mutate(value)}>
+        Google may read my practice answers
+      </Check>
+      <span role="status">{save.isSuccess && 'Saved.'}</span>
+      <Wrong error={save.error} />
     </Sheet>
   )
 }

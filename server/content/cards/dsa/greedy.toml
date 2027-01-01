@@ -1,0 +1,54 @@
+title = "Greedy algorithms"
+level = "graduate"
+question = "When does it work to always take the best next step, and how do you show that it does or does not?"
+reference = '''
+A greedy algorithm takes the step that looks best now, a local choice, and never changes it later.
+This is fast, but it can fail, because a good step now can block better steps later.
+It works when the greedy step never closes the way to the best result, so some optimal solution, a best possible one, starts with this step.
+For example, to hear as many talks as possible, I take the talk that ends first, because it leaves the most time for the others.
+To prove it, I use an exchange argument: I take any optimal solution, replace its first talk by the greedy one, and show that the plan is still allowed and has as many talks.
+Then I repeat this for the rest.
+To show that a rule is wrong, one counterexample is enough, a small input where another solution is better.
+For example, the shortest talk first is wrong when a short talk overlaps two longer talks that fit together.
+'''
+terms = ["greedy algorithm", "local choice", "optimal solution", "exchange argument", "counterexample", "proof", "interval scheduling", "dynamic programming", "brute force"]
+
+[[points]]
+text = "A greedy algorithm never takes a step back, so a step that looks good now can block a better result later."
+ask = "What is the danger when a program always takes the step that looks best at this moment?"
+why = true
+
+[[points]]
+text = "It works when the greedy step keeps the best result possible, for example the talk that ends first leaves the most time for the others."
+ask = "What must be true about the first step, so that this way of working gives the best result?"
+why = true
+
+[[points]]
+text = "A proof can compare with any best solution, for example put the greedy step in place of its first step and show that the result does not get worse."
+ask = "A colleague does not believe that your rule is always right. How do you convince this person for every possible input?"
+
+[[points]]
+text = "One small input where another solution is better is enough to show that the rule is wrong, for example found by trying all solutions of small inputs."
+ask = "You have a bad feeling about a greedy rule. How do you find out that it is wrong?"
+
+[harder]
+question = "You pick talks by taking the one that ends first. Now each talk has a value, and you want the highest total value. What changes?"
+reference = '''
+The old rule can fail now, because it does not look at the values.
+A talk that ends early but has a small value can block a later talk with a very large value.
+The exchange does not work any more, because a swap of two talks can now lose value.
+I would use dynamic programming, which compares both choices for each talk.
+Either I skip the talk, or I take it and add the best result of the talks that fit with it.
+'''
+points = [
+  "The rule can fail, because a talk that ends early with a small value can block one with a large value.",
+  "Compare both choices for each talk, take it or skip it, and store the best results, for example with dynamic programming.",
+]
+
+[easier]
+question = "You walk up a mountain in fog and always take the steepest step up. Where can you end, and why?"
+points = [1]
+
+[[sources]]
+title = "Jeff Erickson, Algorithms, chapter Greedy Algorithms"
+url = "https://jeffe.cs.illinois.edu/teaching/algorithms/book/04-greedy.pdf"

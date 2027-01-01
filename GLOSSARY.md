@@ -25,17 +25,24 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Interview** | One session, from the first question to the report. |
 | **Mode** | Why the interview exists: `practice`, `drill`, `retry`, `candidate`, `test_run` or `trial`. |
 | **Type** | The kind of a question: `cv` (CV and project), `concepts` (computer science and machine learning), `coding`, `design` (system design) or `behavioural`. |
+| **Field** | One part of computer science with its own cards, for example `os` (operating systems). A person chooses fields for a concepts interview. |
+| **Length** | `short` or `full`. It decides how many main questions an interview has and how long it can take. |
 | **Outline** | The main questions of one interview. It is fixed before the first question. |
 | **Question** | What the interviewer asks. A question is a **main question** or a **follow-up**. |
 | **Point** | One idea that a deep answer explains. Each question has 3 to 5 points. |
 | **Why point** | A point that says why something works, what it costs or where it fails. |
 | **Fact point** | A point that a program decides, for example 'the visible tests pass'. No model decides it. |
 | **Reference** | The trusted answer to a question. Points come from it. |
+| **Ask** | The written question for one point. The interviewer says it word for word when the point is missing. |
 | **Turn** | One question together with its answer. Turns have the numbers 1, 2, 3 and so on. |
+| **Claim** | A random number that a turn gets when the server starts to work on its answer. Only the task with the newest claim may write. |
+| **Draft** | The text that a person has typed and not sent. It stays in the browser tab. |
 | **Sentence** | A numbered part of an answer. The server cuts each answer into sentences. |
 | **Depth** | The level of one answer: `surface`, `partial` or `deep`. |
 | **False claim** | A sentence that says something technically wrong about the topic. |
+| **Standing** | All that the rules need to choose what comes next: the depth, the missing points, the follow-ups so far and the time that is left. |
 | **Follow-up** | A question about the same main question. It is `harder`, `missing_point` or `easier`. |
+| **Bridge** | One short sentence before a follow-up that takes up the person's own words. It never says if the answer was right. |
 | **Hint** | Help that the interviewer gives when the person asks for it. The report shows each hint. |
 | **Transcript** | All turns in order. It keeps the words as heard and the words after a correction. |
 | **Signal** | A fact that the page records with a turn, for example 'the tab was left 2 times'. |
@@ -83,7 +90,7 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 
 | Word | Meaning |
 |---|---|
-| **Interviewer** | The AI job that writes the next question. |
+| **Interviewer** | The side that asks the questions in an interview. The questions are written before the interview. The AI job of the interviewer writes only the bridge. |
 | **Judge** | The AI job that finds the sentence for each point. |
 | **Writer** | The AI job that writes the reason, the better answer and the next step in a report. |
 | **Listener** | The AI job that turns speech into text. |
@@ -112,5 +119,10 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | Word | Meaning |
 |---|---|
 | **Card** | One concept question with its reference, points, follow-ups and sources. A part of a page is never only 'card': say 'question card' or 'skill card'. |
+| **Pattern** | One CV or behavioural question with its points. The person's own story fills it. |
+| **Terms** | The technical words of a card, problem, brief or pattern. The listener gets them, so that it hears them right. |
 | **Problem** | One coding task with visible tests and hidden tests. |
+| **Technique** | The way to solve a problem, for example 'two pointers'. |
+| **Starter** | The code that a person gets at the start of a problem. It reads the input and prints the result. |
+| **Phase** | One step of a coding or system design interview, for example 'approach'. Each phase has a fixed question. |
 | **Brief** | One system design task. Do not call it 'prompt': a prompt is a text for a model. |

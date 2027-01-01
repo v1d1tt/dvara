@@ -1,0 +1,57 @@
+title = "Breadth-first or depth-first search"
+level = "internship"
+question = "When do you search a graph breadth first, when depth first, and what does each one keep in memory?"
+reference = '''
+Breadth-first search looks at all direct neighbours, then at their neighbours, and so on, level by level.
+So when it reaches a place for the first time, it has found a way with the fewest steps.
+Depth-first search follows one way to its end and then goes back to the last place with an open way.
+This is good for questions about whole ways, for example whether there is a cycle, so a way back to its start, or in which order you do tasks that depend on each other.
+Both must remember which places they have seen, or they can run in circles.
+Breadth-first search also keeps a whole level in a queue, and in a wide graph this level can be huge.
+Depth-first search keeps only the way to the current place, so it needs more memory when the graph is deep, and a recursion can then overflow the stack.
+'''
+terms = ["breadth-first search", "depth-first search", "BFS", "DFS", "queue", "stack", "recursion", "visited set", "shortest path", "topological sort", "cycle", "Dijkstra"]
+
+[[points]]
+text = "Breadth-first search goes level by level, so the first way that it finds to a place has the fewest steps."
+ask = "What do you know about the first way that breadth-first search finds to a place?"
+why = true
+
+[[points]]
+text = "Depth-first search follows one way to its end before it goes back, which is good for example to find cycles, an order of tasks or all possible ways."
+ask = "In which order does depth-first search visit the places, and what is this order good for?"
+
+[[points]]
+text = "Breadth-first search keeps a whole level in memory, and this level can be huge in a wide graph."
+ask = "What does breadth-first search keep in memory, and when does this become a problem?"
+why = true
+
+[[points]]
+text = "Depth-first search keeps only the way to the current place, so its memory grows with the depth of the graph."
+ask = "What does depth-first search keep in memory, and when does this become a problem?"
+why = true
+
+[harder]
+question = "Imagine that the graph is a map and the roads have different lengths. Does breadth-first search still find the shortest way, and what would you use instead?"
+reference = '''
+No, because breadth-first search counts the roads and does not look at their lengths.
+One long road would win against three short ones, even when the three together are shorter.
+Dijkstra's algorithm solves this, because it always goes on from the place with the smallest total distance from the start.
+It keeps the open places in a priority queue, so each step costs a little more than in a normal queue.
+'''
+points = [
+  "It counts the roads and not their lengths, so a way with few long roads can win although another way is shorter.",
+  "The search must always go on from the place with the smallest total distance from the start, for example with Dijkstra's algorithm.",
+]
+
+[easier]
+question = "You look for somebody who can repair your piano, and you first ask all your friends, then their friends. What is good about this order, and what do you have to write down?"
+points = [1, 3]
+
+[[sources]]
+title = "Artificial Intelligence: Foundations of Computational Agents, section Uninformed Search Strategies"
+url = "https://artint.info/3e/html/ArtInt3e.Ch3.S5.html"
+
+[[sources]]
+title = "Algorithms, 4th Edition, section Directed Graphs"
+url = "https://algs4.cs.princeton.edu/42digraph/"

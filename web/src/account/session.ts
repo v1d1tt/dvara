@@ -27,4 +27,4 @@ export function ownPath(wanted: unknown): string | undefined {
   }
 }
 
-export const START = '/teams'
+export const START = '/practise'

@@ -1,0 +1,57 @@
+title = "Array or linked list"
+level = "internship"
+question = "When do you choose an array and when a linked list, and what does the memory of the computer have to do with it?"
+reference = '''
+An array is the better choice most of the time.
+It finds the item at any position at once, which is called random access, while a linked list must walk there from the start, one item after the other.
+A linked list is good when you often add or remove items at its start, or next to an item that you already hold.
+Then it only changes a few links, while an array must move all the items behind this place.
+But a walk through an array is usually much faster, because its items lie side by side and the processor loads several of them into its cache at once.
+The items of a list can lie anywhere in memory, so nearly every step can mean waiting.
+A list also needs more memory, because each item, a node, also stores a pointer to the next one.
+'''
+terms = ["array", "linked list", "pointer", "node", "cache", "random access", "contiguous memory", "doubly linked list", "O(1)", "O(n)"]
+
+[[points]]
+text = "An array finds the item at any position at once, while a linked list must walk there from the start."
+ask = "How do you get to the item in the middle, in an array and in a linked list?"
+
+[[points]]
+text = "To add or remove an item, a linked list changes a few links, while an array must move all the items behind that place."
+ask = "What happens inside each of the two when you put in a new item near the start?"
+
+[[points]]
+text = "The items of an array lie side by side in memory, so the processor loads several of them at once and a walk is fast."
+ask = "Both need the same number of steps to visit every item. Why is one of them still much faster?"
+why = true
+
+[[points]]
+text = "A linked list needs more memory, because each item also stores the address of its neighbour."
+ask = "Which of the two needs more memory for the same items, and why?"
+why = true
+
+[harder]
+question = "A friend says that a linked list is always faster when you add items in the middle. What is missing in this claim?"
+reference = '''
+The list must first find the middle, and it can only walk there, so the cheap change comes after an expensive walk.
+An array must move half of its items, but they lie side by side, and a processor moves such a block very fast.
+So with small items the array often wins, even with many thousands of them.
+The friend is right when the program already holds the place, or when the items are very large.
+'''
+points = [
+  "The list must first walk to the middle, which costs more than the change of the links.",
+  "An array moves a block of neighbours very fast, so it often wins even with thousands of small items.",
+  "A case where the claim is true, for example when the program already holds the place or the items are very large.",
+]
+
+[easier]
+question = "One group sits on numbered seats, another stands in a line where everybody knows only the next person. Where is number twelve faster to find, and where can somebody easily join in the middle?"
+points = [1, 2]
+
+[[sources]]
+title = "Open Data Structures, chapter Linked Lists"
+url = "https://opendatastructures.org/ods-python/3_Linked_Lists.html"
+
+[[sources]]
+title = "Bjarne Stroustrup, Software Development for Infrastructure, section Access memory less"
+url = "https://www.stroustrup.com/Software-for-infrastructure.pdf"

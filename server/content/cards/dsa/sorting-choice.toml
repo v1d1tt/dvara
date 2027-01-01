@@ -1,0 +1,58 @@
+title = "Quicksort or merge sort"
+level = "graduate"
+question = "You can sort a large array with quicksort or with merge sort. How do you choose between them?"
+reference = '''
+Quicksort picks one item, the pivot, and puts smaller items on one side and larger items on the other.
+On average it takes O(n log n) time, but when the pivot is again and again nearly the smallest or the largest item, one side stays almost full and the time grows to n squared.
+A random pivot makes this very unlikely.
+Merge sort always cuts the array into two equal halves, so it needs O(n log n) time even in the worst case.
+Its price is extra memory, because the usual way to merge two sorted halves needs a second array.
+Quicksort works in place, which means that it swaps items inside the same array.
+Merge sort can also be a stable sort, so items with equal keys stay in their old order, and the usual quicksort does not promise this.
+So I take merge sort for a safe worst case or a stable order, and quicksort when memory is short.
+'''
+terms = ["quicksort", "merge sort", "pivot", "partition", "worst case", "in place", "stable sort", "extra memory", "O(n log n)", "n squared"]
+
+[[points]]
+text = "Quicksort gets slow when its pivot splits badly again and again, for example when it is always the smallest item, because then one side stays almost as large as before."
+ask = "What must happen inside quicksort before it gets really slow?"
+why = true
+
+[[points]]
+text = "Merge sort stays fast for every input, because it always splits in the middle and does not depend on the values."
+ask = "How much does the running time of merge sort depend on the input, and why?"
+why = true
+
+[[points]]
+text = "The usual merge sort needs extra memory for the merging, while quicksort swaps items inside the same array."
+ask = "How do the two ways of sorting differ in the memory that they need?"
+
+[[points]]
+text = "Merge sort can keep items with equal keys in their old order, while the usual quicksort can mix them."
+ask = "A list of orders is sorted by price, and two orders have the same price. What can each sorting method do with these two?"
+
+[harder]
+question = "A library sorts whole numbers with a kind of quicksort, but it sorts objects with a kind of merge sort. Why does it make this difference?"
+reference = '''
+Two equal whole numbers look exactly the same, so nobody can see whether they changed places.
+A stable sort brings nothing there, and quicksort saves the extra memory.
+Two objects can have the same key and still be different, for example two people with the same last name.
+If the list was sorted by first name before, a stable sort by last name keeps this first order inside each family.
+So for objects the library promises a stable order, and it pays for this with some memory.
+'''
+points = [
+  "Equal numbers cannot be told apart, so their old order does not matter and quicksort can save memory.",
+  "Objects with equal keys can still differ, so people see and need the old order, for example from an earlier sort.",
+]
+
+[easier]
+question = "You sort a pile of papers: you pick one, and put smaller numbers to the left and larger numbers to the right. What happens if you always pick the smallest one?"
+points = [1]
+
+[[sources]]
+title = "Carnegie Mellon University, course 15-122, lecture Quicksort"
+url = "https://www.cs.cmu.edu/~15122/handouts/lectures/07-quicksort.pdf"
+
+[[sources]]
+title = "Java documentation, class Arrays, notes about the sort methods"
+url = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Arrays.html"

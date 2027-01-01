@@ -1,4 +1,4 @@
-import { Link, Outlet } from '@tanstack/react-router'
+import { Link, Outlet, useMatch } from '@tanstack/react-router'
 import { useSignIn } from './account/session'
 import * as css from './Layout.css'
 import { Button } from './ui/Button'
@@ -7,6 +7,9 @@ import { link } from './ui/Page.css'
 
 export function Layout() {
   const who = useSignIn().data?.who
+  // The room has its own bar with the time, and nothing else that could take the eye.
+  const room = useMatch({ from: '/interviews/$interview', shouldThrow: false })
+  if (room) return <Outlet />
   return (
     <div className={css.page}>
       <header className={css.bar}>
@@ -17,6 +20,9 @@ export function Layout() {
           <nav aria-label="Main" className={css.nav}>
             {who === 'person' && (
               <>
+                <Link to="/practise" className={css.navLink}>
+                  Practise
+                </Link>
                 <Link to="/teams" className={css.navLink}>
                   Teams
                 </Link>

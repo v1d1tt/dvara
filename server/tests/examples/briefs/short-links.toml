@@ -1,0 +1,119 @@
+title = "Short links"
+level = "internship"
+terms = ["redirect", "database", "cache", "unique constraint", "base 62", "hash", "load balancer", "queue", "read replica"]
+
+[short]
+task = '''
+Design a service that makes a short web address out of a long one.
+A visitor who opens the short address lands on the long one. Nobody needs an account.
+'''
+facts = [
+  "About 5 new links are made each second.",
+  "About 500 short links are opened each second.",
+  "A link stays for 5 years.",
+  "A visitor should not feel a delay: less than 100 milliseconds on the server.",
+]
+
+[full]
+task = '''
+Design a service that makes a short web address out of a long one.
+A visitor who opens the short address lands on the long one.
+People with an account see how often their links were opened, and they can delete a link.
+'''
+facts = [
+  "About 50 new links are made each second.",
+  "About 5,000 short links are opened each second, and twice as many at the peak.",
+  "A link stays for 5 years.",
+  "The numbers of opens may be one minute old.",
+  "A deleted link must stop working within one minute.",
+  "A visitor should not feel a delay: less than 100 milliseconds on the server.",
+]
+
+[phases.requirements]
+reference = '''
+The service has two main actions: it makes a short link, and it sends a visitor from the short address to the long one.
+I ask how many links are made and opened each second, and how long a link stays.
+Opening happens about a hundred times more often than making, so reading must be fast above all.
+Some things may be late: the number of opens can be a minute old.
+'''
+[[phases.requirements.points]]
+text = "The two main actions: make a short link, and send a visitor from the short address to the long one."
+ask = "What are the most important things that a person can do with this service?"
+[[phases.requirements.points]]
+text = "Asks for or assumes numbers: how many links are made, how many are opened, or how long they stay."
+ask = "Which numbers do you need before you can plan this system?"
+[[phases.requirements.points]]
+text = "Links are opened far more often than they are made, so the design must make reading fast."
+ask = "Which action happens most often, and what does that mean for your design?"
+why = true
+[[phases.requirements.points]]
+text = "Says what may be late or what is left out, for example that the number of opens can be a minute old."
+ask = "What does not have to be exact or immediate in this system?"
+full_only = true
+
+[phases.big_picture]
+reference = '''
+A server takes the long address, makes a short code and saves both in a database.
+When a visitor opens the short address, a server looks up the code and answers with a redirect to the long address.
+A cache in front of the database helps, because a few popular links get most of the visits.
+The counting goes through a queue, so that the visitor does not wait for it.
+'''
+[[phases.big_picture.points]]
+text = "To make a link, a server creates a short code and saves it together with the long address in a database."
+ask = "What happens, step by step, when somebody makes a new link?"
+[[phases.big_picture.points]]
+text = "To open a link, a server looks up the code and answers with a redirect to the long address."
+ask = "What happens, step by step, when somebody opens a short link?"
+[[phases.big_picture.points]]
+text = "A cache or a copy of the data helps, because the same popular links are opened again and again."
+ask = "How do you keep the opening of links fast when many people come, and why does that help?"
+why = true
+[[phases.big_picture.points]]
+text = "The opens are counted apart from the redirect, for example through a queue, so that the visitor does not wait for the count."
+ask = "Where in your design are the visits counted, and who waits for that?"
+full_only = true
+
+[phases.deep_part]
+question = "How do you make the short code, and how do you make sure that two links never get the same one?"
+reference = '''
+One way is a number that grows by one for each link, written with letters and digits, so two links can never get the same code.
+Another way is a random code: a unique rule in the database refuses a code that exists, and the server tries again.
+Growing numbers are easy to guess, so anybody can read through all links, while random codes need this extra check.
+With 62 different characters, 7 places give more than 3 million million codes, and that is far more than we need.
+'''
+[[phases.deep_part.points]]
+text = "A way to make the codes, for example a growing number, random characters, or a shortened hash of the address."
+ask = "How does your system make a new code?"
+[[phases.deep_part.points]]
+text = "How equal codes are prevented or found, for example by one counter, or by a unique rule in the database and a new try."
+ask = "What happens when two links would get the same code?"
+[[phases.deep_part.points]]
+text = "What the chosen way costs or where it fails, for example growing numbers are easy to guess, or random codes need a check."
+ask = "Where is your way to make codes weak, or what does it cost?"
+why = true
+[[phases.deep_part.points]]
+text = "How long the code must be, with a short calculation from the number of characters and the number of links."
+ask = "How many characters does a code need, and how do you calculate that?"
+full_only = true
+
+[phases.bottlenecks]
+reference = '''
+The database breaks first, because every visit needs one lookup there.
+A cache in front of it answers most visits, and read copies of the database can take the rest.
+The price is that a copy can be old: a deleted link still works until its entry in the cache ends, so entries live for less than a minute.
+One very popular link can still overload a single cache server, so each web server keeps the hottest links in its own memory.
+'''
+[[phases.bottlenecks.points]]
+text = "The database is the first limit, because every visit needs a lookup."
+ask = "Which part of your design reaches its limit first when the traffic grows, and why?"
+[[phases.bottlenecks.points]]
+text = "A cache in front of the database, or read copies of it, take over most of the visits."
+ask = "How would you make room for ten times more visits?"
+[[phases.bottlenecks.points]]
+text = "What this costs: a copy can be old, so a deleted or changed link still works for some time."
+ask = "Somebody deletes a link. When does it really stop working in your design?"
+why = true
+[[phases.bottlenecks.points]]
+text = "One very popular link sends all its visits to the same place, and a way to handle that, such as a copy in each server."
+ask = "What happens when one single link gets millions of visits in an hour, and what do you do about it?"
+full_only = true

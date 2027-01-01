@@ -1,0 +1,61 @@
+title = "Context switch"
+level = "graduate"
+question = "What happens when a processor core changes from one thread to another, and why does this cost time?"
+reference = '''
+This change is called a context switch.
+It happens, for example, when a timer interrupt ends the time slice of a thread, or when the thread must wait for a disk, the network or a lock.
+The kernel saves the registers of the old thread, with its stack pointer and its place in the code, and loads the saved registers of the next one, so each thread later continues exactly where it stopped.
+During this time the core works for the kernel and does no work for the program.
+The hidden cost is often larger: the cache is full of data of the old thread, so the new one must first wait for slow memory.
+A change to another process costs more than a change inside one process, because the address space changes too, and the saved address translations in the TLB do not fit the new process.
+'''
+terms = ["context switch", "registers", "stack pointer", "kernel", "scheduler", "time slice", "timer interrupt", "cache", "TLB", "address space"]
+
+[[points]]
+text = "The system saves the state of the old thread, such as its registers, and loads the state of the next one, so it can continue later."
+ask = "What must the system remember about a thread before another one can run?"
+
+[[points]]
+text = "When it happens, for example the time slice is over, or the thread must wait for a disk, the network or a lock."
+ask = "When does the system stop one thread and let another one run?"
+
+[[points]]
+text = "The change itself is work for the kernel, and the core does nothing for the program in that time."
+ask = "What is the core busy with during the change itself?"
+why = true
+
+[[points]]
+text = "After the change, the cache holds data of the old thread, so the new thread is slow until its own data is there."
+ask = "Why does a thread often run slower in the first moments after it comes back?"
+why = true
+
+[[points]]
+text = "A change to another process costs more, because the address space changes too, for example the address translations in the TLB do not fit."
+ask = "What is different when the next thread belongs to another process?"
+why = true
+
+[harder]
+question = "A server starts one new thread for each request. With more and more requests, it finishes fewer of them every second. What happens, and what would you change?"
+reference = '''
+There are many more threads than cores, so the cores change between them all the time.
+More and more time goes into context switches, and the caches never stay filled with useful data for long.
+Each thread also needs memory for its stack, and the threads may wait for the same locks.
+I would use a thread pool, which is a fixed number of threads that take requests from a queue.
+For pure calculation, about one thread for each core is enough, and more threads help only when they often wait, for example for a database.
+'''
+points = [
+  "There are many more threads than cores, so a large part of the time goes into changing between them, or into memory and locks.",
+  "The number of threads needs a limit, for example a thread pool with a queue, or a few threads that serve many requests without blocking.",
+]
+
+[easier]
+question = "You read a difficult book, and every few minutes you must change to a different book. What do you do at each change, and why do you read slower?"
+points = [1, 4]
+
+[[sources]]
+title = "Operating Systems: Three Easy Pieces, chapter Mechanism: Limited Direct Execution"
+url = "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf"
+
+[[sources]]
+title = "Operating Systems: Three Easy Pieces, chapter Scheduling: Introduction"
+url = "https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf"

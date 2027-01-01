@@ -76,3 +76,14 @@ export const rowLink = style([
   link,
   { display: 'flex', alignItems: 'center', minHeight: 44, marginBlock: -10, fontWeight: 500 },
 ])
+
+/** A group of boxes to choose from, with its name above. */
+export const choices = style({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
+  minWidth: 0,
+  padding: 0,
+  border: 'none',
+})
+
+export const legend = style({ padding: 0, fontWeight: 500 })

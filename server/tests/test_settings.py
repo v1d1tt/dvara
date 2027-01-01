@@ -115,3 +115,10 @@ def test_the_live_site_starts_without_the_sign_in_keys() -> None:
     assert start_live(code, **SECRETS, **github).stdout.split() == ["1", "0"]
     half = {"SIGNIN_GOOGLE_ID": "a"}
     assert start_live(code, **SECRETS, **half).stdout.split() == ["0", "0"]
+
+
+@pytest.mark.parametrize("where", ["production", "preview", "development", ""])
+def test_answers_of_people_never_go_to_a_made_up_ai_server(where: str) -> None:
+    code = "import config.settings as s; print(repr(s.AI_ADDRESS))"
+    result = start_live(code, **SECRETS, VERCEL_ENV=where, AI_ADDRESS="http://127.0.0.1:1")
+    assert result.stdout.strip() == "''"

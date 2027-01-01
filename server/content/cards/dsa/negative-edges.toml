@@ -1,0 +1,57 @@
+title = "Negative edges and shortest paths"
+level = "experienced"
+question = "Why can Dijkstra's shortest path be wrong when some edges have a negative weight, and what would you use then?"
+reference = '''
+Dijkstra's algorithm always takes the open node with the smallest distance so far, and the usual version then treats this distance as final.
+This is right when no edge has a negative weight, because a detour through a node that is farther away can only get longer.
+With a negative edge, a path that looks expensive at first can become the cheaper one later, but the node is already finished, so the answer stays wrong.
+Then I use Bellman-Ford, which goes over all edges again and again and improves each distance where it can.
+This step is called relaxation, and without a negative cycle, n minus one rounds are enough for n nodes.
+The price is time: in the worst case it grows with the number of nodes times the number of edges, and that is much more than Dijkstra needs with a priority queue.
+'''
+terms = ["Dijkstra", "Bellman-Ford", "negative edge", "negative weight", "negative cycle", "relaxation", "priority queue", "shortest path", "directed graph", "topological order"]
+
+[[points]]
+text = "Dijkstra always takes the nearest open node and treats its distance as final."
+ask = "How does Dijkstra choose the next node, and what does it then decide about this node?"
+
+[[points]]
+text = "Without negative weights this is safe, because a path through a node that is farther away can never get shorter again."
+ask = "Why is Dijkstra right on a normal road map?"
+why = true
+
+[[points]]
+text = "With a negative edge, a path that looks more expensive at first can turn out cheaper after the node is already finished."
+ask = "Describe a small graph where Dijkstra gives a wrong distance. What happens step by step?"
+why = true
+
+[[points]]
+text = "Another method improves distances until they are right, for example Bellman-Ford goes over all edges many times, or a graph without cycles is handled in topological order."
+ask = "How does a method work that still finds the right distances in such a graph?"
+
+[[points]]
+text = "The other method has a price or a limit, for example Bellman-Ford takes time that grows with nodes times edges, or topological order needs a graph without cycles."
+ask = "Why would you not use the method for negative weights on every graph?"
+why = true
+
+[harder]
+question = "Your graph has a cycle, and the sum of its weights is below zero. What does this do to the shortest path, and how can a program notice it?"
+reference = '''
+Each round through a negative cycle makes the path cheaper, so you can go around forever and there is no smallest value.
+This matters for every node that you can reach through the cycle.
+Without such a cycle, a shortest path never needs to visit a node twice, so it has at most n minus one edges for n nodes.
+So Bellman-Ford does n minus one rounds and then one more.
+If a distance still gets smaller in this extra round, the start can reach a negative cycle.
+'''
+points = [
+  "Each round through the cycle makes the path cheaper, so there is no shortest path for the nodes behind it.",
+  "After enough rounds nothing should change any more, so a distance that still gets smaller shows the cycle, for example in one extra round of Bellman-Ford.",
+]
+
+[easier]
+question = "You look for the cheapest trip. One flight looks expensive, but it pays you money back on the next part. How can you go wrong if you decide too early?"
+points = [1, 3]
+
+[[sources]]
+title = "Jeff Erickson, Algorithms, chapter Shortest Paths"
+url = "https://jeffe.cs.illinois.edu/teaching/algorithms/book/08-sssp.pdf"

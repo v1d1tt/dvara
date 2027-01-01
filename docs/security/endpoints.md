@@ -72,7 +72,7 @@ This route signs anybody in as anybody, so that a test needs no GitHub and no Go
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
 | GET /api/me | newcomer | - | read | 2 |
-| PATCH /api/me | newcomer | name, time zone, 18+ | write | 2 |
+| PATCH /api/me | newcomer | name, time zone, 18+, Google service | write | 2 |
 | DELETE /api/me | newcomer | the word 'delete' | write | 2 |
 | DELETE /api/me/session | newcomer | - | write | 2 |
 | DELETE /api/me/sessions | newcomer | - | write | 2 |
@@ -81,7 +81,7 @@ This route signs anybody in as anybody, so that a test needs no GitHub and no Go
 | GET /api/me/own-account/callback | person | code | write | 5 |
 | DELETE /api/me/own-account | person | - | write | 5 |
 
-Slice 3 adds the switch for the Google service to `PATCH /api/me`, together with the part that uses it.
+The switch for the Google service came with slice 3, together with the part that uses it.
 
 ## Teams
 
@@ -105,19 +105,22 @@ Slice 3 adds the switch for the Google service to `PATCH /api/me`, together with
 
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
-| GET /api/interviews | person | type, page | read | 3 |
-| POST /api/interviews | person | type, length, topics, voice | ai | 3 |
-| GET /api/interviews/{id} | holder | - | read | 3 |
-| DELETE /api/interviews/{id} | person who holds it | - | write | 3 |
-| POST /api/interviews/{id}/start | holder | - | ai | 3 |
-| POST /api/interviews/{id}/answers | holder | turn, text, signals | ai | 3 |
-| POST /api/interviews/{id}/hint | holder | turn | ai | 3 |
-| POST /api/interviews/{id}/end | holder | - | write | 3 |
-| POST /api/interviews/{id}/continue | holder | - | ai, only after the AI failed | 3 |
-| POST /api/interviews/{id}/speech | holder | turn, piece number, WAV | speech | 4 |
-| PUT /api/interviews/{id}/code | holder | turn, language, code, test results | write | 9 |
-| PUT /api/interviews/{id}/drawing | holder | turn, drawing | write | 10 |
-| GET /api/interviews/{id}/report | holder, but never a candidate | - | read | 8 |
+| GET /api/interviews/choices | person | - | read | 3 |
+| GET /api/interviews | person | page | read | 3 |
+| POST /api/interviews | person | key, type, length, fields | ai | 3 |
+| GET /api/interviews/{interview} | holder | - | read | 3 |
+| DELETE /api/interviews/{interview} | person who holds it | - | write | 3 |
+| POST /api/interviews/{interview}/start | holder | - | ai | 3 |
+| POST /api/interviews/{interview}/answers | holder | turn, text or skip, signals | ai | 3 |
+| POST /api/interviews/{interview}/hint | holder | turn | ai | 3 |
+| POST /api/interviews/{interview}/end | holder | - | write | 3 |
+| POST /api/interviews/{interview}/continue | holder | - | ai, only after the AI failed | 3 |
+| POST /api/interviews/{interview}/speech | holder | turn, piece number, WAV | speech | 4 |
+| PUT /api/interviews/{interview}/code | holder | turn, language, code, test results | write | 9 |
+| PUT /api/interviews/{interview}/drawing | holder | turn, drawing | write | 10 |
+| GET /api/interviews/{interview}/report | holder, but never a candidate | - | read | 8 |
+
+A call that does not fit the state changes nothing. It gets 409 with the current state, so the page can go on from there. No answer of these routes holds a point, a level or the reference text: the interviewer never says what is right.
 
 ## Practice
 

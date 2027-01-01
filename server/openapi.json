@@ -602,6 +602,385 @@
         }
       }
     },
+    "/api/interviews/choices": {
+      "get": {
+        "operationId": "interviews_api_show_choices",
+        "summary": "Show Choices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Choices"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
+    "/api/interviews": {
+      "get": {
+        "operationId": "interviews_api_list_interviews",
+        "summary": "List Interviews",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewPage"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ]
+      },
+      "post": {
+        "operationId": "interviews_api_create_interview",
+        "summary": "Create Interview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterviewCreate"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/interviews/{interview}": {
+      "get": {
+        "operationId": "interviews_api_show_interview",
+        "summary": "Show Interview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ]
+      },
+      "delete": {
+        "operationId": "interviews_api_delete_interview",
+        "summary": "Delete Interview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
+    "/api/interviews/{interview}/start": {
+      "post": {
+        "operationId": "interviews_api_start_interview",
+        "summary": "Start Interview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
+    "/api/interviews/{interview}/answers": {
+      "post": {
+        "operationId": "interviews_api_answer_question",
+        "summary": "Answer Question",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/interviews/{interview}/continue": {
+      "post": {
+        "operationId": "interviews_api_try_again",
+        "summary": "Try Again",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
+    "/api/interviews/{interview}/hint": {
+      "post": {
+        "operationId": "interviews_api_give_hint",
+        "summary": "Give Hint",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HintIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/interviews/{interview}/end": {
+      "post": {
+        "operationId": "interviews_api_end_interview",
+        "summary": "End Interview",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
     "/api/jobs/delete-old": {
       "get": {
         "operationId": "jobs_api_delete_old",
@@ -756,6 +1135,10 @@
             "title": "Is Complete",
             "type": "boolean"
           },
+          "google_service": {
+            "title": "Google Service",
+            "type": "boolean"
+          },
           "sign_ins": {
             "items": {
               "$ref": "#/components/schemas/LinkedWay"
@@ -770,6 +1153,7 @@
           "time_zone",
           "is_adult",
           "is_complete",
+          "google_service",
           "sign_ins"
         ],
         "title": "Me",
@@ -813,6 +1197,17 @@
               }
             ],
             "title": "Is Adult"
+          },
+          "google_service": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Google Service"
           }
         },
         "title": "MeChange",
@@ -1136,6 +1531,450 @@
         "title": "InviteToken",
         "type": "object"
       },
+      "Choices": {
+        "description": "What a person can choose before an interview.",
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "lengths": {
+            "items": {
+              "$ref": "#/components/schemas/LengthOut"
+            },
+            "title": "Lengths",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fields",
+          "lengths"
+        ],
+        "title": "Choices",
+        "type": "object"
+      },
+      "FieldOut": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "field",
+          "name",
+          "cards"
+        ],
+        "title": "FieldOut",
+        "type": "object"
+      },
+      "Length": {
+        "enum": [
+          "short",
+          "full"
+        ],
+        "type": "string"
+      },
+      "LengthOut": {
+        "properties": {
+          "length": {
+            "$ref": "#/components/schemas/Length"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "length",
+          "questions",
+          "minutes"
+        ],
+        "title": "LengthOut",
+        "type": "object"
+      },
+      "EndReason": {
+        "enum": [
+          "all_questions",
+          "time",
+          "person",
+          "end_date"
+        ],
+        "type": "string"
+      },
+      "InterviewLine": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "length": {
+            "$ref": "#/components/schemas/Length"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "length",
+          "skills",
+          "minutes",
+          "created_at",
+          "ends_at",
+          "end_reason"
+        ],
+        "title": "InterviewLine",
+        "type": "object"
+      },
+      "InterviewPage": {
+        "properties": {
+          "interviews": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewLine"
+            },
+            "title": "Interviews",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "interviews",
+          "has_more"
+        ],
+        "title": "InterviewPage",
+        "type": "object"
+      },
+      "State": {
+        "enum": [
+          "ready",
+          "listening",
+          "thinking",
+          "finishing"
+        ],
+        "type": "string"
+      },
+      "InterviewOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "length": {
+            "$ref": "#/components/schemas/Length"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/TurnOut"
+            },
+            "title": "Turns",
+            "type": "array"
+          },
+          "can_go_on": {
+            "title": "Can Go On",
+            "type": "boolean"
+          },
+          "seconds_left": {
+            "title": "Seconds Left",
+            "type": "integer"
+          },
+          "clock_runs_for": {
+            "title": "Clock Runs For",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "length",
+          "skills",
+          "minutes",
+          "created_at",
+          "ends_at",
+          "end_reason",
+          "turns",
+          "can_go_on",
+          "seconds_left",
+          "clock_runs_for"
+        ],
+        "title": "InterviewOut",
+        "type": "object"
+      },
+      "TurnOut": {
+        "description": "Never a point, a level or the reference: the interviewer does not say what is right.",
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "is_follow_up": {
+            "title": "Is Follow Up",
+            "type": "boolean"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "bridge": {
+            "title": "Bridge",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "hint": {
+            "title": "Hint",
+            "type": "string"
+          },
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "boolean"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "number",
+          "position",
+          "is_follow_up",
+          "skill",
+          "bridge",
+          "question",
+          "hint",
+          "answer",
+          "skipped",
+          "answered"
+        ],
+        "title": "TurnOut",
+        "type": "object"
+      },
+      "InterviewCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          },
+          "type": {
+            "const": "concepts",
+            "title": "Type",
+            "type": "string"
+          },
+          "length": {
+            "$ref": "#/components/schemas/Length"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Fields",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "length",
+          "fields"
+        ],
+        "title": "InterviewCreate",
+        "type": "object"
+      },
+      "AnswerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "turn": {
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Turn",
+            "type": "integer"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "skip": {
+            "default": false,
+            "title": "Skip",
+            "type": "boolean"
+          },
+          "signals": {
+            "$ref": "#/components/schemas/Signals"
+          }
+        },
+        "required": [
+          "turn",
+          "signals"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
+      "Signals": {
+        "additionalProperties": false,
+        "description": "What the page counted while the question was open.",
+        "properties": {
+          "away_times": {
+            "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Away Times",
+            "type": "integer"
+          },
+          "away_seconds": {
+            "default": 0,
+            "maximum": 604800,
+            "minimum": 0,
+            "title": "Away Seconds",
+            "type": "integer"
+          },
+          "pasted_characters": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Pasted Characters",
+            "type": "integer"
+          },
+          "first_character_seconds": {
+            "anyOf": [
+              {
+                "maximum": 604800,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Character Seconds"
+          }
+        },
+        "title": "Signals",
+        "type": "object"
+      },
+      "HintIn": {
+        "additionalProperties": false,
+        "properties": {
+          "turn": {
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Turn",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "turn"
+        ],
+        "title": "HintIn",
+        "type": "object"
+      },
       "Deleted": {
         "properties": {
           "sessions": {
@@ -1145,11 +1984,21 @@
           "member_invites": {
             "title": "Member Invites",
             "type": "integer"
+          },
+          "graph_rows": {
+            "title": "Graph Rows",
+            "type": "integer"
+          },
+          "ended_interviews": {
+            "title": "Ended Interviews",
+            "type": "integer"
           }
         },
         "required": [
           "sessions",
-          "member_invites"
+          "member_invites",
+          "graph_rows",
+          "ended_interviews"
         ],
         "title": "Deleted",
         "type": "object"

@@ -1,0 +1,60 @@
+title = "Mutex or semaphore"
+level = "graduate"
+question = "What is the difference between a mutex and a semaphore, and what goes wrong when you use one in place of the other?"
+reference = '''
+A mutex is a lock for a critical section, so for a part of the code where only one thread may be at a time.
+It usually has an owner: the thread that locked it must also unlock it.
+A semaphore is a counter: a wait takes one away, or blocks while the counter is zero, and a post adds one and can wake a waiting thread.
+It is good for a limit, for example at most ten threads may use a connection at the same time, and for a signal from one thread to another that some work is ready.
+If I use a semaphore as a lock, nobody checks the owner, so one post too many lets two threads into the critical section together.
+If I use a mutex as a signal, one thread locks it and another one unlocks it, and with a POSIX or C++ mutex this is an error or undefined behavior, which means that anything can happen.
+'''
+terms = ["mutex", "semaphore", "critical section", "owner", "counter", "wait", "post", "signal", "undefined behavior", "binary semaphore"]
+
+[[points]]
+text = "A mutex lets only one thread at a time into a part of the code or to some shared data."
+ask = "What does a mutex protect, and how does it do that?"
+
+[[points]]
+text = "A mutex usually has an owner: the thread that locked it must also unlock it."
+ask = "One thread locked a mutex. Who may unlock it?"
+
+[[points]]
+text = "A semaphore is a counter: a thread takes one or waits when it is zero, and any thread can add one."
+ask = "What happens inside a semaphore when a thread waits on it, and when a thread posts to it?"
+
+[[points]]
+text = "What a semaphore is good for, for example a limit for how many threads use something, or a signal from one thread to another."
+ask = "Give me an example of a job for a semaphore. What does it do there?"
+
+[[points]]
+text = "What goes wrong in a mix-up, for example an extra post lets two threads in, or a thread unlocks a mutex that it does not own."
+ask = "Somebody picked the wrong one of the two for a job. Which fault can this cause, and why?"
+why = true
+
+[harder]
+question = "A thread with low priority holds a lock, and a thread with high priority waits for it. Why can this take very long, and what can the system do?"
+reference = '''
+This is called priority inversion.
+A third thread with middle priority can run all the time, so the thread with low priority gets no processor time and cannot give the lock back.
+So the most important thread waits for a less important one that does not even need the lock.
+The system can use priority inheritance: the thread that holds the lock gets the high priority until it gives the lock back.
+This works with a mutex, because the system knows its owner, but a plain semaphore has no owner whose priority could be raised.
+'''
+points = [
+  "Threads with middle priority run in place of the thread with low priority, so it cannot finish and give the lock back.",
+  "The system can raise the priority of the thread that holds the lock for a short time, which is called priority inheritance.",
+  "This needs a lock with a known owner, such as a mutex, because a semaphore does not say who must give it back.",
+]
+
+[easier]
+question = "A small room has one key, and a car park has fifty places. How would you make sure that never too many people are inside each of them?"
+points = [1, 3]
+
+[[sources]]
+title = "Operating Systems: Three Easy Pieces, chapter Semaphores"
+url = "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-sema.pdf"
+
+[[sources]]
+title = "POSIX.1-2024, pthread_mutex_lock and pthread_mutex_unlock"
+url = "https://pubs.opengroup.org/onlinepubs/9799919799/functions/pthread_mutex_lock.html"

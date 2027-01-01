@@ -1,0 +1,60 @@
+title = "Stack or heap"
+level = "internship"
+question = "What is the difference between the stack and the heap, and how can a program get into trouble with each one?"
+reference = '''
+The stack holds the data of the function calls that are running, such as local variables, and this data goes away by itself when the function returns.
+The heap is for data that must live longer: it stays until the program frees it, or until a garbage collector sees that nobody uses it any more.
+Memory on the stack is faster to get, because the next free place is always at the top, while the heap must first search for a free place that is big enough.
+The stack is small, so a recursion that goes too deep fills it, and the program usually stops with a stack overflow.
+On the heap, a typical mistake is a memory leak, which means that memory is never given back and the program needs more and more.
+In a language such as C++, another one is use after free: the program still uses memory that it already gave back.
+'''
+terms = ["stack", "heap", "local variable", "stack overflow", "memory leak", "garbage collector", "use after free", "recursion", "allocation"]
+
+[[points]]
+text = "The stack holds the data of a function call, such as local variables, and this data goes away when the function returns."
+ask = "What is stored on the stack, and how long does it stay there?"
+
+[[points]]
+text = "Data on the heap can live longer than the function, until the program frees it or a garbage collector removes it."
+ask = "How long does a value on the heap live, and who decides that?"
+
+[[points]]
+text = "The stack is faster, for example because the next free place is always at the top, while the heap must search for one."
+ask = "Which of the two gives you memory faster, and why?"
+why = true
+
+[[points]]
+text = "The stack is small, so for example a very deep recursion or a very large local array overflows it."
+ask = "How can a short piece of code break the stack?"
+why = true
+
+[[points]]
+text = "A typical mistake with the heap, for example memory that is never freed, or memory that is used after it was freed."
+ask = "Which mistake can a program make with memory on the heap, and what happens then?"
+why = true
+
+[harder]
+question = "A program in a language with a garbage collector needs more memory every hour. How can that happen, and how would you find the cause?"
+reference = '''
+A garbage collector removes only objects that nobody can reach any more.
+So when a list or a cache keeps a reference to old objects, they stay in memory forever, even if the program never needs them again.
+To find the cause, I take a snapshot of the heap, let the program work for a while, and take a second one.
+The difference shows which kind of object grows, and then I look for the place that still holds a reference to these objects.
+'''
+points = [
+  "Something still holds a reference to old objects, for example a growing list or cache, so the garbage collector cannot remove them.",
+  "Compare the memory at two moments, for example with two heap snapshots, to see which objects grow and who holds them.",
+]
+
+[easier]
+question = "Some of your notes are only for the task of this minute, others go into a cabinet. What can go wrong with the cabinet over the years?"
+points = [2, 5]
+
+[[sources]]
+title = "Operating Systems: Three Easy Pieces, chapter Interlude: Memory API"
+url = "https://pages.cs.wisc.edu/~remzi/OSTEP/vm-api.pdf"
+
+[[sources]]
+title = "The Rust Programming Language, What Is Ownership, part The Stack and the Heap"
+url = "https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html"

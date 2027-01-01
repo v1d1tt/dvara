@@ -27,6 +27,8 @@ export const sentence = style({
   '@media': { [phone]: { fontSize: '1.0625rem' } },
 })
 
+export const way = style({ marginTop: 10 })
+
 export const slip = style({
   margin: '22px -14px -12px',
   padding: '8px 20px 20px',

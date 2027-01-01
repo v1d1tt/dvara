@@ -1,0 +1,59 @@
+title = "Balanced search tree"
+level = "graduate"
+question = "Why must a search tree stay balanced, and what can it do that a hash map cannot do well?"
+reference = '''
+In a binary search tree, smaller keys are on the left of each node and larger keys are on the right.
+So a search goes down one path, and its time depends on the height of the tree, the number of levels.
+If the keys arrive in sorted order, a plain tree grows only to one side and becomes a long chain, and then a search takes linear time, so it can visit every node.
+A balanced tree, for example a red-black tree or an AVL tree, repairs its shape after changes with a rotation, a small move of a few nodes that keeps the order.
+This keeps the height logarithmic, so a million keys need at most about forty levels, even in the worst case.
+A hash map is usually faster for one exact key, but it does not keep the keys sorted.
+The tree does, so it can find the next larger key or answer a range query, which asks for all keys between two values.
+'''
+terms = ["binary search tree", "balanced tree", "red-black tree", "AVL tree", "rotation", "height", "sorted order", "range query", "logarithmic", "O(log n)", "hash map"]
+
+[[points]]
+text = "A search goes down one path from the top, so its time depends on the height of the tree."
+ask = "What decides how many steps one search in a search tree takes?"
+
+[[points]]
+text = "Without balance the tree can become a long chain, for example when the keys arrive in sorted order, and then a search can visit every node."
+ask = "How can a plain search tree become slow, although it holds the right keys?"
+why = true
+
+[[points]]
+text = "A balanced tree repairs its shape when keys are added or removed, for example with rotations, so that no path gets much too long."
+ask = "What does a balanced tree do when a new key would make it lean to one side?"
+
+[[points]]
+text = "The tree keeps its keys in order, so it can give for example all keys in a range, the next larger key or the smallest key without looking at everything."
+ask = "Which questions about your data would make you choose a tree and not a hash map?"
+why = true
+
+[harder]
+question = "Your program only looks up users by their exact number, and there are ten million of them. Would you take a balanced tree or a hash map, and why?"
+reference = '''
+I would take a hash map, because nobody asks for an order or a range here.
+Its search takes constant time on average, while a balanced tree can need more than twenty steps for ten million users.
+These nodes can be far apart in memory, so each step can be slow.
+The tree has one advantage: its time is logarithmic even in the worst case.
+A hash map can have a slow moment, when it moves all entries to a larger array or when many keys share one position.
+So I would think again if every single search must be fast.
+'''
+points = [
+  "A hash map fits, because only exact keys are searched and the order of the tree brings nothing.",
+  "The hash map needs a few steps on average, while the tree goes down through many levels for each search.",
+  "The tree still has a better promise for the worst case, while a hash map can have slow moments.",
+]
+
+[easier]
+question = "In a guessing game, each question sends you to the left or to the right. Why is it bad if one side always has only one answer?"
+points = [1, 2]
+
+[[sources]]
+title = "Carnegie Mellon University, course 15-122, lecture AVL Trees"
+url = "https://www.cs.cmu.edu/~15122/handouts/lectures/16-avl.pdf"
+
+[[sources]]
+title = "Java documentation, class TreeMap"
+url = "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/TreeMap.html"

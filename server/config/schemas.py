@@ -32,6 +32,12 @@ def one_line(text: str) -> str:
     return text
 
 
+def clean_text(text: str) -> str:
+    """A long text can come from anywhere, for example from a PDF. So strange characters go away,
+    and nobody loses an answer because of them."""
+    return "".join(one for one in text if one in "\n\t" or is_visible(one)).strip()
+
+
 def has_ink(text: str) -> str:
     if not any(unicodedata.category(character)[0] in "LNPS" for character in text):
         raise ValueError("nothing to see")
@@ -45,5 +51,11 @@ Name = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=80),
     AfterValidator(one_line),
+    AfterValidator(has_ink),
+]
+Answer = Annotated[
+    str,
+    StringConstraints(max_length=8000),
+    AfterValidator(clean_text),
     AfterValidator(has_ink),
 ]

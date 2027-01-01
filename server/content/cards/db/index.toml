@@ -1,0 +1,54 @@
+title = "Database index"
+level = "internship"
+question = "Why does a database index make a search faster, and what does it cost?"
+reference = '''
+Without an index, the database must look at every row of the table to find a value, and this is called a table scan.
+An index keeps the values of a column in sorted order, usually as a B-tree, and each entry points to its row.
+So the database walks down a few levels of the tree and does not read the whole table.
+The price is that every insert, update or delete must also change the index, so writes get slower, and the index needs space on the disk.
+An index does not help when a query returns a large part of the table, because then reading the table once is cheaper than many jumps.
+'''
+terms = ["index", "B-tree", "table scan", "query planner", "row", "column", "WHERE", "primary key"]
+
+[[points]]
+text = "Without an index, the database reads every row of the table."
+ask = "How does the database find a value when there is no index?"
+
+[[points]]
+text = "The index is a sorted structure such as a B-tree that points to the rows, so a few steps are enough."
+ask = "What does an index look like inside, and how does the database use it to find a row?"
+
+[[points]]
+text = "Writes get slower because the index must change too, or it needs extra space."
+ask = "What is the price of an index?"
+why = true
+
+[[points]]
+text = "A case where the index does not help, for example a query that returns a large part of the table."
+ask = "When is the database faster if it does not use the index?"
+why = true
+
+[harder]
+question = "You have an index on last name and first name together. Which searches does it help, and which one does it not help?"
+reference = '''
+The index is sorted by last name first, and by first name only inside the same last name.
+So it helps a search by last name, and a search by last name and first name together.
+It does not help a search by first name alone, because equal first names are spread over the whole index.
+It is like a phone book: it is easy to find a family, but not everybody who is called Anna.
+'''
+points = [
+  "It helps a search by last name, or by last name and first name together.",
+  "It does not help a search by first name alone, because the order starts with the last name.",
+]
+
+[easier]
+question = "How would you find a word in a book of a thousand pages, with and without the list of words at the end?"
+points = [1, 2]
+
+[[sources]]
+title = "PostgreSQL documentation, Indexes: Introduction"
+url = "https://www.postgresql.org/docs/current/indexes-intro.html"
+
+[[sources]]
+title = "PostgreSQL documentation, Multicolumn Indexes"
+url = "https://www.postgresql.org/docs/current/indexes-multicolumn.html"
