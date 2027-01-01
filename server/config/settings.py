@@ -11,7 +11,15 @@ LIVE = os.environ.get("VERCEL") == "1"
 SECRET_KEY = os.environ["SECRET_KEY"] if LIVE else "only-for-this-computer"
 CRON_SECRET = os.environ["CRON_SECRET"] if LIVE else os.environ.get("CRON_SECRET", "")
 DEBUG = False
-ALLOWED_HOSTS = [".vercel.app"] if LIVE else ["localhost", "127.0.0.1", "testserver"]
+# The addresses of this deployment. The daily job calls the second one, previews use both.
+LIVE_HOSTS = [
+    "dvara.vercel.app" if os.environ.get("VERCEL_ENV") == "production" else "",
+    os.environ.get("VERCEL_URL", ""),
+    os.environ.get("VERCEL_BRANCH_URL", "") if os.environ.get("VERCEL_ENV") == "preview" else "",
+]
+ALLOWED_HOSTS = (
+    [host for host in LIVE_HOSTS if host] if LIVE else ["localhost", "127.0.0.1", "testserver"]
+)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # The commit that runs here.
@@ -24,14 +32,71 @@ USE_TZ = True
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
-    "django.contrib.sessions",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.github",
+    "allauth.socialaccount.providers.google",
+    "allauth.headless",
     "ninja",
     "accounts",
+    "teams",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.middleware.NoStore",
+    "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "config.middleware.CsrfForEveryWrite",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
 ]
+
+# Sessions. `__Host-` ties a cookie to exactly this address. It needs `Secure`, which Safari does
+# not accept on http://localhost, so a computer uses the plain names.
+SESSION_ENGINE = "accounts.sessions"
+SESSION_COOKIE_NAME = "__Host-sessionid" if LIVE else "sessionid"
+SESSION_COOKIE_SECURE = LIVE
+SESSION_COOKIE_AGE = 14 * 24 * 60 * 60  # The privacy page names this number.
+CSRF_COOKIE_NAME = "__Host-csrftoken" if LIVE else "csrftoken"
+CSRF_COOKIE_SECURE = LIVE
+CSRF_FAILURE_VIEW = "config.middleware.csrf_failed"
+
+# Sign-in with GitHub and Google (ADR 0009). config/urls.py opens the few routes that we use.
+AUTHENTICATION_BACKENDS = ["allauth.account.auth_backends.AuthenticationBackend"]
+HEADLESS_ONLY = True
+HEADLESS_CLIENTS = ("browser",)
+HEADLESS_FRONTEND_URLS = {"socialaccount_login_error": "/sign-in"}
+SOCIALACCOUNT_ONLY = True
+SOCIALACCOUNT_ADAPTER = "accounts.sign_in.SignInAdapter"
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False  # Never join two accounts by their email.
+SOCIALACCOUNT_STORE_TOKENS = False
+ACCOUNT_ADAPTER = "accounts.sign_in.AccountAdapter"
+ACCOUNT_EMAIL_VERIFICATION = "none"
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_SIGNUP_FIELDS = ["email*"]
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+
+
+def sign_in_way(provider: str, *scope: str) -> dict[str, object]:
+    """The keys of one provider. Without them the server starts, and the page says 'not ready'."""
+    client_id = os.environ.get(f"SIGNIN_{provider}_ID", "")
+    secret = os.environ.get(f"SIGNIN_{provider}_SECRET", "")
+    keys = {"client_id": client_id, "secret": secret, "key": ""}
+    return {
+        "APPS": [keys] if client_id and secret else [],
+        "SCOPE": list(scope),
+        "OAUTH_PKCE_ENABLED": True,
+    }
+
+
+SOCIALACCOUNT_PROVIDERS = {
+    "github": sign_in_way("GITHUB", "user:email"),
+    "google": sign_in_way("GOOGLE", "openid", "email", "profile"),
+}
+
+# Dvara sends no emails. If a package tries it, the mail goes nowhere and the page still works.
+MAILERS = {"default": {"BACKEND": "django.core.mail.backends.dummy.EmailBackend"}}
 
 # Cannot change after the first migration without pain.
 AUTH_USER_MODEL = "accounts.Person"

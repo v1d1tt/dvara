@@ -12,7 +12,11 @@ it('ends a call that gets no answer in 15 s', async () => {
   vi.stubGlobal(
     'fetch',
     (_: Request, { signal }: { signal: AbortSignal }) =>
-      new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))),
+      new Promise((_, reject) => {
+        // The real one also ends at once when the signal came earlier.
+        if (signal.aborted) reject(signal.reason)
+        signal.addEventListener('abort', () => reject(signal.reason))
+      }),
   )
 
   const call = api.GET('/api/health')

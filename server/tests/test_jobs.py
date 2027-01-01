@@ -1,10 +1,14 @@
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
-from django.contrib.sessions.models import Session
 from django.test import Client
 from django.utils import timezone
 from pytest_django import Settings
+
+from accounts.models import Session
+from teams.models import MemberInvite, Membership, Team
+from tests.conftest import MakePerson
 
 PATH = "/api/jobs/delete-old"
 SECRET = "only-for-this-test"
@@ -42,5 +46,21 @@ def test_delete_old_removes_only_ended_sessions(client: Client) -> None:
     answer = client.get(PATH, headers={"Authorization": f"Bearer {SECRET}"})
 
     assert answer.status_code == 200
-    assert answer.json() == {"sessions": 1}
+    assert answer.json() == {"sessions": 1, "member_invites": 0}
     assert [s.session_key for s in Session.objects.all()] == ["open"]
+
+
+def test_delete_old_removes_invites_30_days_after_their_end(
+    client: Client, make_person: MakePerson
+) -> None:
+    asha = make_person("asha")
+    team = Team.objects.create(name="Blue", owner=asha, create_key=uuid4())
+    Membership.objects.create(team=team, person=asha)
+    now = timezone.now()
+    for name, ended in {"old": 31, "young": 29}.items():
+        MemberInvite.objects.create(
+            team=team, token_hash=name, create_key=uuid4(), ends_at=now - timedelta(days=ended)
+        )
+    answer = client.get(PATH, headers={"Authorization": f"Bearer {SECRET}"})
+    assert answer.json()["member_invites"] == 1
+    assert [one.token_hash for one in MemberInvite.objects.all()] == ["young"]

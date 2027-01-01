@@ -24,7 +24,7 @@ Students and team members need an account. Candidates must not need one. The dat
 
 1. Session cookies: `__Host-` prefix, `Secure`, `HttpOnly`, `SameSite=Lax`. Each write needs the CSRF header. The page must read the CSRF cookie, so this one has no `HttpOnly`.
 2. The policy header needs `form-action 'self' https://github.com https://accounts.google.com`. Chrome checks this rule also for the redirect after the form.
-3. A local test sign-in exists only when a setting for development is on. A test proves that it is off on the live site.
+3. A test sign-in exists only on a computer and in CI. On Vercel the server has no route for it, also not on a preview, and no setting can switch it on. A test loads the live settings and proves it.
 4. A new session ID after each sign-in. 'Sign out everywhere' ends all sessions of a person.
 
 ## Options considered

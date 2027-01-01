@@ -4,13 +4,13 @@ One row for each route: who can call it, what comes in, which limit it has, and 
 
 ## Rules for every route
 
-1. **Closed by default.** A route without a rule for 'who' refuses everybody.
-2. **Own records only.** Each query starts from the caller. A foreign or unknown ID gives 404.
+1. **Closed by default.** A route without a rule for 'who' refuses everybody. All rules are in one file, `server/config/access.py`, and a test compares each route with this table.
+2. **Own records only.** Each query starts from the caller. A foreign or unknown ID gives 404. A member without the right gets 403.
 3. **Input** goes through a Pydantic schema with sizes. Unknown fields give 422.
-4. **Output** goes through a schema too. No route returns a whole database row.
-5. **Writes** need the CSRF header. Reads change nothing.
+4. **Output** goes through a schema too. No route returns a whole database row. Every answer says `Cache-Control: no-store`.
+5. **Writes** need the CSRF header, also without a sign-in. One place checks it for all routes (`server/config/middleware.py`). Reads change nothing.
 6. **Safe to send twice.** 'Create' calls carry a key that the page makes once. Answers carry the turn number.
-7. **Errors** are short. They hold a code for the page, never a stack trace.
+7. **Errors** are short: `{"code": "..."}`. The page has the words. Never a stack trace.
 8. **Tests** for each route: not signed in, wrong role, record of another user, broken input, over the limit.
 
 ## Who
@@ -18,7 +18,8 @@ One row for each route: who can call it, what comes in, which limit it has, and 
 | Word | Meaning |
 |---|---|
 | all | Everybody, also without sign-in |
-| person | Signed in |
+| newcomer | Signed in. The name and '18 or older' may still be missing. A newcomer can read, complete and delete the own account and sign out, nothing else. |
+| person | Signed in, with a name and '18 or older' |
 | holder | The person, candidate or visitor that the interview belongs to |
 | member | A member of the team that the record belongs to. For the demo workspace everybody can read. |
 | owner | The owner of that team |
@@ -45,44 +46,55 @@ One row for each route: who can call it, what comes in, which limit it has, and 
 | GET /api/budget | all | - | open, saved for 60 s | 5 |
 | POST /api/trial | all | type | open, 1 a day | 5 |
 
-## Sign-in (django-allauth)
+## Sign-in
 
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
-| GET /_allauth/browser/v1/config | all | - | open | 2 |
-| GET, DELETE /_allauth/browser/v1/auth/session | all | - | open | 2 |
+| GET /api/sign-in | all | - | open | 2 |
 | POST /_allauth/browser/v1/auth/provider/redirect | all | provider, way back | open | 2 |
-| GET, POST /_allauth/browser/v1/auth/provider/signup | all | email | open | 2 |
-| GET, DELETE /_allauth/browser/v1/auth/sessions | person | - | write | 2 |
-| GET, DELETE /_allauth/browser/v1/account/providers | person | provider | write | 2 |
 | GET /accounts/github/login/callback/ | all | code, state | open | 2 |
 | GET /accounts/google/login/callback/ | all | code, state | open | 2 |
 
-The package has more routes, for example for passwords and for mobile apps. They stay closed, and a test proves it.
+`GET /api/sign-in` says which sign-in ways are ready and if the caller is signed in. It also sets the cookie for the CSRF header.
+
+django-allauth answers the other three. The package has many more routes, for example for passwords, for a typed email and for mobile apps. They stay closed, and a test reads the list of the package to prove it.
+
+### Only on a computer and in CI
+
+| Route | Who | Input | Limit | Slice |
+|---|---|---|---|---|
+| POST /api/test-sign-in | all | email | - | 2 |
+
+This route signs anybody in as anybody, so that a test needs no GitHub and no Google. It does not exist on Vercel, also not on a preview. A test loads the live settings and proves it.
 
 ## Me
 
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
-| GET /api/me | person | - | read | 2 |
-| PATCH /api/me | person | name, time zone, 18+, Google service on or off | write | 2 |
-| DELETE /api/me | person | the word 'delete' | write | 2 |
+| GET /api/me | newcomer | - | read | 2 |
+| PATCH /api/me | newcomer | name, time zone, 18+ | write | 2 |
+| DELETE /api/me | newcomer | the word 'delete' | write | 2 |
+| DELETE /api/me/session | newcomer | - | write | 2 |
+| DELETE /api/me/sessions | newcomer | - | write | 2 |
+| DELETE /api/me/sign-ins/{way} | person | - | write | 2 |
 | POST /api/me/own-account | person | - | write | 5 |
 | GET /api/me/own-account/callback | person | code | write | 5 |
 | DELETE /api/me/own-account | person | - | write | 5 |
+
+Slice 3 adds the switch for the Google service to `PATCH /api/me`, together with the part that uses it.
 
 ## Teams
 
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
 | GET /api/teams | person | - | read | 2 |
-| POST /api/teams | person | name | write | 2 |
+| POST /api/teams | person | key, name | write | 2 |
 | GET /api/teams/{team} | member | - | read | 2 |
 | PATCH /api/teams/{team} | owner | name, contact line | write | 2 |
 | DELETE /api/teams/{team} | owner | the team name | write | 2 |
 | DELETE /api/teams/{team}/members/{person} | owner, or the member | - | write | 2 |
 | POST /api/teams/{team}/owner | owner | person | write | 2 |
-| POST /api/teams/{team}/member-invites | owner | - | write | 2 |
+| POST /api/teams/{team}/member-invites | owner | key | write | 2 |
 | DELETE /api/teams/{team}/member-invites/{invite} | owner | - | write | 2 |
 | POST /api/member-invites/open | person | token | open | 2 |
 | POST /api/member-invites/accept | person | token | open | 2 |

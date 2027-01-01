@@ -41,6 +41,8 @@ The owner of this project is the first student. All users are 18 or older.
 6. A lost connection loses nothing. The interview goes on from the same question.
 7. Free use with daily limits. With an own OpenRouter account these limits do not apply.
 
+Two short pages are open to everybody: the privacy page and the page with the terms. They say only what is true today, and each slice that saves something new changes them in the same commit.
+
 ### Must have, student side
 
 8. Setup from CV, public GitHub code, job description, interview date, level and minutes per day.
@@ -280,8 +282,10 @@ First draft. The slices can refine it. Every table with personal data has an own
 | App | Table | Holds |
 |---|---|---|
 | accounts | Person | email, name, time zone, level, 18+ confirmed, Google service on or off |
+| accounts | Session | random number, person, end date |
+| accounts | SocialAccount (from django-allauth) | sign-in way, account number at GitHub or Google, a label for the settings |
 | accounts | OwnAccount | encrypted OpenRouter key of one person or one team, last 4 characters |
-| teams | Team, Membership, MemberInvite | name, contact line, role (exactly one owner), hashed link |
+| teams | Team, Membership, MemberInvite | name, contact line, owner (exactly one, and the database checks that the owner is a member), hashed link, end date |
 | interviews | Interview | mode, state, person or invite, opening, time limit, seconds used, AI source |
 | interviews | Question | position, parent, follow-up kind, type, topic, skill, text, reference, points, source |
 | interviews | Turn | number (unique per interview), claim, heard text, final text, input, signals, hints, depth, shown points with sentence numbers, false claim |
@@ -326,6 +330,7 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Questions and answers | Cloudflare Workers AI | after each answer |
 | Question, points and answer | Google Gemini, free service | students only. A notice says that Google can use this text. A switch turns it off. |
 | The same data | OpenRouter | only with an own account, with data collection denied |
+| That a person signs in to Dvara | GitHub or Google | at the sign-in |
 | IP address | Hugging Face | once, when the browser loads the voice |
 | Repo names | GitHub | when a student reads a repo in the browser |
 | Code runs, face check, PDF reading | nobody | they run in the browser |
@@ -335,7 +340,11 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Flag pictures | 30 days |
 | All other data of a candidate | 180 days after the interview, or until a member deletes it |
 | Data of a student | until the student deletes it. Deleting the account deletes everything at once. |
+| A sign-in | 14 days, or until the person signs out |
+| A member invite | 30 days after its end |
 | A visitor's question | 24 hours |
+
+Deleted data can stay a little longer in two technical copies. Neon can take the database back up to 6 hours. Each preview works on its own copy of the live database, and the copy goes away with the preview after the merge. The privacy page says both.
 
 Rules for the build:
 
