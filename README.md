@@ -54,6 +54,8 @@ Every pull request runs these checks, and `main` takes nothing while one of them
 
 Small updates of packages come from Dependabot and merge themselves when the checks are green. Large ones wait for a person.
 
+After a merge, the previews of that branch are deleted, and their database copies go with them.
+
 ## Where it comes from
 
 The idea comes from the Agentic AI Hackathon by AI Club and Eightfold.AI at APOGEE 2026, BITS Pilani. The hackathon code is kept at the tag [`hackathon-v1`](https://github.com/v1d1tt/dvara/tree/hackathon-v1). Dvara is a new product and uses none of it.
