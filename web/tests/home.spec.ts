@@ -1,14 +1,5 @@
-import { expect, type Page, test } from '@playwright/test'
-
-/** Collects everything that a browser complains about, also a block by the policy header. */
-function complaints(page: Page): string[] {
-  const found: string[] = []
-  page.on('console', (message) => {
-    if (['error', 'warning'].includes(message.type())) found.push(message.text())
-  })
-  page.on('pageerror', (error) => found.push(String(error)))
-  return found
-}
+import { expect, test } from '@playwright/test'
+import { complaints } from './people'
 
 test('shows the server version and that the database answers, without a complaint', async ({
   page,
@@ -60,9 +51,12 @@ test('works with the keyboard and shows the focus', async ({ page, browserName }
   await page.goto('/')
   const button = page.getByRole('button', { name: 'Check again' })
   await expect(button).toBeEnabled()
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
   // Safari goes to links only with Option + Tab.
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(page.getByRole('link', { name: 'Dvara' })).toBeFocused()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeFocused()
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(button).toBeFocused()
   await expect(button).toHaveCSS('outline-width', '2px')

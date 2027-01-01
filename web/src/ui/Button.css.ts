@@ -14,6 +14,7 @@ const base = style({
   selectors: {
     '&[data-pressed]': { scale: 0.97 },
     '&[data-pending]': { cursor: 'progress' },
+    '&[data-disabled]': { color: vars.color.soft, cursor: 'default' },
   },
 })
 
@@ -34,7 +35,10 @@ export const button = styleVariants({
       padding: '0 14px',
       background: vars.color.lightButton,
       boxShadow: vars.shadow.ring,
-      selectors: { '&[data-hovered]': { background: vars.color.sheet } },
+      selectors: {
+        '&[data-hovered]': { background: vars.color.sheet },
+        '&[data-disabled]': { background: 'transparent' },
+      },
     },
   ],
 })

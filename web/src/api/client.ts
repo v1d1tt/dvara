@@ -13,9 +13,52 @@ export const api = createClient<paths>({
     }),
 })
 
-/** Gives the data of an answer, or throws, so that TanStack Query can try again. */
-export async function dataOf<T>(call: Promise<{ data?: T; response: Response }>): Promise<T> {
-  const { data, response } = await call
-  if (data === undefined) throw new Error(`The server answered ${response.status}`)
+/** The server refuses a write without this value. Another site cannot read it from our cookie. */
+export function csrfToken(): string {
+  return document.cookie.match(/(?:^|; )(?:__Host-)?csrftoken=([^;]+)/)?.[1] ?? ''
+}
+
+api.use({
+  async onRequest({ request }) {
+    if (request.method === 'GET') return
+    // The cookie ends after a year, or somebody deletes it while the page is open.
+    if (!csrfToken()) await api.GET('/api/sign-in')
+    request.headers.set('X-CSRFToken', csrfToken())
+    return request
+  },
+})
+
+/** An answer of the server that is not a success. `code` chooses the words, see words.ts. */
+export class Problem extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly fields: string[] = [],
+  ) {
+    super(`The server answered ${status} ${code}`)
+  }
+}
+
+type Call<T> = Promise<{ data?: T; error?: unknown; response: Response }>
+
+/** Gives the data of an answer, or throws, so that TanStack Query knows about it. */
+export async function dataOf<T>(call: Call<T>): Promise<T> {
+  const { data, error, response } = await call
+  if (!response.ok) throw problemOf(response.status, error)
+  if (data === undefined) throw new Problem(response.status, 'empty')
   return data
+}
+
+/** For a call whose success has no data. */
+export async function done(call: Call<unknown>): Promise<void> {
+  const { error, response } = await call
+  if (!response.ok) throw problemOf(response.status, error)
+}
+
+function problemOf(status: number, body: unknown): Problem {
+  const { code, fields } = (typeof body === 'object' && body !== null ? body : {}) as {
+    code?: string
+    fields?: string[]
+  }
+  return new Problem(status, code ?? '', fields)
 }

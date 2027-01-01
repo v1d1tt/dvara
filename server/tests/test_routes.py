@@ -6,6 +6,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from allauth import urls as provider_urls
+from allauth.account import urls as account_urls
+from allauth.headless import urls as headless_urls
+from allauth.headless.constants import Client as PackageClient
+from allauth.socialaccount import urls as social_urls
 from django.http import HttpRequest
 from django.test import Client, RequestFactory
 from django.urls import URLPattern, URLResolver, get_resolver
@@ -17,7 +22,14 @@ from config.api import api
 TABLE = Path(__file__).parents[2] / "docs" / "security" / "endpoints.md"
 
 # A slice adds its number here when it builds its routes.
-BUILT_SLICES = {1}
+BUILT_SLICES = {1, 2}
+
+# django-allauth answers these. All others of its paths stay closed.
+PACKAGE_PATHS = {
+    "/_allauth/browser/v1/auth/provider/redirect",
+    "/accounts/github/login/callback/",
+    "/accounts/google/login/callback/",
+}
 
 
 @dataclass(frozen=True)
@@ -37,13 +49,23 @@ def rows(text: str) -> dict[str, Row]:
     return found
 
 
-def routes_of_the_api(api: NinjaAPI) -> dict[str, bool]:
-    """Each route of the API, with True when everybody can call it."""
+def routes_of_the_api(api: NinjaAPI) -> dict[str, str]:
+    """Each route of the API with the word for who can call it."""
     return {
-        f"{method} /{start}{path}".replace("//", "/"): not operation.auth_callbacks
+        f"{method} {without_types(f'/{start}{path}')}": who_can_call(operation)
         for start, path, operation in operations_of(api)
         for method in operation.methods
     }
+
+
+def without_types(path: str) -> str:
+    """`/teams/{uuid:team}` is `/teams/{team}` in the table."""
+    return re.sub(r"[{<](?:\w+:)?(\w+)[}>]", r"{\1}", path.replace("//", "/"))
+
+
+def who_can_call(operation: Operation) -> str:
+    rules = [getattr(rule, "who", "nobody") for rule in operation.auth_callbacks]
+    return " + ".join(rules) or "all"
 
 
 def operations_of(api: NinjaAPI) -> Iterator[tuple[str, str, Operation]]:
@@ -56,7 +78,7 @@ def operations_of(api: NinjaAPI) -> Iterator[tuple[str, str, Operation]]:
 
 def paths_of_django(patterns: list[URLPattern | URLResolver], start: str = "/") -> Iterator[str]:
     for pattern in patterns:
-        path = start + re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", str(pattern.pattern))
+        path = without_types(start + str(pattern.pattern))
         if isinstance(pattern, URLResolver):
             yield from paths_of_django(pattern.url_patterns, path)
         elif pattern.name != "api-root":  # Ninja adds it. It gives 404, see the last test.
@@ -77,16 +99,35 @@ def test_every_path_of_django_has_a_row() -> None:
 
 def test_every_row_of_a_built_slice_has_a_route() -> None:
     built = {name for name, row in TABLE_ROWS.items() if row.slice in BUILT_SLICES}
-    assert built - set(routes_of_the_api(api)) == set()
+    package = {name for name in built if name.split(" ")[1] in PACKAGE_PATHS}
+    assert len(package) == len(PACKAGE_PATHS)
+    assert built - package - set(routes_of_the_api(api)) == set()
 
 
-def test_only_rows_for_everybody_are_open() -> None:
-    wrong = [
-        name
-        for name, is_open in routes_of_the_api(api).items()
-        if name in TABLE_ROWS and is_open != (TABLE_ROWS[name].who == "all")
-    ]
-    assert wrong == []
+def test_only_three_paths_of_the_sign_in_package_are_open() -> None:
+    paths = set(paths_of_django(get_resolver().url_patterns))
+    assert {path for path in paths if not path.startswith("/api/")} == PACKAGE_PATHS
+
+
+@pytest.mark.django_db
+def test_every_other_path_of_the_package_is_closed(client: Client) -> None:
+    """Read from the package, so a new version of it cannot open one without a red test."""
+    offered = set(paths_of_django(provider_urls.build_provider_urlpatterns(), "/accounts/"))
+    offered |= set(paths_of_django(account_urls.urlpatterns, "/accounts/"))
+    offered |= set(paths_of_django(social_urls.urlpatterns, "/accounts/3rdparty/"))
+    for kind in PackageClient:
+        patterns = headless_urls.build_urlpatterns(kind)
+        offered |= set(paths_of_django(patterns, f"/_allauth/{kind.value}/"))
+    assert offered >= PACKAGE_PATHS
+    assert len(offered) > 25
+    for path in offered - PACKAGE_PATHS:
+        for call in (client.get, client.post):
+            assert call(re.sub(r"{\w+}", "x", path)).status_code == 404, path
+
+
+def test_each_route_has_the_rule_of_its_row() -> None:
+    routes = routes_of_the_api(api)
+    assert routes == {name: TABLE_ROWS[name].who for name in routes}
 
 
 def test_a_route_without_a_rule_refuses_everybody(rf: RequestFactory) -> None:

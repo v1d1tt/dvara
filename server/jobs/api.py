@@ -1,27 +1,28 @@
-from django.conf import settings
-from django.contrib.sessions.models import Session
+from datetime import timedelta
+
 from django.http import HttpRequest
 from django.utils import timezone
-from django.utils.crypto import constant_time_compare
 from ninja import Router, Schema
-from ninja.security import HttpBearer
 
+from accounts.models import Session
+from config.access import job
+from teams.models import MemberInvite
 
-class JobSecret(HttpBearer):
-    """The host sends this secret with each scheduled call."""
+router = Router(tags=["jobs"], auth=job)
 
-    def authenticate(self, request: HttpRequest, token: str) -> bool:
-        return bool(settings.CRON_SECRET) and constant_time_compare(token, settings.CRON_SECRET)
-
-
-router = Router(tags=["jobs"], auth=JobSecret())
+# The privacy page names this number.
+KEEP_ENDED_INVITES = timedelta(days=30)
 
 
 class Deleted(Schema):
     sessions: int
+    member_invites: int
 
 
 @router.get("/delete-old", response=Deleted)
 def delete_old(request: HttpRequest) -> Deleted:
-    count, _ = Session.objects.filter(expire_date__lt=timezone.now()).delete()
-    return Deleted(sessions=count)
+    now = timezone.now()
+    sessions, _ = Session.objects.filter(expire_date__lt=now).delete()
+    old_invites = MemberInvite.objects.filter(ends_at__lt=now - KEEP_ENDED_INVITES)
+    member_invites, _ = old_invites.delete()
+    return Deleted(sessions=sessions, member_invites=member_invites)

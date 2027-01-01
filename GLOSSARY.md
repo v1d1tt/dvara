@@ -7,9 +7,13 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | Word | Meaning |
 |---|---|
 | **Person** | Somebody with an account. One person can practise as a student and also be a member of teams. |
+| **Newcomer** | A person whose first sign-in is not complete: the name or '18 or older' is still missing. |
+| **Sign-in way** | An account at GitHub or Google that a person signs in with. A person has one or both. |
 | **Student** | A person who uses the practice side. |
 | **Team** | A workspace for recruiters. Its data is never visible to another team. |
 | **Member** | A person in a team. A member is the `owner` or a `recruiter`. A team has exactly one owner. |
+| **Member invite** | A link that lets one person join a team. It works once and for 7 days. |
+| **Hand-over** | The owner of a team makes another member the owner. |
 | **Candidate** | Somebody who does an interview through an invite. A candidate has no account. |
 | **Visitor** | Somebody who is not signed in. A visitor can try one question and look at the demo workspace. |
 | **Demo workspace** | A team with made-up candidates. Everybody can read it. Nobody can change it. |

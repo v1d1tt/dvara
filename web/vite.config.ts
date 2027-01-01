@@ -4,7 +4,10 @@ import { defineConfig } from 'vitest/config'
 import host from '../vercel.json' with { type: 'json' }
 
 const server = process.env.SERVER_URL ?? 'http://127.0.0.1:8000'
-const proxy = { '/api': server, '/_allauth': server, '/accounts': server }
+// The server sees the address of the page, as on the live site. The cookies and the way back from
+// GitHub and Google need it.
+const target = { target: server, changeOrigin: false }
+const proxy = { '/api': target, '/_allauth': target, '/accounts': target }
 
 // `vite preview` sends the headers of the live site, so the tests in the browsers prove them.
 const everywhere = host.headers.find(({ source }) => source === '/(.*)')?.headers ?? []

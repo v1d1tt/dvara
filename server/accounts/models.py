@@ -2,6 +2,7 @@ import uuid
 from typing import ClassVar
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.contrib.sessions.base_session import AbstractBaseSession
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -21,6 +22,10 @@ class Person(AbstractBaseUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=80, blank=True)
+    # A name of the IANA list, for example `Asia/Kolkata`. Empty means: not chosen yet.
+    time_zone = models.CharField(max_length=64, blank=True, db_default="")
+    # When the person said '18 or older'.
+    adult_confirmed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects: ClassVar[PersonManager] = PersonManager()
@@ -36,3 +41,18 @@ class Person(AbstractBaseUser):
 
     def __str__(self) -> str:
         return self.email
+
+    @property
+    def is_complete(self) -> bool:
+        """Until the first sign-in is complete, the person is a newcomer."""
+        return bool(self.name) and self.adult_confirmed_at is not None
+
+
+class Session(AbstractBaseSession):
+    """A session that knows its person. So 'sign out everywhere' and deleting the account find
+    it. It holds no IP address and no browser name."""
+
+    person = models.ForeignKey(Person, null=True, on_delete=models.CASCADE, related_name="sessions")
+
+    class Meta(AbstractBaseSession.Meta):
+        abstract = False

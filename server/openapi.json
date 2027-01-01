@@ -50,6 +50,558 @@
         ]
       }
     },
+    "/api/sign-in": {
+      "get": {
+        "operationId": "accounts_api_show_sign_in",
+        "summary": "Show Sign In",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignIn"
+                }
+              }
+            }
+          }
+        },
+        "description": "The first call of the page. It also sets the cookie that every write needs.",
+        "tags": [
+          "sign-in"
+        ]
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "accounts_api_show_me",
+        "summary": "Show Me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "operationId": "accounts_api_change_me",
+        "summary": "Change Me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeChange"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "operationId": "accounts_api_delete_me",
+        "summary": "Delete Me",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "description": "Everything with a link to the person goes with it. The database follows the links.",
+        "tags": [
+          "me"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteWord"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/me/session": {
+      "delete": {
+        "operationId": "accounts_api_sign_out",
+        "summary": "Sign Out",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/sessions": {
+      "delete": {
+        "operationId": "accounts_api_sign_out_everywhere",
+        "summary": "Sign Out Everywhere",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/me/sign-ins/{way}": {
+      "delete": {
+        "operationId": "accounts_api_remove_sign_in",
+        "summary": "Remove Sign In",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "way",
+            "schema": {
+              "enum": [
+                "github",
+                "google"
+              ],
+              "title": "Way",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/teams": {
+      "get": {
+        "operationId": "teams_api_list_teams",
+        "summary": "List Teams",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeamLine"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ]
+      },
+      "post": {
+        "operationId": "teams_api_create_team",
+        "summary": "Create Team",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamLine"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamCreate"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/teams/{team}": {
+      "get": {
+        "operationId": "teams_api_show_team",
+        "summary": "Show Team",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ]
+      },
+      "patch": {
+        "operationId": "teams_api_change_team",
+        "summary": "Change Team",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamChange"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "operationId": "teams_api_delete_team",
+        "summary": "Delete Team",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "teams"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamDelete"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/teams/{team}/members/{person}": {
+      "delete": {
+        "operationId": "teams_api_remove_member",
+        "summary": "Remove Member",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "person",
+            "schema": {
+              "format": "uuid",
+              "title": "Person",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/api/teams/{team}/owner": {
+      "post": {
+        "operationId": "teams_api_hand_over",
+        "summary": "Hand Over",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "teams"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewOwner"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/teams/{team}/member-invites": {
+      "post": {
+        "operationId": "teams_api_create_member_invite",
+        "summary": "Create Member Invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewInvite"
+                }
+              }
+            }
+          }
+        },
+        "description": "The same key again gives the same invite with a new token. The first token stops then:\nthe page did not get it, or it would not ask again.",
+        "tags": [
+          "teams"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCreate"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/teams/{team}/member-invites/{invite}": {
+      "delete": {
+        "operationId": "teams_api_delete_member_invite",
+        "summary": "Delete Member Invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "invite",
+            "schema": {
+              "format": "uuid",
+              "title": "Invite",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "teams"
+        ]
+      }
+    },
+    "/api/member-invites/open": {
+      "post": {
+        "operationId": "teams_api_open_member_invite",
+        "summary": "Open Member Invite",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenInvite"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "member invites"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteToken"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/member-invites/accept": {
+      "post": {
+        "operationId": "teams_api_accept_member_invite",
+        "summary": "Accept Member Invite",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamLine"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "member invites"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteToken"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/jobs/delete-old": {
       "get": {
         "operationId": "jobs_api_delete_old",
@@ -112,15 +664,492 @@
         "title": "DatabaseHealth",
         "type": "object"
       },
+      "SignIn": {
+        "properties": {
+          "who": {
+            "enum": [
+              "nobody",
+              "newcomer",
+              "person"
+            ],
+            "title": "Who",
+            "type": "string"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/SignInWay"
+            },
+            "title": "Ways",
+            "type": "array"
+          }
+        },
+        "required": [
+          "who",
+          "ways"
+        ],
+        "title": "SignIn",
+        "type": "object"
+      },
+      "SignInWay": {
+        "properties": {
+          "way": {
+            "enum": [
+              "github",
+              "google"
+            ],
+            "title": "Way",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "way",
+          "ready"
+        ],
+        "title": "SignInWay",
+        "type": "object"
+      },
+      "LinkedWay": {
+        "properties": {
+          "way": {
+            "enum": [
+              "github",
+              "google"
+            ],
+            "title": "Way",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "way",
+          "label"
+        ],
+        "title": "LinkedWay",
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "time_zone": {
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "is_adult": {
+            "title": "Is Adult",
+            "type": "boolean"
+          },
+          "is_complete": {
+            "title": "Is Complete",
+            "type": "boolean"
+          },
+          "sign_ins": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedWay"
+            },
+            "title": "Sign Ins",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email",
+          "name",
+          "time_zone",
+          "is_adult",
+          "is_complete",
+          "sign_ins"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
+      "MeChange": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "time_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Zone"
+          },
+          "is_adult": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Adult"
+          }
+        },
+        "title": "MeChange",
+        "type": "object"
+      },
+      "DeleteWord": {
+        "additionalProperties": false,
+        "properties": {
+          "word": {
+            "const": "delete",
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word"
+        ],
+        "title": "DeleteWord",
+        "type": "object"
+      },
+      "TeamLine": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "title": "TeamLine",
+        "type": "object"
+      },
+      "TeamCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "TeamCreate",
+        "type": "object"
+      },
+      "InviteOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "ends_at"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
+      "MemberOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "is_me"
+        ],
+        "title": "MemberOut",
+        "type": "object"
+      },
+      "TeamOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "contact_line": {
+            "title": "Contact Line",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberOut"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "member_invites": {
+            "items": {
+              "$ref": "#/components/schemas/InviteOut"
+            },
+            "title": "Member Invites",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contact_line",
+          "role",
+          "members",
+          "member_invites"
+        ],
+        "title": "TeamOut",
+        "type": "object"
+      },
+      "TeamChange": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "contact_line": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Line"
+          }
+        },
+        "title": "TeamChange",
+        "type": "object"
+      },
+      "TeamDelete": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "TeamDelete",
+        "type": "object"
+      },
+      "NewOwner": {
+        "additionalProperties": false,
+        "properties": {
+          "person": {
+            "format": "uuid",
+            "title": "Person",
+            "type": "string"
+          }
+        },
+        "required": [
+          "person"
+        ],
+        "title": "NewOwner",
+        "type": "object"
+      },
+      "NewInvite": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "ends_at",
+          "token"
+        ],
+        "title": "NewInvite",
+        "type": "object"
+      },
+      "InviteCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "InviteCreate",
+        "type": "object"
+      },
+      "OpenInvite": {
+        "properties": {
+          "team": {
+            "format": "uuid",
+            "title": "Team",
+            "type": "string"
+          },
+          "team_name": {
+            "title": "Team Name",
+            "type": "string"
+          },
+          "owner_name": {
+            "title": "Owner Name",
+            "type": "string"
+          },
+          "is_member": {
+            "title": "Is Member",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "team",
+          "team_name",
+          "owner_name",
+          "is_member"
+        ],
+        "title": "OpenInvite",
+        "type": "object"
+      },
+      "InviteToken": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "InviteToken",
+        "type": "object"
+      },
       "Deleted": {
         "properties": {
           "sessions": {
             "title": "Sessions",
             "type": "integer"
+          },
+          "member_invites": {
+            "title": "Member Invites",
+            "type": "integer"
           }
         },
         "required": [
-          "sessions"
+          "sessions",
+          "member_invites"
         ],
         "title": "Deleted",
         "type": "object"

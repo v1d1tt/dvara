@@ -31,7 +31,9 @@ export function HomePage() {
         <h2 id="state" className={css.cardName}>
           Where the work stands
         </h2>
-        <p className={css.sentence}>Dvara is being built. You cannot start an interview yet.</p>
+        <p className={css.sentence}>
+          Dvara is being built. You can sign in and make a team. You cannot start an interview yet.
+        </p>
         <div className={css.slip}>
           <dl aria-live="polite" aria-busy={asking}>
             <Row name="Server" of={server}>

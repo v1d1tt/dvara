@@ -1,0 +1,188 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
+import { type FormEvent, useId, useState } from 'react'
+import { api, dataOf } from '../api/client'
+import type { components } from '../api/schema'
+import { signInProblem } from '../api/words'
+import { Button } from '../ui/Button'
+import { Confirm } from '../ui/Confirm'
+import { Field } from '../ui/Field'
+import * as field from '../ui/Field.css'
+import { Loaded, Wrong } from '../ui/Loaded'
+import { PageTitle, Sheet } from '../ui/Page'
+import * as css from '../ui/Page.css'
+import { PersonOnly } from './Gate'
+import { DeleteAccount, SignOut, SignOutEverywhere } from './leave'
+import { ProviderButton, type Way, wayNames } from './ProviderButton'
+import { meQuery, useMe, useSignIn } from './session'
+import { zonesWith } from './zones'
+
+type Me = components['schemas']['Me']
+
+export function SettingsPage() {
+  return (
+    <>
+      <PageTitle>Settings</PageTitle>
+      <PersonOnly>
+        <Settings />
+      </PersonOnly>
+    </>
+  )
+}
+
+function Settings() {
+  const me = useMe()
+  return (
+    <Loaded of={me}>
+      {(data) => (
+        <>
+          <Details me={data} />
+          <SignInWays me={data} />
+          <Sheet title="Your sessions">
+            <p>A sign-in ends by itself after 14 days.</p>
+            <div className={css.actions}>
+              <SignOut />
+              <SignOutEverywhere />
+            </div>
+          </Sheet>
+          <Sheet title="Delete the account">
+            <p>If you own a team, make another member the owner first, or delete the team.</p>
+            <div className={css.actions}>
+              <DeleteAccount />
+            </div>
+          </Sheet>
+        </>
+      )}
+    </Loaded>
+  )
+}
+
+function Details({ me }: { me: Me }) {
+  const queries = useQueryClient()
+  const zoneId = useId()
+  const [name, setName] = useState(me.name)
+  const [zone, setZone] = useState(me.time_zone)
+  const zones = zonesWith(me.time_zone)
+  const save = useMutation({
+    mutationFn: () =>
+      dataOf(api.PATCH('/api/me', { body: { name, ...(zone && { time_zone: zone }) } })),
+    onSuccess: (data) => queries.setQueryData(meQuery.queryKey, data),
+  })
+
+  function send(event: FormEvent) {
+    event.preventDefault()
+    if (name.trim()) save.mutate()
+  }
+
+  return (
+    <Sheet title="You">
+      <form onSubmit={send} className={css.form} noValidate>
+        <Field
+          label="Your name"
+          help="The members of your teams see it."
+          value={name}
+          onChange={(value) => {
+            setName(value)
+            save.reset()
+          }}
+          maxLength={80}
+          autoComplete="name"
+          problem={name.trim() ? undefined : 'Write the name that others can call you.'}
+        />
+        <div className={field.field}>
+          <label htmlFor={zoneId} className={field.label}>
+            Time zone
+          </label>
+          <select
+            id={zoneId}
+            className={field.input}
+            value={zone}
+            onChange={(event) => {
+              setZone(event.target.value)
+              save.reset()
+            }}
+          >
+            {!me.time_zone && <option value="">Not chosen</option>}
+            {zones.map((one) => (
+              <option key={one} value={one}>
+                {one.replaceAll('_', ' ')}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p>
+          Email: <span className={css.strong}>{me.email}</span>
+          <br />
+          <span className={css.small}>
+            It comes from your first sign-in and cannot change here.
+          </span>
+        </p>
+        <div className={css.actions}>
+          <Button look="main" type="submit" isPending={save.isPending}>
+            Save
+          </Button>
+          <span role="status">{save.isSuccess && 'Saved.'}</span>
+        </div>
+        <Wrong error={save.error} />
+      </form>
+    </Sheet>
+  )
+}
+
+function SignInWays({ me }: { me: Me }) {
+  const { error } = getRouteApi('/settings').useSearch()
+  const ready = useSignIn().data?.ways ?? []
+  return (
+    <Sheet title="Ways to sign in">
+      <p>With a second way you can still sign in when you lose the first one.</p>
+      {error && (
+        <p role="alert" className={css.problem}>
+          {signInProblem(error)}
+        </p>
+      )}
+      <ul className={css.rows}>
+        {(Object.keys(wayNames) as Way[]).map((way) => {
+          const linked = me.sign_ins.find((one) => one.way === way)
+          const isReady = ready.some((one) => one.way === way && one.ready)
+          return (
+            <li key={way} className={css.row}>
+              <span className={css.rowText}>
+                <span className={css.strong}>{wayNames[way]}</span>
+                <br />
+                <span className={css.small}>
+                  {linked ? linked.label || 'Added' : isReady ? 'Not added' : 'Not ready yet'}
+                </span>
+              </span>
+              {linked
+                ? me.sign_ins.length > 1 && <RemoveWay way={way} />
+                : isReady && (
+                    <ProviderButton way={way} process="connect" back="/settings">
+                      {`Add ${wayNames[way]}`}
+                    </ProviderButton>
+                  )}
+            </li>
+          )
+        })}
+      </ul>
+    </Sheet>
+  )
+}
+
+function RemoveWay({ way }: { way: Way }) {
+  const queries = useQueryClient()
+  const remove = useMutation({
+    mutationFn: () => dataOf(api.DELETE('/api/me/sign-ins/{way}', { params: { path: { way } } })),
+    onSuccess: (data) => queries.setQueryData(meQuery.queryKey, data),
+  })
+  return (
+    <Confirm
+      label="Remove"
+      name={`Remove ${wayNames[way]}`}
+      question={`You will not be able to sign in with ${wayNames[way]}. The other way stays.`}
+      yes={`Remove ${wayNames[way]}`}
+      run={() => remove.mutate()}
+      isPending={remove.isPending}
+      error={remove.error}
+    />
+  )
+}
