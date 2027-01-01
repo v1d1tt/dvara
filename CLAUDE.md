@@ -6,11 +6,11 @@ The plan is `docs/PRD.md`. It is the final scope: a feature is in the plan or it
 
 ## Project rules
 
-- **Git:** commit only under the owner's git identity. No co-author line and no mention of an AI tool in commit messages, PR titles or PR text.
+- **Git:** commit only under the owner's git identity.
 - **Branch and PR per slice:** each slice has its own branch `slice/NN-short-name`, cut from `origin/main`. After its tests pass: one commit, push, one PR with `Closes #NN`. Never push in the middle of a slice. Never push to `main`.
 - **Names:** issue #NN is slice NN. The PR title is `Slice NN: <ticket title>`. PR numbers do not match, because GitHub counts issues and PRs together.
 - **Merging:** the owner gave the merge rights on 2026-12-25. The agent merges a PR when every check is green. From slice 1 on, use auto-merge: `gh pr merge <n> --auto --merge --delete-branch`.
-- **Public repo:** ask the owner before the repo becomes public.
+- **Public repo:** the repo is public since 2027-01-01. Strangers can read each commit, issue, PR and build log. So nothing private goes in there.
 - **Domain:** ask the owner before anything uses the owner's own domain. The site stays at `dvara.vercel.app`.
 - **README:** update it in the same commit as the slice. It never promises something that is not live.
 - **Docs first:** look up each library and platform in Context7 before you write code for it.
