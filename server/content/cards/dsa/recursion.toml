@@ -1,0 +1,56 @@
+title = "Recursion"
+level = "internship"
+question = "What does the computer keep in memory while a function calls itself, and what do you do when that is too much?"
+reference = '''
+Each call gets its own block on the call stack, a stack frame, with its parameters, its local variables and the place where the program goes on afterwards.
+A call that waits for an inner call keeps its block, so the memory grows with the depth of the calls.
+The stack has a limit, and a recursion that goes too deep fails with a stack overflow.
+This happens with a very deep input, or when the base case, the condition that ends the recursion, is missing.
+The way out is a loop, because a loop does not need a new block for each step.
+If the program must come back to earlier steps, the loop keeps its own list of open work in normal memory, which has much more space.
+The price is that such a loop is often harder to read.
+'''
+terms = ["recursion", "call stack", "stack frame", "base case", "return address", "local variable", "stack overflow", "recursion limit", "explicit stack", "tail call", "heap", "iteration"]
+
+[[points]]
+text = "Each call has its own block on the stack, for example with its parameters, its local variables and the place to go back to."
+ask = "What must the computer remember for each call that is not finished yet?"
+
+[[points]]
+text = "The blocks stay until the inner calls are finished, so the memory grows with the depth of the calls."
+ask = "When does the computer get this memory back, and what does that mean for many calls inside each other?"
+why = true
+
+[[points]]
+text = "The stack has a limit, so a recursion that goes too deep, or one that never ends, fails, for example with a stack overflow."
+ask = "What happens when a function calls itself a million times without coming back?"
+why = true
+
+[[points]]
+text = "The usual way out is a loop, for example with its own list of open work in normal memory, or with the result in a variable."
+ask = "How could you do the same work without a function that calls itself?"
+
+[harder]
+question = "The last thing that a function does is to call itself. Why could the computer then use the same memory again, and why can you not rely on it?"
+reference = '''
+After this last call the function has nothing left to do, so nobody needs its parameters and its local variables any more.
+The new call can take over the same block of memory, and the recursion needs no more space than a loop.
+The language or the compiler must support this, and not all of them do.
+Java, for example, does not do it, so there a very deep recursion of this kind still fails.
+'''
+points = [
+  "Nothing is left to do after this call, so the parameters and local variables of the old call are no longer needed.",
+  "It depends on the language or the compiler, for example Java does not do it, so a very deep recursion can still fail.",
+]
+
+[easier]
+question = "A footnote sends you to another page, and a footnote there sends you to a third one. What must you remember to get back, and what if this goes on a hundred times?"
+points = [1, 2]
+
+[[sources]]
+title = "Cornell University, OCaml Programming, section Tail Recursion"
+url = "https://cs3110.github.io/textbook/chapters/basics/functions.html#tail-recursion"
+
+[[sources]]
+title = "MIT, course 6.005 Software Construction, reading Recursion"
+url = "https://web.mit.edu/6.005/www/fa16/classes/14-recursion/"

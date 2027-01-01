@@ -1,0 +1,39 @@
+title = "Why this technology"
+skill = "choices"
+level = "internship"
+fits = "A project of the person, and a technology that the CV or the code names for it."
+question = "In {project} you used {technology}. Why did you choose it, and what else did you think about?"
+reference = '''
+A strong answer starts with a need of the project, for example its size, its data or the time for it, and shows how that need led to the choice.
+It names at least one real alternative and says something good about it.
+It is honest about the price: where the choice caused trouble, or when the person would choose differently today.
+'''
+[[points]]
+text = "A need of the project that led to the choice, with a concrete fact such as its size, its data or its time."
+ask = "What did {project} need that {technology} could do well?"
+[[points]]
+text = "At least one real alternative, and what speaks for it."
+ask = "What else could you have used instead of {technology}, and what speaks for it?"
+[[points]]
+text = "What the choice cost, or where it caused trouble."
+ask = "Where did {technology} cause you trouble or extra work?"
+why = true
+[[points]]
+text = "When the person would choose differently, with a reason."
+ask = "In which situation would you not choose {technology} again, and why?"
+why = true
+
+[harder]
+question = "Imagine that {project} suddenly gets a hundred times more users. Would you keep {technology}, and what breaks first?"
+reference = '''
+A strong answer names the first part that reaches its limit in this project, and says how the person knows or would measure it.
+It then decides whether the technology stays, with a reason that fits this limit, and not only with a general rule.
+'''
+points = [
+  "The first part of this project that reaches its limit, with a reason or a way to measure it.",
+  "A decision to keep or to replace the technology that follows from this limit.",
+]
+
+[easier]
+question = "What does {technology} do in {project}?"
+points = [1]

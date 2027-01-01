@@ -1,4 +1,10 @@
-import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  redirect,
+} from '@tanstack/react-router'
 import { SettingsPage } from './account/SettingsPage'
 import { SignInPage } from './account/SignInPage'
 import { ownPath } from './account/session'
@@ -7,6 +13,7 @@ import { HomePage } from './home/HomePage'
 import { Broken, Layout, NotFound } from './Layout'
 import { PrivacyPage } from './legal/PrivacyPage'
 import { TermsPage } from './legal/TermsPage'
+import { PractisePage } from './student/PractisePage'
 import { keepToken } from './teams/inviteToken'
 import { JoinPage } from './teams/JoinPage'
 import { TeamPage } from './teams/TeamPage'
@@ -39,6 +46,12 @@ const routes = [
     path: '/settings',
     component: SettingsPage,
     validateSearch: (search): { error?: string | undefined } => ({ error: word(search.error) }),
+  }),
+  createRoute({ ...route, path: '/practise', component: PractisePage }),
+  createRoute({
+    ...route,
+    path: '/interviews/$interview',
+    component: lazyRouteComponent(() => import('./room/RoomPage'), 'RoomPage'),
   }),
   createRoute({ ...route, path: '/teams', component: TeamsPage }),
   createRoute({ ...route, path: '/teams/$team', component: TeamPage }),

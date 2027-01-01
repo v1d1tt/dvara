@@ -1,0 +1,290 @@
+from datetime import datetime
+from typing import Annotated, Literal, Self
+from uuid import UUID
+
+from asgiref.sync import sync_to_async
+from django.db import close_old_connections
+from django.db.models import Prefetch
+from django.http import HttpRequest
+from django.utils import timezone
+from ninja import Query, Router, Schema, Status
+from pydantic import Field, model_validator
+
+from config.access import HolderRequest, PersonRequest, holder, person, person_who_holds_it
+from config.problems import Problem
+from config.schemas import Answer, Input
+from content.library import cards, field_of, fields
+from interviews import rules, steps, work
+from interviews.models import Interview, Question, Turn
+from interviews.rules import EndReason, Length
+
+router = Router(tags=["interviews"])
+
+PAGE_SIZE = 20
+
+type State = Literal["ready", "listening", "thinking", "finishing"]
+
+
+class FieldOut(Schema):
+    field: str
+    name: str
+    cards: int
+
+
+class LengthOut(Schema):
+    length: Length
+    questions: int
+    minutes: int
+
+
+class Choices(Schema):
+    """What a person can choose before an interview."""
+
+    fields: list[FieldOut]
+    lengths: list[LengthOut]
+
+
+class InterviewLine(Schema):
+    id: UUID
+    state: State
+    length: Length
+    # The name of the field for each main question, for example 'Databases'.
+    skills: list[str]
+    minutes: int
+    created_at: datetime
+    ends_at: datetime
+    end_reason: EndReason | None
+
+
+class InterviewPage(Schema):
+    interviews: list[InterviewLine]
+    has_more: bool
+
+
+class TurnOut(Schema):
+    """Never a point, a level or the reference: the interviewer does not say what is right."""
+
+    number: int
+    # The place of the main question in the outline.
+    position: int
+    # Only that it is one. The kind would tell which level the judge found.
+    is_follow_up: bool
+    skill: str
+    bridge: str
+    question: str
+    hint: str
+    answer: str
+    skipped: bool
+    answered: bool
+
+
+class InterviewOut(InterviewLine):
+    # All questions so far. The last one waits for an answer when the state is `listening`.
+    turns: list[TurnOut]
+    # In `thinking`: nobody works on the answer any more, so the person can try again.
+    can_go_on: bool
+    seconds_left: int
+    # One question uses at most 5 minutes. After this many seconds the clock stands still.
+    clock_runs_for: int
+
+
+class InterviewCreate(Input):
+    key: UUID
+    type: Literal["concepts"]
+    length: Length
+    fields: list[str] = Field(min_length=1, max_length=20)
+
+    @model_validator(mode="after")
+    def has_cards(self) -> Self:
+        if not set(self.fields) <= set(fields()):
+            raise ValueError("unknown field")
+        return self
+
+
+DAYS = 7 * 24 * 60 * 60
+
+
+class Signals(Input):
+    """What the page counted while the question was open."""
+
+    away_times: int = Field(0, ge=0, le=10_000)
+    away_seconds: int = Field(0, ge=0, le=DAYS)
+    pasted_characters: int = Field(0, ge=0, le=1_000_000)
+    first_character_seconds: int | None = Field(None, ge=0, le=DAYS)
+
+
+TurnNumber = Annotated[int, Field(ge=1, le=1000)]
+
+
+class AnswerIn(Input):
+    turn: TurnNumber
+    text: Answer | None = None
+    skip: bool = False
+    signals: Signals
+
+    @model_validator(mode="after")
+    def one_of_two(self) -> Self:
+        if (self.text is None) != self.skip:
+            raise ValueError("either a text or a skip")
+        return self
+
+
+class HintIn(Input):
+    turn: TurnNumber
+
+
+def state_now(interview: Interview) -> tuple[State, EndReason | None]:
+    """An interview is over when its last day has passed, also before the daily job writes it."""
+    if interview.state != Interview.State.FINISHING and interview.ends_at <= timezone.now():
+        return "finishing", "end_date"
+    return interview.state, interview.end_reason or None  # type: ignore[return-value]
+
+
+def line_fields(interview: Interview, outline: list[Question]) -> dict[str, object]:
+    state, end_reason = state_now(interview)
+    return {
+        "id": interview.id,
+        "state": state,
+        "length": interview.length,
+        "skills": [question.skill for question in outline],
+        "minutes": interview.seconds_limit // 60,
+        "created_at": interview.created_at,
+        "ends_at": interview.ends_at,
+        "end_reason": end_reason,
+    }
+
+
+def outline_of(interview: Interview) -> list[Question]:
+    main = [question for question in interview.questions.all() if not question.follow_up]
+    return sorted(main, key=lambda question: question.position)
+
+
+def describe(interview_id: UUID) -> InterviewOut:
+    interview = Interview.objects.filter(id=interview_id).prefetch_related("questions").first()
+    if interview is None:  # Deleted in this moment.
+        raise Problem(404, "not_found")
+    turns = list(interview.turns.select_related("question").order_by("number"))
+    fields = line_fields(interview, outline_of(interview))
+    open_for = 0
+    if fields["state"] == "listening":
+        open_for = rules.counted((timezone.now() - turns[-1].asked_at).total_seconds())
+    left = interview.seconds_limit - interview.seconds_used - open_for
+    return InterviewOut(
+        **fields,  # type: ignore[arg-type]
+        turns=[describe_turn(turn) for turn in turns],
+        can_go_on=fields["state"] == "thinking" and steps.can_go_on(turns[-1]),
+        seconds_left=max(0, left),
+        clock_runs_for=rules.MAX_SECONDS_FOR_A_TURN - open_for,
+    )
+
+
+def describe_turn(turn: Turn) -> TurnOut:
+    question = turn.question
+    return TurnOut(
+        number=turn.number,
+        position=question.position,
+        is_follow_up=question.follow_up != "",
+        skill=question.skill,
+        bridge=turn.bridge,
+        question=question.text,
+        hint=turn.hint,
+        answer=turn.answer,
+        skipped=turn.skipped,
+        answered=turn.answered_at is not None,
+    )
+
+
+type Result = InterviewOut | Status[InterviewOut]
+# 409: the call does not fit the state. The body is the current state, so the page can go on.
+STATES = {200: InterviewOut, 409: InterviewOut}
+
+
+def result(interview_id: UUID, done: bool) -> Result:
+    now = describe(interview_id)
+    return now if done else Status(409, now)
+
+
+@router.get("/choices", auth=person, response=Choices)
+def show_choices(request: HttpRequest) -> Choices:
+    topics = [field_of(topic) for topic in cards()]
+    return Choices(
+        fields=[
+            FieldOut(field=field, name=name, cards=topics.count(field))
+            for field, name in fields().items()
+        ],
+        lengths=[
+            LengthOut(length=length, questions=plan.questions, minutes=plan.minutes)
+            for length, plan in rules.PLANS.items()
+        ],
+    )
+
+
+@router.get("", auth=person, response=InterviewPage)
+def list_interviews(
+    request: PersonRequest, page: Annotated[int, Query(ge=1, le=10_000)] = 1
+) -> InterviewPage:
+    # A question holds long texts, and a line needs none of them.
+    outline = Question.objects.filter(parent=None).only(
+        "interview", "position", "skill", "follow_up"
+    )
+    mine = request.auth.interviews.prefetch_related(Prefetch("questions", outline))
+    mine = mine.order_by("-created_at", "id")
+    start = (page - 1) * PAGE_SIZE
+    found = list(mine[start : start + PAGE_SIZE + 1])
+    return InterviewPage(
+        interviews=[
+            InterviewLine(**line_fields(one, outline_of(one)))  # type: ignore[arg-type]
+            for one in found[:PAGE_SIZE]
+        ],
+        has_more=len(found) > PAGE_SIZE,
+    )
+
+
+@router.post("", auth=person, response=InterviewOut)
+def create_interview(request: PersonRequest, body: InterviewCreate) -> InterviewOut:
+    return describe(steps.create(request.auth, body.key, body.length, body.fields).id)
+
+
+@router.get("/{uuid:interview}", auth=holder, response=InterviewOut)
+def show_interview(request: HolderRequest, interview: UUID) -> InterviewOut:
+    return describe(interview)
+
+
+@router.delete("/{uuid:interview}", auth=person_who_holds_it, response={204: None})
+def delete_interview(request: HolderRequest, interview: UUID) -> Status[None]:
+    request.auth.delete()
+    return Status(204, None)
+
+
+@router.post("/{uuid:interview}/start", auth=holder, response=STATES)
+def start_interview(request: HolderRequest, interview: UUID) -> Result:
+    return result(interview, steps.start(interview))
+
+
+@router.post("/{uuid:interview}/answers", auth=holder, response=STATES)
+async def answer_question(request: HolderRequest, interview: UUID, body: AnswerIn) -> Result:
+    await give_connection_back()
+    done = await work.answer(interview, body.turn, body.text, body.signals.model_dump())
+    return await sync_to_async(result)(interview, done)
+
+
+@router.post("/{uuid:interview}/continue", auth=holder, response=STATES)
+async def try_again(request: HolderRequest, interview: UUID) -> Result:
+    await give_connection_back()
+    return await sync_to_async(result)(interview, await work.try_again(interview))
+
+
+@router.post("/{uuid:interview}/hint", auth=holder, response=STATES)
+def give_hint(request: HolderRequest, interview: UUID, body: HintIn) -> Result:
+    return result(interview, steps.give_hint(interview, body.turn))
+
+
+@router.post("/{uuid:interview}/end", auth=holder, response=STATES)
+def end_interview(request: HolderRequest, interview: UUID) -> Result:
+    return result(interview, steps.end(interview))
+
+
+async def give_connection_back() -> None:
+    """The rule for the caller used a connection. Without this, each request would hold one of the
+    five in the pool while it waits for the models."""
+    await sync_to_async(close_old_connections)()

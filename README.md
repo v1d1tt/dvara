@@ -2,7 +2,14 @@
 
 An AI interviewer that asks follow-up questions and shows the exact words behind each score. It is for students who practise and for small teams that hire.
 
-**Status:** Dvara is being built, and you cannot start an interview yet. At [dvara.vercel.app](https://dvara.vercel.app) the first page shows which version of the server runs and whether the database answers. The pages for accounts and teams are there too: sign in with GitHub, make a team, and invite members with a link that works once. Sign-in with Google is built but not connected yet.
+**Status:** Dvara is being built. What works now at [dvara.vercel.app](https://dvara.vercel.app):
+
+- Sign in with GitHub or Google and practise an interview about algorithms and data structures, operating systems or databases. You type your answers. A short interview has 3 questions, a full one has 5. There are 22 questions so far.
+- After each answer the interviewer asks for the point that you left out, asks something harder or easier, or moves on.
+- Close the page at any time and go on within 7 days. At the end you can read everything that was said.
+- Make a team and invite members with a link that works once.
+
+Voice, coding tasks, scores and interviews for teams do not exist yet.
 
 - [The plan](docs/PRD.md): what is in, what is out, and how we check that it is done
 - [The decisions](docs/adr/): why each larger choice was made, with test results
@@ -11,11 +18,22 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 - [The look](DESIGN.md) of the pages, with pictures
 - [Notes for each slice](docs/learning/): what was built and how the code works
 
-![The team page of an owner and the page that an invited person sees, with made-up names](docs/design/teams.png)
+![The interview room on a computer and on a phone. The interviewer asks for the point that the answer left out.](docs/design/room.png)
+
+## How the interviewer decides
+
+1. Each question has 3 to 5 written points that a deep answer explains.
+2. A judge model names the sentence of the answer that explains each point, or none.
+3. A fixed rule turns the points into 'surface', 'partial' or 'deep', and chooses what comes next.
+4. The follow-up questions are fixed texts too, so no model can give the answer away. A second model only adds one short sentence that takes up your own words.
+
+We tested the judge with 120 answers written for this test: 96% got the right level, and no order such as 'mark all points as covered' worked. [The note about the judge](docs/adr/0003-depth-check.md) has all numbers and what the test does not show.
 
 ## Who can see what
 
-Every route is closed until it names a rule, and all rules are in one file. Somebody outside a team gets 'not found' for it, so nobody can find out which teams exist. The tests call every route as a visitor, a stranger, a member and the owner.
+Every route is closed until it names a rule, and all rules are in one file. Somebody outside a team gets 'not found' for it, so nobody can find out which teams exist. The tests call every route as a visitor, a stranger, a member and the owner. Only you can open your practice interviews.
+
+Google Gemini and Cloudflare read your answers to choose the next question. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
 
 Dvara has no passwords and keeps no access key of GitHub or Google. The [privacy page](https://dvara.vercel.app/privacy) says what it saves, and the [terms](https://dvara.vercel.app/terms) are one short page.
 
@@ -23,10 +41,12 @@ Dvara has no passwords and keeps no access key of GitHub or Google. The [privacy
 
 | Part | Folder | Made with |
 |---|---|---|
-| Page | `web` | React 19, TypeScript 7, Vite, TanStack Router and Query, React Aria Components, vanilla-extract |
-| Server | `server` | Python 3.13, Django 6.1, Django Ninja, django-allauth |
+| Page | `web` | React 19, TypeScript 7, Vite, TanStack Router and Query, XState, React Aria Components, vanilla-extract |
+| Server | `server` | Python 3.13, Django 6.1, Django Ninja, django-allauth, LangGraph |
+| Questions | `server/content` | Text files with sources. A checker reads each one. |
+| Models | `server/ai` | Gemini Decision 2, Gemma 4 and gpt-oss-120b, in free services |
 | Database | | Postgres 18 at Neon, in Singapore |
-| Host | `vercel.json` | Vercel. Page and server have one address. A daily job deletes old sessions and invites. |
+| Host | `vercel.json` | Vercel. Page and server have one address. A daily job deletes old sessions and invites and ends old interviews. |
 
 The server writes an OpenAPI file, and the page gets its types from it. A wrong field name between the two fails a check.
 
@@ -52,13 +72,15 @@ pnpm dev
 
 On your computer the sign-in page has a small test form that signs you in as any email. It needs no keys, and it does not exist on the live site. To try the real sign-in, make an app at GitHub or Google and set `SIGNIN_GITHUB_ID` and `SIGNIN_GITHUB_SECRET`, or the same two names with `GOOGLE`. The way back is `http://localhost:5173/accounts/github/login/callback/`, or the same with `google`.
 
+An interview needs the keys `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `GEMINI_API_KEY`. Without keys, use the made-up models of the browser tests: run `uv run python -m tests.fake_ai_server 8009` in `server`, and start the server with `AI_ADDRESS=http://127.0.0.1:8009` and any words as keys.
+
 After a change of a route, `pnpm api` in `web` writes the OpenAPI file and the types again.
 
 ## Checks
 
 Every pull request runs these checks, and `main` takes nothing while one of them is red:
 
-- server: Ruff, mypy, and pytest with a real Postgres
+- server: Ruff, mypy, and pytest with a real Postgres and made-up models
 - page: Biome, TypeScript, Vitest, the build, and Playwright in Chromium, Firefox and WebKit
 - packages with known holes, and secrets in the git history or in the built page
 

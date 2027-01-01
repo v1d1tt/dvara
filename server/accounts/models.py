@@ -26,6 +26,8 @@ class Person(AbstractBaseUser):
     time_zone = models.CharField(max_length=64, blank=True, db_default="")
     # When the person said '18 or older'.
     adult_confirmed_at = models.DateTimeField(null=True, blank=True)
+    # If the judge at Google may read the answers of the own practice. The person can turn it off.
+    google_service = models.BooleanField(default=True, db_default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects: ClassVar[PersonManager] = PersonManager()

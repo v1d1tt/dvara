@@ -1,0 +1,56 @@
+title = "Race condition"
+level = "internship"
+question = "Two threads each add one to the same counter many times, and the final number is sometimes too small. Why, and how would you fix it?"
+reference = '''
+This is a race condition, which means that the result depends on the timing of the threads.
+Adding one looks like a single step, but the processor reads the number, adds one, and writes the new number back.
+When both threads read the same old number, both write the same new number, and one of the two additions is lost.
+The usual fix is a mutex, a lock that a thread takes before it changes the counter and gives back after that.
+It works because these steps are now a critical section, a part of the code where only one thread can be at a time.
+The cost is that the other threads must wait.
+For one counter, an atomic operation is often enough: the hardware does the read, the addition and the write as one step that nobody can interrupt.
+'''
+terms = ["race condition", "thread", "mutex", "critical section", "atomic operation", "lost update", "counter", "lock"]
+
+[[points]]
+text = "Adding one is not a single step: the number is read, changed and written back."
+ask = "What does the processor really do when a program adds one to a number in memory?"
+
+[[points]]
+text = "Both threads read the same old number, so one write replaces the other and an addition is lost."
+ask = "Tell me one unlucky order of steps with two threads. What happens to the number?"
+
+[[points]]
+text = "A fix, for example a lock around the change, an atomic addition, or one counter for each thread and a sum at the end."
+ask = "What would you change in the code so that the final number is always right?"
+
+[[points]]
+text = "Why the fix works, for example nobody can come between the read and the write, or what it costs, for example waiting threads."
+ask = "Take one fix for a shared counter. Why is the number right after it, and what does the fix cost?"
+why = true
+
+[harder]
+question = "The counter now has a lock, and the number is right. But eight threads are slower than one thread. Why, and what would you change?"
+reference = '''
+All threads want the same lock for every single addition, so the additions still happen one after another.
+This is called contention, and waiting for the lock and passing it from core to core costs more time than the addition itself.
+I would give each thread its own local counter and add the local counters together at the end, or from time to time.
+Then a thread needs the shared lock only rarely.
+The price is that the total is not exact while the threads are still counting.
+'''
+points = [
+  "All threads wait for the same lock, so the additions happen one after another, and the lock itself costs time.",
+  "The threads should share less, for example each one counts for itself and adds its number to the total rarely or at the end.",
+]
+
+[easier]
+question = "Two helpers count guests at two doors and share one number on a board. How can the board show too few guests at the end?"
+points = [1, 2]
+
+[[sources]]
+title = "Operating Systems: Three Easy Pieces, chapter Concurrency: An Introduction"
+url = "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf"
+
+[[sources]]
+title = "Operating Systems: Three Easy Pieces, chapter Lock-based Concurrent Data Structures"
+url = "https://pages.cs.wisc.edu/~remzi/OSTEP/threads-locks-usage.pdf"

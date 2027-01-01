@@ -234,6 +234,15 @@ Round corners get smaller from outside to inside: question card 18 px, skill car
 
 ## Components
 
+### The room with typed answers
+
+Slice 3 built it. ![The room on a computer and on a phone](docs/design/room.png)
+
+- The answer field stands in the card below the question, and on the white slip for a follow-up. The card grows with the text.
+- The whole first answer stays visible above the slip, because typed answers are short.
+- The tab of a done question opens its answers below the card.
+- The bar shows the time that is left. It stands still when one question has used 5 minutes.
+
 ### Question card
 
 - At least 356 px high. The head shows the skill at the left and the number of the question at the right.

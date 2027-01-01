@@ -1,0 +1,64 @@
+# The names and the fixed questions that all content shares.
+
+[levels]
+internship = "Internship"
+graduate = "New graduate"
+experienced = "Experienced"
+
+# Fields of the concept cards. The folder of a card is its field.
+[fields]
+dsa = "Data structures and algorithms"
+os = "Operating systems"
+db = "Databases"
+net = "Networks"
+ood = "Object-oriented design"
+cpp = "C++"
+py = "Python"
+ml = "Machine learning"
+llm = "Language models and retrieval"
+web = "Web basics"
+
+# Each coding problem trains one technique.
+[techniques]
+hash-map = "Hash maps and counting"
+two-pointers = "Two pointers"
+sliding-window = "Sliding window"
+prefix-sum = "Prefix sums"
+binary-search = "Binary search"
+stack = "Stack"
+linked-list = "Linked list"
+tree = "Trees"
+heap = "Heap"
+graph = "Graphs"
+intervals = "Sorting and intervals"
+greedy = "Greedy"
+dynamic-programming = "Dynamic programming"
+backtracking = "Backtracking"
+class-design = "Design of a small class"
+
+[skills.cv]
+own-part = "Own part"
+choices = "Choices and trade-offs"
+code = "Depth of the code"
+result = "Result"
+
+[skills.behavioural]
+steps = "Situation and own steps"
+reasons = "Reasons"
+result = "Result"
+learned = "What was learned"
+
+# A coding interview has these five phases. The program adds one fact point to 'code' (the visible tests pass)
+# and one to 'test' (the hidden tests pass).
+[phases.coding]
+understand = "Read the problem first. Then tell me in your own words what the program must do, and which inputs could cause trouble."
+approach = "How would you solve it? Tell me your idea before you write code, and why it gives the right answer."
+code = "Please write the code now. Tell me when you are done, and explain the part that matters most."
+test = "How do you know that your code works? Name the tests that you would run, and what each one should give."
+cost = "How much time and memory does your code need when the input grows, and why?"
+
+# A system design interview has these four phases. The question for 'deep_part' stands in each brief.
+[phases.design]
+requirements = "What must this system do, and how much must it handle? Ask me for numbers when you need them."
+big_picture = "Draw the main parts, and tell me how one request moves through them."
+bottlenecks = "Ten times more people use it from tomorrow. What breaks first, and what do you do about it?"

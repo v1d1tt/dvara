@@ -1,0 +1,54 @@
+title = "Dynamic programming"
+level = "graduate"
+question = "How do you notice that a problem needs dynamic programming, and how do you work out what the solution will cost?"
+reference = '''
+I first write the answer as a recurrence, a rule that builds the answer of a large problem from the answers of smaller ones.
+For a best value this needs optimal substructure, which means that a best solution contains best solutions of its smaller parts.
+The second sign is overlapping subproblems: the plain recursion asks the same small question again and again.
+Then I store each small answer once, in a table or with memoization, which is a memory for finished calls.
+This saves the repeated work, and that work can grow exponentially, so it can double with each new item.
+For the time, I count the different subproblems and multiply by the work for each one.
+For example, n times m cells with a few steps each give O of n times m.
+The stored answers also need memory, at most one place for each subproblem.
+'''
+terms = ["dynamic programming", "subproblem", "overlapping subproblems", "optimal substructure", "memoization", "recurrence", "recursion", "table", "state", "exponential"]
+
+[[points]]
+text = "The answer of a large problem can be built from the answers of smaller problems of the same kind."
+ask = "How must a large problem and smaller versions of it be connected before dynamic programming can work?"
+
+[[points]]
+text = "The same small problems come up many times, for example when different choices lead to the same rest."
+ask = "You draw all the calls of the plain recursion as a tree. What do you look for in this tree?"
+
+[[points]]
+text = "Each small answer is stored and calculated only once, which saves repeated work that can otherwise grow exponentially."
+ask = "What does dynamic programming do differently from plain recursion, and how much can that change the running time?"
+why = true
+
+[[points]]
+text = "The time is the number of different small problems multiplied by the work for each one."
+ask = "How can you estimate the running time of such a solution before you write the code?"
+why = true
+
+[harder]
+question = "Your solution is fast enough, but its table is too large for the memory. What can you do, and what do you lose?"
+reference = '''
+I look at which earlier answers each new cell really reads.
+Often a row needs only the row before it, so I keep two rows and throw away the older ones.
+The time stays the same, but the memory falls from the whole table to two rows.
+The loss is that I cannot walk back through the table any more.
+So I still know the best value, but not directly which choices led to it.
+'''
+points = [
+  "Keep only the answers that later steps still read, for example the last one or two rows.",
+  "Without the full table you know the best value, but you cannot easily walk back to the choices that led to it.",
+]
+
+[easier]
+question = "You can climb stairs in steps of one or two. Somebody already counted the ways to reach each lower stair. How does that help you with the next stair?"
+points = [1, 3]
+
+[[sources]]
+title = "Jeff Erickson, Algorithms, chapter Dynamic Programming"
+url = "https://jeffe.cs.illinois.edu/teaching/algorithms/book/03-dynprog.pdf"

@@ -58,6 +58,8 @@ test('works with the keyboard and shows the focus', async ({ page, browserName }
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeFocused()
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(page.getByRole('link', { name: 'Practise an interview' })).toBeFocused()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
   await expect(button).toBeFocused()
   await expect(button).toHaveCSS('outline-width', '2px')
 })

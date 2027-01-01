@@ -1,0 +1,103 @@
+"""One call to an AI service: plain HTTP, with a time limit for the whole call.
+
+An error never holds the address, a key or a text. The log gets only its short reason.
+"""
+
+import asyncio
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+from django.conf import settings
+
+GOOGLE = "https://generativelanguage.googleapis.com"
+CLOUDFLARE = "https://api.cloudflare.com"
+
+
+class Failed(Exception):
+    """The model gave no answer that we can use. `reason` is one word for the log."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class WrongForm(Failed):
+    """The model answered, but not in the form that we asked for."""
+
+    def __init__(self, units: float = 0) -> None:
+        super().__init__("wrong_form")
+        self.units = units
+
+
+@dataclass(frozen=True)
+class Reply:
+    body: Any
+    # What the call used of the free units of the day at Cloudflare.
+    units: float
+
+
+async def _post(url: str, headers: dict[str, str], body: dict[str, Any], limit: float) -> Reply:
+    if not all(headers.values()):
+        raise Failed("no_key")
+    try:
+        # httpx limits each step of a call. This limits the whole call.
+        async with asyncio.timeout(limit), httpx.AsyncClient(timeout=limit) as client:
+            answer = await client.post(url, headers=headers, json=body)
+    except (TimeoutError, httpx.TimeoutException):
+        raise Failed("slow") from None
+    except httpx.HTTPError as error:
+        raise Failed(type(error).__name__) from None
+    if answer.status_code != 200:
+        raise Failed(f"http_{answer.status_code}")
+    units = _number(answer.headers.get("cf-ai-neurons"))
+    try:
+        return Reply(answer.json(), units)
+    except ValueError:
+        raise WrongForm(units) from None
+
+
+def _number(text: str | None) -> float:
+    try:
+        return max(0.0, float(text or 0))
+    except ValueError:
+        return 0.0
+
+
+async def ask_gemini(body: dict[str, Any], limit: float) -> Reply:
+    address = settings.AI_ADDRESS or GOOGLE
+    headers = {"x-goog-api-key": settings.GEMINI_API_KEY}
+    return await _post(f"{address}/v1beta/decisions", headers, body, limit)
+
+
+async def ask_cloudflare(
+    model: str, system: str, user: str, limit: float, **more: Any
+) -> tuple[str, float]:
+    """The text that the model wrote, and the units. Hidden thinking is off, or as low as the
+    model allows: with it one answer takes 18 s."""
+    thinking: dict[str, Any] = (
+        {"reasoning_effort": "low"}
+        if "gpt-oss" in model
+        else {"chat_template_kwargs": {"enable_thinking": False}}
+    )
+    address = settings.AI_ADDRESS or CLOUDFLARE
+    account, token = settings.CLOUDFLARE_ACCOUNT_ID, settings.CLOUDFLARE_API_TOKEN
+    reply = await _post(
+        f"{address}/client/v4/accounts/{account}/ai/v1/chat/completions",
+        {"Authorization": f"Bearer {token}" if account and token else ""},
+        {
+            "model": model,
+            **thinking,
+            **more,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        },
+        limit,
+    )
+    try:
+        text = reply.body["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        raise WrongForm(reply.units) from None
+    return (text if isinstance(text, str) else ""), reply.units

@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "ninja",
     "accounts",
     "teams",
+    "interviews",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -98,11 +99,30 @@ SOCIALACCOUNT_PROVIDERS = {
 # Dvara sends no emails. If a package tries it, the mail goes nowhere and the page still works.
 MAILERS = {"default": {"BACKEND": "django.core.mail.backends.dummy.EmailBackend"}}
 
+# The AI services (ADR 0005). Without a key the server starts, and its model counts as failed.
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
+CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "")
+# The browser tests put a made-up AI server here. On the host this is impossible: answers of people
+# and our keys go only to the addresses in `ai/service.py`.
+AI_ADDRESS = "" if LIVE else os.environ.get("AI_ADDRESS", "")
+
 # Cannot change after the first migration without pain.
 AUTH_USER_MODEL = "accounts.Person"
 
 # Django refuses a body above 2.5 MB. The host takes up to 4.5 MB.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+
+# One line of numbers for each turn, see `interviews/work.py`. Never a text and never a name.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"plain": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "ai": {"handlers": ["plain"], "level": "INFO"},
+        "interviews": {"handlers": ["plain"], "level": "INFO"},
+    },
+}
 
 
 def database(address: str) -> dict[str, object]:

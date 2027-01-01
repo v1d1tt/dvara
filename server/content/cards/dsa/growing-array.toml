@@ -1,0 +1,63 @@
+title = "Growing array"
+level = "graduate"
+question = "A growing array sometimes copies all its items when you add one more. Why is adding to the end still cheap on average?"
+reference = '''
+A dynamic array reserves more memory than it uses, so its capacity, the number of places, is larger than its length.
+Most of the time, adding an item only writes it into the next free place, which takes constant time.
+When no place is free, the array takes a larger block of memory and copies all items into it.
+The new size is the old size multiplied by a factor, for example two, so the copies get rarer as the array grows.
+With doubling, all the copies for n items together move fewer than two times n items.
+Shared between all the additions, this is a small constant for each one, and this is called amortized constant time.
+But one single addition can still take linear time, so it can be slow when the array is large, and some memory stays empty.
+'''
+terms = ["dynamic array", "capacity", "amortized", "constant time", "linear time", "reallocation", "growth factor", "doubling", "O(1)", "O(n)"]
+
+[[points]]
+text = "The array keeps free places at its end, so most additions only write one item."
+ask = "What happens in memory during a normal addition, when nothing has to be copied?"
+
+[[points]]
+text = "When it is full, it takes a larger block of memory and moves all its items there."
+ask = "What does the array do when there is no place left for the next item?"
+
+[[points]]
+text = "The size grows by a factor, for example two, and not by a fixed number of places, so the copies get rarer as the array grows."
+ask = "How large would you make the new block, and why that large?"
+why = true
+
+[[points]]
+text = "All the copies together cost only a constant amount for each added item, because each expensive copy is paid by the many cheap additions around it."
+ask = "Somebody adds a million items. How would you show that the total work for copying is small?"
+why = true
+
+[[points]]
+text = "The price is for example that one single addition can take long, or that a part of the memory stays empty."
+ask = "In which program could this kind of array still be a problem?"
+why = true
+
+[harder]
+question = "Now the array should also give memory back when items are removed. What goes wrong if it shrinks as soon as it is half empty?"
+reference = '''
+Think of an array that is full and doubles for one new item.
+Now it is a little more than half full, so after one or two removals it shrinks again.
+If a program adds and removes items at this border, the array copies everything again and again, and nearly every step takes linear time.
+The fix is a gap between the two borders.
+For example, the array shrinks to half its size only when three quarters of it are empty.
+Then many cheap steps must happen between two copies, and the average stays constant.
+'''
+points = [
+  "Adding and removing around the border makes the array grow and shrink again and again, and each time it copies everything.",
+  "Shrink later than that, for example only when a quarter is used, so that many cheap steps lie between two copies.",
+]
+
+[easier]
+question = "Your box for books is full, so you buy a new box and move all the books. Which size do you buy, if you hate moving books?"
+points = [2, 3]
+
+[[sources]]
+title = "Carnegie Mellon University, course 15-122, lecture Unbounded Arrays"
+url = "https://www.cs.cmu.edu/~15122/handouts/lectures/11-uba.pdf"
+
+[[sources]]
+title = "Python documentation, Design and History FAQ, How are lists implemented in CPython?"
+url = "https://docs.python.org/3/faq/design.html#how-are-lists-implemented-in-cpython"

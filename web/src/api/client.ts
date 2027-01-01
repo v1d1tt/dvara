@@ -3,14 +3,17 @@ import type { paths } from './schema'
 
 /** A sleeping server needs about 3 s, and a sleeping database a little more. */
 const TIME_LIMIT_MS = 15_000
+/** These two wait for the models. The server itself stops after 50 s. */
+const LONG_LIMIT_MS = 70_000
+const isLong = (url: string) => /\/(answers|continue)$/.test(new URL(url).pathname)
 
 /** The routes of the server with their types. A call without an answer ends after the time limit. */
 export const api = createClient<paths>({
   baseUrl: window.location.origin,
-  fetch: (request) =>
-    fetch(request, {
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(TIME_LIMIT_MS)]),
-    }),
+  fetch: (request) => {
+    const limit = AbortSignal.timeout(isLong(request.url) ? LONG_LIMIT_MS : TIME_LIMIT_MS)
+    return fetch(request, { signal: AbortSignal.any([request.signal, limit]) })
+  },
 })
 
 /** The server refuses a write without this value. Another site cannot read it from our cookie. */
@@ -55,7 +58,7 @@ export async function done(call: Call<unknown>): Promise<void> {
   if (!response.ok) throw problemOf(response.status, error)
 }
 
-function problemOf(status: number, body: unknown): Problem {
+export function problemOf(status: number, body: unknown): Problem {
   const { code, fields } = (typeof body === 'object' && body !== null ? body : {}) as {
     code?: string
     fields?: string[]

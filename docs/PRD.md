@@ -157,12 +157,12 @@ Decision notes: [0002](adr/0002-one-graph-per-interview.md), [0003](adr/0003-dep
 ```mermaid
 stateDiagram-v2
     [*] --> ready: outline is fixed
-    ready --> asking: start
-    asking --> listening: question is saved
+    ready --> listening: start, the first question is saved
     listening --> thinking: answer is claimed
-    thinking --> asking: next question
+    thinking --> listening: next question is saved
     thinking --> finishing: outline or time is used up
     listening --> finishing: the person ends it, or the end date
+    thinking --> finishing: the person ends it after a failure, or the end date
     finishing --> scored: report is saved
     ready --> declined: the candidate says no
     listening --> declined: the candidate says no
@@ -170,6 +170,7 @@ stateDiagram-v2
 ```
 
 - The server owns the state. The page only shows it. A page that opens again asks for the current state and goes on from there.
+- The report comes with slice 8. Until then a finished interview stays in `finishing`, and the page shows the transcript.
 - If the AI fails in `thinking` or `finishing`, the state stays. The answer is safe, and the page has a button to try again.
 - The end date of an invite is the last moment to start or to go on. A practice interview ends 7 days after its last answer. What was answered until then is scored, and the report says 'not finished'.
 - A candidate can still decline in the middle. The server then deletes the answers at once, and the team sees only 'declined'.
@@ -178,9 +179,9 @@ stateDiagram-v2
 
 1. The page sends the answer with the turn number and the signals.
 2. The server checks the owner, the state and the number. A wrong number gives 409 and the current state.
-3. The server saves the answer. One unique row per turn stops a second answer.
-4. A task of its own runs: judge, fixed rule, next question. It goes on when the person leaves.
-5. The words of the next question stream to the page. The voice starts with the first sentence.
+3. The server saves the answer before any model call. One locked step per turn stops a second answer.
+4. A task of its own runs: judge, fixed rule, bridge, next question. It goes on when the person leaves. It stops itself after 50 s, and then the page offers to try again.
+5. The answer of the same call is the new state with the next question. There is no stream: the whole text is there after about one second ([0002](adr/0002-one-graph-per-interview.md)). The voice starts with the first sentence.
 
 Time runs while a question is open. One turn counts at most 5 minutes, or 20 minutes for coding and system design. So a break or a lost connection does not use up the interview. When the time is used up, the interview ends after the current answer.
 
@@ -200,11 +201,16 @@ A false claim lowers the level by one step, except when every point is shown. A 
 
 | After the answer | The interviewer |
 |---|---|
-| Deep | asks one harder follow-up about the person's own words, if there is time. Then moves on. |
-| Partial | asks for the most important missing point, why points first. At most 2 follow-ups. |
-| Surface | asks one easier question. Then moves on. |
+| Deep | asks the harder question once. Then moves on. |
+| Partial | asks for the most important missing point, why points first. |
+| Surface | asks the easier question once. Then moves on, whatever the answer is. |
 | 'I do not know' or skip | moves on in a friendly way. |
-| The person asks for a hint | gives one small hint and waits again. |
+| The person asks for a hint | gives one small hint and waits again. One hint for each question. |
+
+- A main question has at most 2 follow-ups, of any kind.
+- A follow-up needs time: at least 3 minutes for each main question that still comes, plus 2 minutes.
+- The follow-ups are fixed texts of the card, and the interviewer says them word for word. The model writes only the bridge, one short sentence that takes up the person's own words ([0005](adr/0005-models-and-budgets.md)).
+- After a follow-up the judge looks for all points that are not shown yet. The answer to the harder question has its own points, and they are saved apart.
 
 The interviewer never says during the interview that an answer is right or wrong. A drill does say it, at the end of the drill.
 
@@ -244,7 +250,7 @@ A short interview has about half of the questions. For coding and system design 
 | Moment | Target (median) |
 |---|---|
 | Text of a spoken piece | 2.5 s |
-| First word of the next question after 'I am done' | 4 s |
+| The next question is there after 'I am done' | 4 s |
 | Voice after the first sentence arrives | 0.5 s |
 | Report after the last answer | 60 s |
 
@@ -286,9 +292,9 @@ First draft. The slices can refine it. Every table with personal data has an own
 | accounts | SocialAccount (from django-allauth) | sign-in way, account number at GitHub or Google, a label for the settings |
 | accounts | OwnAccount | encrypted OpenRouter key of one person or one team, last 4 characters |
 | teams | Team, Membership, MemberInvite | name, contact line, owner (exactly one, and the database checks that the owner is a member), hashed link, end date |
-| interviews | Interview | mode, state, person or invite, opening, time limit, seconds used, AI source |
+| interviews | Interview | mode, type, length, state, reason of the end, person or invite, opening, time limit, seconds used, end date, AI source |
 | interviews | Question | position, parent, follow-up kind, type, topic, skill, text, reference, points, source |
-| interviews | Turn | number (unique per interview), claim, heard text, final text, input, signals, hints, depth, shown points with sentence numbers, false claim |
+| interviews | Turn | number (unique per interview), bridge, time of the question and the answer, claim, heard text, final text, input, signals, hint, depth, shown points with sentence numbers, false claim, model and units of the judge |
 | interviews | SpeechPiece | turn, piece number, text as heard |
 | interviews | CodeSnapshot, Drawing | code with test results and who checked them; drawing with its text |
 | reports | Report, SkillResult, Evidence | state, score or reason for no score, reason, missing points, better answer; exact place of each quote |

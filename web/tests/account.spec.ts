@@ -84,8 +84,8 @@ test('the page never follows a way back to another site', async ({ page, context
   await signIn(context, 'Asha')
   for (const next of ['//example.com/a', 'https://example.com', '/\\example.com', 'javascript:1']) {
     await page.goto(`/sign-in?next=${encodeURIComponent(next)}`)
-    await expect(page.getByRole('heading', { level: 1, name: 'Your teams' })).toBeVisible()
-    expect(new URL(page.url()).pathname, next).toBe('/teams')
+    await expect(page.getByRole('heading', { level: 1, name: 'Practise' })).toBeVisible()
+    expect(new URL(page.url()).pathname, next).toBe('/practise')
   }
 })
 

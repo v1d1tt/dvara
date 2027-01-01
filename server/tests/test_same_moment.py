@@ -16,6 +16,7 @@ from django.db import connection
 from django.test import Client
 
 from accounts.models import Person
+from interviews.models import Interview
 from teams.models import Membership, Team
 from tests.conftest import MakePerson, Providers, browser, go_to
 from tests.test_teams import JSON, accept, new_team, new_token
@@ -182,3 +183,14 @@ def test_joining_and_deleting_the_account(
         gone = not Person.objects.filter(name="Ravi").exists()
         assert gone == (deleted == 204)
         assert owner_is_a_member()
+
+
+def test_two_interviews_with_the_same_key(
+    people: Callable[[], tuple[Client, Client, Client]],
+) -> None:
+    for _ in ROUNDS:
+        asha, _ravi, _mia = people()
+        body = {"key": str(uuid4()), "type": "concepts", "length": "short", "fields": ["os"]}
+        make = partial(asha.post, "/api/interviews", body, JSON)
+        assert together(*[lambda make=make: make().status_code] * 2) == [200, 200]
+        assert Interview.objects.count() == 1

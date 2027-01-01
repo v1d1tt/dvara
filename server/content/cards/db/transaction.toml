@@ -1,0 +1,62 @@
+title = "Transaction"
+level = "internship"
+question = "A program moves money from one account to another in a transaction. What does the transaction promise, and what happens after a crash in the middle?"
+reference = '''
+A transaction puts several steps together so that all of them happen or none of them, and this is called atomic.
+So either both accounts change, or both stay as they were.
+Without it, a crash between the two steps would take the money from one account and never add it to the other one.
+When the computer crashes before the commit, the database looks into its log after the restart, sees that the transaction never finished, and its changes do not count.
+This is like a rollback, the command that cancels a transaction.
+After the commit, the change is durable: it stays even if the power fails one second later, because the log was written to the disk first.
+There is also isolation: other transactions normally do not see the moment when the money has left one account and has not reached the other.
+'''
+terms = ["transaction", "commit", "rollback", "atomic", "durable", "isolation", "log", "ACID"]
+
+[[points]]
+text = "All steps of the transaction happen, or none of them, so both accounts change or both stay the same."
+ask = "What can the two accounts look like after the transaction, and what can never happen?"
+
+[[points]]
+text = "Without a transaction, a crash between the two steps leaves a wrong state, for example the money is gone from one account and nowhere else."
+ask = "What could go wrong if the program changed the two accounts with no transaction?"
+why = true
+
+[[points]]
+text = "After a restart, the database knows, for example from its log, that the transaction had no commit, so it undoes or ignores its changes."
+ask = "The computer starts again after a crash. How does the database know what to do with unfinished work?"
+
+[[points]]
+text = "After the commit, the change is safe and survives a crash, for example because it is already in a log on the disk."
+ask = "The database answers that the commit worked, and then the power goes off. What do the accounts show later, and why?"
+why = true
+
+[[points]]
+text = "Other transactions normally do not see the half finished state between the two steps."
+ask = "Somebody else reads both accounts while the money is moving. What do they see?"
+
+[harder]
+question = "The program sends the commit, but the connection breaks before the answer comes. Did the money move, and what should the program do?"
+reference = '''
+The program cannot know it: the commit may have worked and only the answer was lost, or the commit never arrived.
+If it sends the same transfer again without a check, the money can move twice.
+So I give every transfer its own id and save this id in the same transaction as the money.
+Then the program can ask if the id is already there, or try again safely, because a unique id cannot be saved a second time.
+This makes the transfer idempotent, which means that doing it twice has the same effect as doing it once.
+'''
+points = [
+  "The program cannot know if the money moved, because the commit may have worked and only the answer was lost.",
+  "A blind second try can move the money twice.",
+  "A way to try again safely, for example an id for each transfer that is saved in the same transaction and checked first.",
+]
+
+[easier]
+question = "Two people trade a book for a game by post. What can go wrong, and how could a person in the middle, whom both trust, help?"
+points = [1, 2]
+
+[[sources]]
+title = "PostgreSQL documentation, Transactions"
+url = "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+
+[[sources]]
+title = "PostgreSQL documentation, Write-Ahead Logging (WAL)"
+url = "https://www.postgresql.org/docs/current/wal-intro.html"

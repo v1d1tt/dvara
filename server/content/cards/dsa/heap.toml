@@ -1,0 +1,56 @@
+title = "Heap"
+level = "graduate"
+question = "How does a heap always give you the smallest item so fast, and when is it better than sorting everything?"
+reference = '''
+A min-heap is a binary tree in which no parent is larger than its children, so the smallest item is always at the root, the top of the tree.
+When you take the root away, the last item of the tree moves to the top and then sinks down, each time changing places with its smaller child.
+A new item goes to the end and climbs up in the same way.
+Both take logarithmic time in the worst case, because the tree fills one level after the other and stays flat: a million items need only about twenty levels.
+So a heap is a good priority queue, a waiting line where the most urgent item leaves first.
+It beats sorting when new items keep arriving between the removals, or when you need only a few of the smallest items.
+If you need all items in order and nothing changes, sorting once is the better choice.
+'''
+terms = ["heap", "min-heap", "priority queue", "binary tree", "root", "parent", "child", "sift down", "heapify", "logarithmic", "O(log n)", "O(1)"]
+
+[[points]]
+text = "No parent is larger than its children, so the smallest item is always at the top."
+ask = "Which rule do the items in a heap follow, and what does this rule tell you?"
+
+[[points]]
+text = "After the top item is taken, the order is repaired along one path, for example the last item moves to the top and sinks down below smaller children."
+ask = "You take the smallest item out of a heap. What happens inside the heap after that?"
+
+[[points]]
+text = "Adding and removing stay fast because the tree is flat: the work follows one path, and the number of levels grows only with the logarithm of the number of items."
+ask = "Why does it take so little time to add or remove an item, even in a very large heap?"
+why = true
+
+[[points]]
+text = "A heap is better when full order is not needed or the items change, for example when new items keep arriving or only a few of the smallest are wanted."
+ask = "Describe a situation where you would take a heap and not a sorted list. What makes the difference?"
+why = true
+
+[harder]
+question = "You want the hundred largest numbers out of a billion, and they do not all fit into memory. How can a heap help you?"
+reference = '''
+I read the numbers one by one and keep only the hundred largest so far in a min-heap.
+The root of this heap is the smallest of the numbers that I keep, so it is the one that must leave first.
+A new number is compared with the root: if it is larger, it takes the place of the root, and if not, I throw it away.
+So the memory holds only a hundred numbers, and each new number costs at most a few steps in a very small heap.
+'''
+points = [
+  "Keep only the hundred largest numbers so far, so the memory stays small however many numbers come.",
+  "The smallest of the kept numbers is at the top, so one comparison tells whether a new number must replace it.",
+]
+
+[easier]
+question = "In a hospital, the most urgent patient is always next, and new patients arrive all the time. Why is it a waste to sort the whole list again for each new patient?"
+points = [4]
+
+[[sources]]
+title = "Open Data Structures, BinaryHeap: An Implicit Binary Tree"
+url = "https://opendatastructures.org/ods-python/10_1_BinaryHeap_Implicit_Bi.html"
+
+[[sources]]
+title = "Python documentation, heapq: Heap queue algorithm"
+url = "https://docs.python.org/3/library/heapq.html"

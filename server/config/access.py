@@ -16,6 +16,7 @@ from ninja.security import HttpBearer
 
 from accounts.models import Person
 from config.problems import Problem
+from interviews.models import Interview
 from teams.models import Membership, Team
 
 
@@ -29,6 +30,12 @@ class MemberRequest(HttpRequest):
     """A call after a rule for a team. `auth` is the membership of the caller."""
 
     auth: Membership
+
+
+class HolderRequest(HttpRequest):
+    """A call after a rule for an interview. `auth` is the interview of the caller."""
+
+    auth: Interview
 
 
 def closed(request: HttpRequest) -> None:
@@ -84,6 +91,24 @@ class TeamRule:
         return membership
 
 
+class Holder:
+    """For a route with `{uuid:interview}` in its address."""
+
+    def __init__(self, who: str) -> None:
+        self.who = who
+
+    def __call__(self, request: HttpRequest) -> Interview | None:
+        caller = person(request)
+        if caller is None:
+            return None
+        interview = Interview.objects.filter(
+            person=caller, id=id_in_address(request, "interview")
+        ).first()
+        if interview is None:
+            raise Problem(404, "not_found")
+        return interview
+
+
 def id_in_address(request: HttpRequest, name: str) -> UUID:
     assert request.resolver_match is not None  # noqa: S101  Django sets it before the view.
     # Ninja gives the ID as text here. A text is never equal to a UUID.
@@ -107,4 +132,6 @@ owner_or_the_member = TeamRule(
     "owner, or the member",
     lambda mine, request: mine.is_owner or id_in_address(request, "person") == mine.person_id,
 )
+holder = Holder("holder")
+person_who_holds_it = Holder("person who holds it")
 job = JobSecret()

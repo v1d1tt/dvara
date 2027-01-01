@@ -1,15 +1,20 @@
 import { type ReactNode, useEffect, useId } from 'react'
 import * as css from './Page.css'
 
-/** The name of the page, in the tab of the browser too. */
-export function PageTitle({ children, note }: { children: string; note?: ReactNode }) {
+/** The name in the tab of the browser. */
+export function useTitle(name: string) {
   useEffect(() => {
     const before = document.title
-    document.title = `${children} - Dvara`
+    document.title = `${name} - Dvara`
     return () => {
       document.title = before
     }
-  }, [children])
+  }, [name])
+}
+
+/** The name of the page, in the tab of the browser too. */
+export function PageTitle({ children, note }: { children: string; note?: ReactNode }) {
+  useTitle(children)
   return (
     <div className={css.head}>
       <h1 className={css.title}>{children}</h1>

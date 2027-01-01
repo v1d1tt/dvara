@@ -1,0 +1,57 @@
+title = "Inner join and left join"
+level = "internship"
+question = "What is the difference between an inner join and a left join, and what happens to rows without a partner?"
+reference = '''
+A join puts rows of two tables together when they fit a join condition, for example when the customer id is the same in both.
+An inner join returns only the pairs that fit, so a customer without an order is not in the result.
+A left join returns every row of the left table, which is the table that is named first.
+When such a row has no partner, the columns of the right table are filled with NULL, the sign for a missing value.
+The choice matters because an inner join drops rows and gives no warning.
+If I want to see how many orders each customer has, an inner join hides all the customers with zero orders, so there I take a left join.
+When every row has a partner, both joins return the same rows.
+'''
+terms = ["inner join", "left join", "NULL", "join condition", "foreign key", "right table", "WHERE", "outer join"]
+
+[[points]]
+text = "A join puts rows of two tables together where a condition fits, for example where the customer id is the same."
+ask = "How does the database decide which rows of the two tables belong together?"
+
+[[points]]
+text = "An inner join returns only rows that have a partner in the other table, and the others are left out."
+ask = "A customer never ordered anything. What does an inner join of customers and orders show for them?"
+
+[[points]]
+text = "A left join keeps every row of the left table, and the columns from the right table are NULL or empty when there is no partner."
+ask = "A left join starts with the customers. What stands in the result for a customer with no order?"
+
+[[points]]
+text = "Why the choice matters, for example an inner join hides customers without orders, so a list or a count is wrong."
+ask = "Think of a question about customers and orders that an inner join answers wrongly. What makes the answer wrong?"
+why = true
+
+[harder]
+question = "You list all customers with a left join to their orders, then keep only orders of this year in the WHERE part. Some customers disappear. Why?"
+reference = '''
+The WHERE part works after the join.
+A customer without an order has NULL in the order date, and a comparison with NULL is not true, so WHERE throws the row away.
+A customer with only old orders disappears too, because none of their rows passes the check.
+So the left join now acts like an inner join.
+The fix is to move the condition on the year into the ON part of the join.
+Then it only decides which orders are partners, and every customer stays in the result.
+'''
+points = [
+  "WHERE works after the join, and a row with NULL in the order date does not pass the check, so the customer is removed.",
+  "The condition belongs in the ON part of the join, because there it only chooses the partners and every customer stays.",
+]
+
+[easier]
+question = "You have a list of guests and a list of gifts with the name of the giver. How would you make one list, and what do you write for a guest without a gift?"
+points = [1, 3]
+
+[[sources]]
+title = "PostgreSQL documentation, Table Expressions, part Joined Tables"
+url = "https://www.postgresql.org/docs/current/queries-table-expressions.html"
+
+[[sources]]
+title = "PostgreSQL documentation, Joins Between Tables"
+url = "https://www.postgresql.org/docs/current/tutorial-join.html"

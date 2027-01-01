@@ -52,3 +52,16 @@ export const box = style({
     '&[data-selected]': { background: vars.color.main, borderColor: vars.color.main },
   },
 })
+
+/** The round box of a choice where only one is possible. */
+export const round = style({
+  flex: 'none',
+  width: 20,
+  height: 20,
+  border: `1px solid ${vars.color.field}`,
+  borderRadius: '50%',
+  background: vars.color.sheet,
+  selectors: {
+    [`${check}[data-selected] &`]: { borderColor: vars.color.main, borderWidth: 6 },
+  },
+})

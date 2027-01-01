@@ -1,0 +1,57 @@
+title = "Hash map"
+level = "internship"
+question = "How does a hash map find a value so fast, and when does it get slow?"
+reference = '''
+A hash map keeps its entries in an array, and a hash function turns each key into a position in this array, which is called a bucket.
+So a search goes straight to one bucket and takes constant time on average, which means the same few steps for ten entries or for ten million.
+Two different keys can get the same bucket, which is a collision, so many maps keep a small list there and compare the keys in it.
+A search gets slow when many keys share one bucket, because then the map must walk through all of them.
+This happens when the hash function spreads the keys badly, or when the array is too small.
+So the map moves all entries to a larger array before it gets too full, and then only a few keys share a bucket again.
+'''
+terms = ["hash map", "hash function", "bucket", "collision", "load factor", "chaining", "open addressing", "rehash", "constant time", "O(1)", "O(n)"]
+
+[[points]]
+text = "A hash function turns the key into a position in an array, so the map can go straight to the entry."
+ask = "How does the map know where to look for a key?"
+
+[[points]]
+text = "Different keys can get the same position, and the map can hold them all, for example in a short list or in the next free position."
+ask = "Can two different keys get in each other's way, and what does the map do then?"
+
+[[points]]
+text = "It gets slow when many keys share one position, because the map must compare them one after the other."
+ask = "What must go wrong before a hash map gets slow?"
+why = true
+
+[[points]]
+text = "The map moves its entries to a larger array when it gets too full, so that only a few keys share a position."
+ask = "What does a hash map do when more and more entries come in?"
+why = true
+
+[harder]
+question = "Somebody sends your website thousands of keys that all get the same position in a hash map. What happens, and how do you protect the site?"
+reference = '''
+Each new key is compared with all the keys before it, so the work grows with the square of their number.
+One small request can keep the server busy for a very long time.
+A good protection is a secret random number in the hash function, chosen when the program starts.
+It works because nobody outside can calculate any more which keys get the same position.
+A limit for the number of keys in one request helps too.
+'''
+points = [
+  "Each new key is compared with all earlier ones, so a small request keeps the server busy for a very long time.",
+  "A protection, for example a secret random number in the hash function or a limit for the number of keys.",
+  "Why this protection works, for example because an attacker can no longer calculate which keys get the same position.",
+]
+
+[easier]
+question = "A school has a hundred numbered hooks for coats. How can the name of a child alone tell you the hook, and what if two names lead to the same one?"
+points = [1, 2]
+
+[[sources]]
+title = "Open Data Structures, Hashing with Chaining"
+url = "https://opendatastructures.org/ods-python/5_1_ChainedHashTable_Hashin.html"
+
+[[sources]]
+title = "Python documentation, Data model, note about random hash values"
+url = "https://docs.python.org/3/reference/datamodel.html#object.__hash__"

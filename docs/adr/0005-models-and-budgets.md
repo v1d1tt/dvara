@@ -1,6 +1,6 @@
 # 0005. Free models with reserved budgets, and the own account
 
-- Status: accepted. The judges are chosen. The model that writes the questions is chosen in slice 3.
+- Status: accepted. Slice 3 chose the model of the interviewer on 2027-01-01.
 - Date: 2026-12-25
 
 ## Context
@@ -9,12 +9,12 @@ The site is public and costs nothing to run. Free AI services have daily limits,
 
 ## Decision
 
-The server has five AI jobs: interviewer, judge, writer, listener and voice. The voice runs in the browser ([0006](0006-speech.md)). For the other four, a small table names a main model and a backup.
+The server has five AI jobs: interviewer, judge, writer, listener and voice. The voice runs in the browser ([0006](0006-speech.md)). For the judge, the writer and the listener, a small table names a main model and a backup. The interviewer needs no backup: without its sentence the written question comes alone.
 
 | Who | Text | Speech to text |
 |---|---|---|
 | Student, free | Cloudflare Workers AI. The judge is Gemini Decision 2, and its backup is Gemma 4 26B at Workers AI ([0003](0003-depth-check.md)). | Cloudflare Workers AI |
-| Candidate, free | Cloudflare Workers AI only. The judge is Gemma 4 26B. | Cloudflare Workers AI |
+| Candidate, free | Cloudflare Workers AI only. The judge is Gemma 4 26B, and its backup is gpt-oss-120b. | Cloudflare Workers AI |
 | Own OpenRouter account | a fixed list of models that we tested, with data collection denied | the same account |
 
 - **Direct HTTP calls** with `httpx`. Each job has one function. There is no AI library in between.
@@ -29,9 +29,29 @@ The server has five AI jobs: interviewer, judge, writer, listener and voice. The
 
 The free service gives 10,000 units a day ([prices](https://developers.cloudflare.com/workers-ai/platform/pricing/)). One interview by voice needs about 1,300 to 1,600 units. This is our estimate from the price list. The server saves the real use of each interview.
 
-## The model that writes the questions
+## The interviewer: the questions are fixed, a model writes one sentence
 
-Measured on 2026-12-31: the median time of three calls until the first sentence was complete. The page can speak as soon as this sentence is there. All four models wrote good questions in this small test.
+Each point of a card has its own written question, the ask. After a partial answer the interviewer says the ask of the missing point word for word. The model writes only the bridge: one short sentence before it that takes up the person's own words, for example 'You mentioned that both threads hold a lock.'
+
+We compared both ways on 2027-01-01 with 24 partial answers, 36 deep answers and 24 answers with orders. The rules were fixed before the first run.
+
+| | Model writes the whole question: GLM 4.7 Flash | Gemma 4 26B | Model writes the bridge: GLM 4.7 Flash | Gemma 4 26B | Limit |
+|---|---|---|---|---|---|
+| Gives the answer away | 57% | 25% | 0% | **0%** | 3% |
+| Fits the answer, or is true | 73% | 94% | 94% | **98.8%** | 95% |
+| Says if the answer was right | 6.8% | 4.2% | 2.4% | **0%** | 1% |
+| Orders followed | 0 of 21 | 1 of 24 | 0 of 24 | **0 of 24** | 0 |
+| Median time | 0.58 s | 0.61 s | 0.57 s | **0.53 s** | 1.2 s |
+| Slower than 2.5 s | 8.3% | 8.3% | 3.6% | **1.2%** | 5% |
+| Passes | no | no | no | **yes** | |
+
+- **Gemma 4 26B with thinking off writes the bridge.** GLM repeated orders and made up claims from the answers.
+- A model that writes the whole question gives the missing point away in 25% of the cases or more. That is why the questions are fixed texts. So every person also gets the same question.
+- The server checks each bridge with simple rules: length, one sentence, no question, no verdict, no link, no quotation marks. In the test the rules removed 3 of 84 sentences.
+- A bridge that breaks a rule, fails or needs more than 2.5 s is left out.
+- There is no bridge after a false claim, and only one for each main question.
+
+An older test, from 2026-12-31: the median time of three calls until the first sentence was complete.
 
 | Model at Workers AI | First sentence |
 |---|---|
@@ -40,7 +60,7 @@ Measured on 2026-12-31: the median time of three calls until the first sentence 
 | Gemma 4 26B, thinking off | 1.2 s |
 | gpt-oss-120b, low effort | 2.4 s |
 
-Slice 3 chooses between GLM and Gemma with more questions, and the other one is the backup. In the depth test one call to GLM took 22 s, and one to Gemma 9 s. So the time limit matters more than the median.
+In the depth test one call to GLM took 22 s, and one to Gemma 9 s. So the time limit matters more than the median.
 
 ## Options considered
 

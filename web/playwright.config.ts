@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 // Two builders work at the same time, so each one can choose own ports.
 const port = Number(process.env.E2E_PORT ?? 4173)
 const serverPort = port + 1000
+const aiPort = port + 2000
+const madeUpKeys = { GEMINI_API_KEY: 'x', CLOUDFLARE_ACCOUNT_ID: 'x', CLOUDFLARE_API_TOKEN: 'x' }
 
 export default defineConfig({
   testDir: 'tests',
@@ -18,9 +20,16 @@ export default defineConfig({
   ],
   webServer: [
     {
+      // The made-up AI services. No test of a browser calls a real one.
+      command: `uv run python -m tests.fake_ai_server ${aiPort}`,
+      cwd: '../server',
+      url: `http://127.0.0.1:${aiPort}`,
+    },
+    {
       command: `uv run uvicorn config.asgi:application --port ${serverPort} --lifespan off`,
       cwd: '../server',
       url: `http://127.0.0.1:${serverPort}/api/health`,
+      env: { AI_ADDRESS: `http://127.0.0.1:${aiPort}`, ...madeUpKeys },
     },
     {
       // It serves `dist`, so `pnpm build` must run first.

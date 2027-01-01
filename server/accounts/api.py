@@ -43,6 +43,7 @@ class Me(Schema):
     time_zone: str
     is_adult: bool
     is_complete: bool
+    google_service: bool
     sign_ins: list[LinkedWay]
 
 
@@ -62,6 +63,7 @@ class MeChange(Input):
     time_zone: Annotated[str, AfterValidator(known_time_zone)] | None = None
     # Nobody can take it back: a person under 18 deletes the account.
     is_adult: Literal[True] | None = None
+    google_service: bool | None = None
 
 
 class DeleteWord(Input):
@@ -87,6 +89,7 @@ def describe(caller: Person) -> Me:
         time_zone=caller.time_zone,
         is_adult=caller.adult_confirmed_at is not None,
         is_complete=caller.is_complete,
+        google_service=caller.google_service,
         sign_ins=[
             LinkedWay(way=account.provider, label=account.extra_data.get("label", ""))
             for account in accounts
@@ -117,7 +120,9 @@ def change_me(request: PersonRequest, change: MeChange) -> Me:
             caller.time_zone = change.time_zone
         if change.is_adult and caller.adult_confirmed_at is None:
             caller.adult_confirmed_at = timezone.now()
-        caller.save(update_fields=["name", "time_zone", "adult_confirmed_at"])
+        if change.google_service is not None:
+            caller.google_service = change.google_service
+        caller.save(update_fields=["name", "time_zone", "adult_confirmed_at", "google_service"])
     return describe(caller)
 
 

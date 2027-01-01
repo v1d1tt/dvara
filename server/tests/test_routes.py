@@ -22,7 +22,7 @@ from config.api import api
 TABLE = Path(__file__).parents[2] / "docs" / "security" / "endpoints.md"
 
 # A slice adds its number here when it builds its routes.
-BUILT_SLICES = {1, 2}
+BUILT_SLICES = {1, 2, 3}
 
 # django-allauth answers these. All others of its paths stay closed.
 PACKAGE_PATHS = {

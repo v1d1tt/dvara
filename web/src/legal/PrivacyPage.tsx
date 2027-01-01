@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { PageTitle, Sheet } from '../ui/Page'
 import * as css from '../ui/Page.css'
 
@@ -11,7 +12,8 @@ export function PrivacyPage() {
       <Sheet title="The short form">
         <ul className={css.list}>
           <li>
-            We save your name, your email address and your teams. We show no ads and sell nothing.
+            We save your name, your email address, your teams and your practice interviews. We show
+            no ads and sell nothing.
           </li>
           <li>We do not track you. There is no analytics tool on this site.</li>
           <li>You can delete your account in the settings, at any time and without asking.</li>
@@ -36,15 +38,49 @@ export function PrivacyPage() {
             <strong>Your teams:</strong> names, contact lines, who is a member, and invite links. We
             save only a fingerprint of a link, and we delete it 30 days after the link ended.
           </li>
+          <li>
+            <strong>Your interviews:</strong> the questions, your answers, the hints, the times, and
+            which points each answer shows. An interview stays until you delete it.
+          </li>
+          <li>
+            <strong>How you answered:</strong> for each answer, how often and how long you left the
+            tab, how many characters you pasted, and when you began to type. In practice nobody else
+            sees this.
+          </li>
         </ul>
       </Sheet>
       <Sheet title="Who sees it">
         <ul className={css.list}>
           <li>The members of a team see the name and the email address of each other.</li>
           <li>If you open an invite link, you see the name of the team and of its owner.</li>
+          <li>Nobody in your teams sees your practice interviews.</li>
           <li>
             The person who runs Dvara can read the database, to repair it. No other person can.
           </li>
+        </ul>
+      </Sheet>
+      <Sheet title="Which AI services read your answers">
+        <ul className={css.list}>
+          <li>
+            <strong>Google Gemini</strong> gets the question, its points and your answer, to find
+            out which points the answer shows. We use the free service of Google. Google can use
+            these texts to make its products better, and people at Google can read them. So do not
+            write private things in an answer.
+          </li>
+          <li>
+            You can switch Google off in the{' '}
+            <Link to="/settings" className={css.link}>
+              settings
+            </Link>
+            . It counts from your next answer on.
+          </li>
+          <li>
+            <strong>Cloudflare Workers AI</strong> gets the question and your answer, to write a
+            short sentence before the next question. It also finds the points when Google is
+            switched off or does not answer. Cloudflare says that it does not train on these texts
+            and does not keep them.
+          </li>
+          <li>Neither of them gets your name or your email address from us.</li>
         </ul>
       </Sheet>
       <Sheet title="Where it is">
@@ -64,10 +100,12 @@ export function PrivacyPage() {
         <p>
           We use two cookies, and the site does not work without them. One keeps you signed in. The
           other one stops a foreign site from sending orders in your name. The page also keeps an
-          opened invite link in the tab until you join or close the tab.
+          opened invite link in the tab until you join or close the tab. An answer that you did not
+          send yet stays in the tab too, until you send it or close the tab.
         </p>
       </Sheet>
       <Sheet title="When you delete something">
+        <p>You can delete each interview on the page 'Practise'. It goes away at once.</p>
         <p>
           If you delete your account, we delete all rows with your data at once. If you own a team,
           you first choose a new owner or delete the team.
@@ -77,12 +115,6 @@ export function PrivacyPage() {
           6 hours, so that we can repair a mistake. And when we test a new version of Dvara, it
           works on a copy of the database. We delete that copy when the test is over, in most cases
           after a few days.
-        </p>
-      </Sheet>
-      <Sheet title="Interviews">
-        <p>
-          You cannot do an interview yet, so we save no voice, no answers and no pictures. This page
-          changes before that starts.
         </p>
       </Sheet>
       <Sheet title="Questions">
