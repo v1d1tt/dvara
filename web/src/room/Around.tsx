@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import * as layout from '../Layout.css'
 import { Button } from '../ui/Button'
+import { asLink, button } from '../ui/Button.css'
 import { Wrong } from '../ui/Loaded'
 import { PageTitle, Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
@@ -9,16 +10,17 @@ import type { Interview } from './calls'
 import type { RoomNow, SendToRoom } from './machine'
 import * as css from './Room.css'
 import { Transcript } from './Transcript'
+import { Ways } from './Ways'
 
 /** The pages around the questions: before the first one, after the last one, and when it does not
  * open. */
 
 type Props = { now: RoomNow; send: SendToRoom }
 
-export function Bar({ children }: { children?: ReactNode }) {
+export function Bar({ isVisitor, children }: { isVisitor: boolean; children?: ReactNode }) {
   return (
     <header className={css.bar}>
-      <Link to="/practise" className={layout.name}>
+      <Link to={isVisitor ? '/' : '/practise'} className={layout.name}>
         Dvara
       </Link>
       {children}
@@ -26,10 +28,10 @@ export function Bar({ children }: { children?: ReactNode }) {
   )
 }
 
-function Plain({ children }: { children: ReactNode }) {
+function Plain({ isVisitor = false, children }: { isVisitor?: boolean; children: ReactNode }) {
   return (
     <div className={css.page}>
-      <Bar />
+      <Bar isVisitor={isVisitor} />
       <main className={css.plain}>{children}</main>
     </div>
   )
@@ -84,6 +86,7 @@ export function Before({ now, send, interview }: Props & { interview: Interview 
             One question uses at most 5 minutes of your time. Then the clock waits. You can close
             this page and go on within 7 days.
           </li>
+          {interview.own_account && <li>Your own account at OpenRouter pays for the AI.</li>}
           <li>
             With each answer we save how often and how long you left this tab, how many characters
             you pasted, and when you began to type. In practice nobody else sees this.
@@ -97,6 +100,7 @@ export function Before({ now, send, interview }: Props & { interview: Interview 
           >
             {isOffline ? 'Try again' : 'Start'}
           </Button>
+          <Ways now={now} send={send} interview={interview} />
         </div>
         <Wrong error={now.context.error} />
       </Sheet>
@@ -115,6 +119,7 @@ const reasons = {
 
 export function After({ interview }: { interview: Interview }) {
   const { end_reason, turns } = interview
+  if (interview.length === 'one') return <AfterTrial interview={interview} />
   return (
     <Plain>
       <PageTitle note={`${end_reason ? reasons[end_reason] : ''} Dvara writes no report yet.`}>
@@ -126,6 +131,45 @@ export function After({ interview }: { interview: Interview }) {
       <Link to="/practise" className={page.link}>
         Go to your interviews
       </Link>
+    </Plain>
+  )
+}
+
+/** The visitor sees what the answers showed, and gets the way to a whole interview. */
+function AfterTrial({ interview }: { interview: Interview }) {
+  const { points, turns } = interview
+  const shown = points.filter((point) => point.explained).length
+  return (
+    <Plain isVisitor>
+      <PageTitle note="A model looked for these points in your answers. It can be wrong.">
+        {`You explained ${shown} of ${points.length} points`}
+      </PageTitle>
+      <Sheet title="The points of this question">
+        <ul className={page.rows}>
+          {points.map(({ text, explained }) => (
+            <li key={text} className={page.row}>
+              <span className={page.rowText}>{text}</span>
+              <span className={explained ? page.strong : page.small}>
+                {explained ? 'Explained' : 'Not explained'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+      <Sheet title="Practise a whole interview">
+        <p>
+          With an account you get 2 free interviews each day, and you choose the topics. This
+          question and your answers go away within 24 hours.
+        </p>
+        <div className={page.actions}>
+          <Link to="/sign-in" search={{ next: '/practise' }} className={`${button.main} ${asLink}`}>
+            Sign in
+          </Link>
+        </div>
+      </Sheet>
+      <div className={css.transcript}>
+        <Transcript interview={interview} turns={turns} />
+      </div>
     </Plain>
   )
 }

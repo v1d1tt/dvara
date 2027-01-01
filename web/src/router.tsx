@@ -13,6 +13,7 @@ import { HomePage } from './home/HomePage'
 import { Broken, Layout, NotFound } from './Layout'
 import { PrivacyPage } from './legal/PrivacyPage'
 import { TermsPage } from './legal/TermsPage'
+import { StatusPage } from './status/StatusPage'
 import { PractisePage } from './student/PractisePage'
 import { keepToken } from './teams/inviteToken'
 import { JoinPage } from './teams/JoinPage'
@@ -45,7 +46,10 @@ const routes = [
     ...route,
     path: '/settings',
     component: SettingsPage,
-    validateSearch: (search): { error?: string | undefined } => ({ error: word(search.error) }),
+    validateSearch: (search): { error?: string | undefined; own_account?: string | undefined } => ({
+      error: word(search.error),
+      own_account: word(search.own_account),
+    }),
   }),
   createRoute({ ...route, path: '/practise', component: PractisePage }),
   createRoute({
@@ -54,7 +58,14 @@ const routes = [
     component: lazyRouteComponent(() => import('./room/RoomPage'), 'RoomPage'),
   }),
   createRoute({ ...route, path: '/teams', component: TeamsPage }),
-  createRoute({ ...route, path: '/teams/$team', component: TeamPage }),
+  createRoute({
+    ...route,
+    path: '/teams/$team',
+    component: TeamPage,
+    validateSearch: (search): { own_account?: string | undefined } => ({
+      own_account: word(search.own_account),
+    }),
+  }),
   createRoute({
     ...route,
     path: '/join',
@@ -65,6 +76,7 @@ const routes = [
       throw redirect({ to: '/join', hash: '', replace: true })
     },
   }),
+  createRoute({ ...route, path: '/status', component: StatusPage }),
   createRoute({ ...route, path: '/privacy', component: PrivacyPage }),
   createRoute({ ...route, path: '/terms', component: TermsPage }),
 ] as const

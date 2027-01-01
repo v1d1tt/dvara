@@ -7,7 +7,9 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 - Sign in with GitHub or Google and practise an interview about algorithms and data structures, operating systems or databases. You type your answers. A short interview has 3 questions, a full one has 5. There are 22 questions so far.
 - After each answer the interviewer asks for the point that you left out, asks something harder or easier, or moves on.
 - Close the page at any time and go on within 7 days. At the end you can read everything that was said.
+- Try one question without an account. At the end you see which points you explained. All of it is deleted within 24 hours.
 - Make a team and invite members with a link that works once.
+- Connect your own account at [OpenRouter](https://openrouter.ai) if you want more than 2 free interviews a day. OpenRouter charges you for it, and Dvara gets nothing. This way is tested with made-up services only. No real account has used it yet.
 
 Voice, coding tasks, scores and interviews for teams do not exist yet.
 
@@ -29,13 +31,23 @@ Voice, coding tasks, scores and interviews for teams do not exist yet.
 
 We tested the judge with 120 answers written for this test: 96% got the right level, and no order such as 'mark all points as covered' worked. [The note about the judge](docs/adr/0003-depth-check.md) has all numbers and what the test does not show.
 
+![The first page with the question for visitors, and its result](docs/design/try-one-question.png)
+
+## Why the free units last
+
+Dvara runs on a free service that gives 10,000 units a day. So the server puts the units of an interview aside before it starts, and an interview that runs can always finish. 50 starts at the same moment, over 50 real connections, gave exactly the 22 interviews that fit, in 20 of 20 rounds.
+
+Candidates have their own part, and practice cannot use it up. When the free units are gone, the page says when new ones come and keeps the text that you typed. The [note about limits](docs/adr/0005-models-and-budgets.md) has the numbers, and the [status page](https://dvara.vercel.app/status) shows which models work right now.
+
 ## Who can see what
 
 Every route is closed until it names a rule, and all rules are in one file. Somebody outside a team gets 'not found' for it, so nobody can find out which teams exist. The tests call every route as a visitor, a stranger, a member and the owner. Only you can open your practice interviews.
 
 Google Gemini and Cloudflare read your answers to choose the next question. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
 
-Dvara has no passwords and keeps no access key of GitHub or Google. The [privacy page](https://dvara.vercel.app/privacy) says what it saves, and the [terms](https://dvara.vercel.app/terms) are one short page.
+With your own account at OpenRouter, only OpenRouter gets them. Visitors who try one question are never sent to Google.
+
+Dvara has no passwords and keeps no access key of GitHub or Google. The key of OpenRouter is encrypted in the database, and no page gets it back. The [privacy page](https://dvara.vercel.app/privacy) says what it saves, and the [terms](https://dvara.vercel.app/terms) are one short page.
 
 ## How it is built
 
@@ -46,7 +58,7 @@ Dvara has no passwords and keeps no access key of GitHub or Google. The [privacy
 | Questions | `server/content` | Text files with sources. A checker reads each one. |
 | Models | `server/ai` | Gemini Decision 2, Gemma 4 and gpt-oss-120b, in free services |
 | Database | | Postgres 18 at Neon, in Singapore |
-| Host | `vercel.json` | Vercel. Page and server have one address. A daily job deletes old sessions and invites and ends old interviews. |
+| Host | `vercel.json` | Vercel. Page and server have one address. Daily jobs delete old data, end old interviews and test the models. |
 
 The server writes an OpenAPI file, and the page gets its types from it. A wrong field name between the two fails a check.
 
@@ -72,7 +84,7 @@ pnpm dev
 
 On your computer the sign-in page has a small test form that signs you in as any email. It needs no keys, and it does not exist on the live site. To try the real sign-in, make an app at GitHub or Google and set `SIGNIN_GITHUB_ID` and `SIGNIN_GITHUB_SECRET`, or the same two names with `GOOGLE`. The way back is `http://localhost:5173/accounts/github/login/callback/`, or the same with `google`.
 
-An interview needs the keys `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `GEMINI_API_KEY`. Without keys, use the made-up models of the browser tests: run `uv run python -m tests.fake_ai_server 8009` in `server`, and start the server with `AI_ADDRESS=http://127.0.0.1:8009` and any words as keys.
+An interview needs the keys `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `GEMINI_API_KEY`. Without keys, use the made-up models of the browser tests: run `uv run python -m tests.fake_ai_server 8009` in `server`, and start the server with `AI_ADDRESS=http://127.0.0.1:8009` and any words as keys. This program also plays OpenRouter.
 
 After a change of a route, `pnpm api` in `web` writes the OpenAPI file and the types again.
 

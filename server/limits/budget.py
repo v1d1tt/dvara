@@ -1,0 +1,196 @@
+"""The budget of the free service (ADR 0005): two pots of units for each UTC day.
+
+`reserve` is the only way to get units for an interview, and `spend` is the only place that counts
+used ones. Each step that pays for an AI service calls `spend` right after its call:
+
+    await in_database(budget.spend, interview_id, mode, units)
+
+The check for a new reservation reads one picture of the database, while it holds the lock of the
+pot. So any number of starts at the same moment wait for each other, and a sum is never old.
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Literal
+from uuid import UUID
+
+from django.conf import settings
+from django.db import connection, transaction
+from django.db.models import F
+from django.utils import timezone
+
+from ai.models import Mode
+from config.problems import Problem
+from interviews.models import Interview
+from interviews.rules import PLANS, Length
+from limits.address import hidden
+from limits.models import Reservation, Start
+
+type Group = Literal["candidates", "students", "visitors"]
+type Kind = Literal["interview", "drill", "trial"]
+
+
+@dataclass(frozen=True)
+class Pot:
+    lock: int  # Any fixed number, but each pot has its own one.
+    units: int
+    groups: tuple[Group, ...]
+
+
+CANDIDATES = Pot(5001, 3_200, ("candidates",))
+# Visitors share the pot of the students, but get only a part of it.
+STUDENTS = Pot(5002, 6_800, ("students", "visitors"))
+VISITORS_AT_MOST = 1_000
+
+GROUPS: dict[Mode, Group] = {
+    "practice": "students",
+    "drill": "students",
+    "retry": "students",
+    "trial": "visitors",
+    "candidate": "candidates",
+    "test_run": "candidates",
+}
+KINDS: dict[Mode, Kind] = {
+    "practice": "interview",
+    "drill": "drill",
+    "retry": "drill",
+    "trial": "trial",
+}
+# Starts in one UTC day: for a person, and for the network address of visitors.
+STARTS: dict[Kind, int] = {"interview": 2, "drill": 5, "trial": 3}
+
+# One typed answer used 6.2 units with the judge Gemma (`docs/learning/03.md`). This leaves room
+# for long answers, a second try and the backup.
+UNITS_FOR_A_TYPED_ANSWER = 20
+ANSWERS_FOR_A_QUESTION = 3  # A main question and two follow-ups.
+# 46.6 units for each minute of sound, and the judge.
+UNITS_BY_VOICE: dict[Length, int] = {"full": 1_600, "short": 800, "one": 250}
+
+# After the last answer. An interview stays open for 7 days, and a forgotten one must not block
+# the pot for a week.
+LIFE = timedelta(minutes=60)
+# A new start still counts a reservation that ended just now. Its interview could get a longer
+# life in a transaction that is not finished yet.
+GRACE = timedelta(seconds=60)
+
+
+def amount(length: Length, by_voice: bool = False) -> int:
+    if by_voice:
+        return UNITS_BY_VOICE[length]
+    return PLANS[length].questions * ANSWERS_FOR_A_QUESTION * UNITS_FOR_A_TYPED_ANSWER
+
+
+def today() -> date:
+    """Cloudflare gives new units at 00:00 UTC."""
+    return timezone.now().astimezone(UTC).date()
+
+
+def next_day() -> datetime:
+    return datetime.combine(today() + timedelta(days=1), time(), UTC)
+
+
+def until_next_day() -> int:
+    return max(1, int((next_day() - timezone.now()).total_seconds()) + 1)
+
+
+def pot_of(group: Group) -> Pot:
+    return CANDIDATES if group == "candidates" else STUDENTS
+
+
+_TAKEN = """
+    SELECT (SELECT coalesce(sum(units), 0) FROM limits_used
+            WHERE day = %(day)s AND "group" = ANY(%(groups)s))
+         + (SELECT coalesce(sum(greatest(amount - used, 0)), 0) FROM limits_reservation
+            WHERE lives_until > %(after)s AND "group" = ANY(%(groups)s)
+              AND interview_id IS DISTINCT FROM %(but)s)
+"""
+
+
+def taken(groups: tuple[Group, ...], but: UUID | None = None) -> float:
+    """Used today, and what the running interviews can still use. What they used already is in the
+    first sum, so nothing counts twice, also not after midnight. One statement: a second one could
+    see a use that the first one did not see."""
+    with connection.cursor() as cursor:
+        after = timezone.now() - GRACE
+        cursor.execute(_TAKEN, {"day": today(), "groups": list(groups), "after": after, "but": but})
+        return float(cursor.fetchone()[0])
+
+
+def has_room(group: Group, units: float, but: UUID | None = None) -> bool:
+    pot = pot_of(group)
+    if taken(pot.groups, but) + units > pot.units * settings.POTS_TIMES:
+        return False
+    at_most = VISITORS_AT_MOST * settings.POTS_TIMES
+    return group != "visitors" or taken(("visitors",), but) + units <= at_most
+
+
+def _lock(pot: Pot) -> None:
+    """Until the end of the transaction."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [pot.lock])
+
+
+def starts_today(who: str, kind: Kind) -> int:
+    return Start.objects.filter(day=today(), who=who, kind=kind).count()
+
+
+def reserve(interview: Interview, who: str = "", units: int | None = None) -> None:
+    """Puts units aside for the interview, or raises the reason why not. Call it in the
+    transaction that starts the interview or goes on with it.
+
+    `who` is the hash that the limits of a person or an address count. Empty for a candidate: the
+    team decides about invites. An interview counts as one start, whatever happens to it later.
+    """
+    assert connection.in_atomic_block  # noqa: S101  The lock would end at once.
+    mode: Mode = interview.mode  # type: ignore[assignment]
+    group = GROUPS[mode]
+    _lock(pot_of(group))
+    name = hidden("interview", str(interview.id))
+    if who and not Start.objects.filter(interview=name).exists():
+        kind = KINDS[mode]
+        if starts_today(who, kind) >= STARTS[kind]:
+            raise Problem(429, f"limit_{kind}", until_next_day())
+        Start.objects.create(day=today(), who=who, kind=kind, interview=name)
+    old = Reservation.objects.filter(interview=interview).first()
+    used = old.used if old else 0
+    wanted = units or amount(interview.length)  # type: ignore[arg-type]
+    if not has_room(group, max(wanted - used, 0), but=interview.id):
+        raise Problem(429, "pot_empty", until_next_day())
+    Reservation.objects.update_or_create(
+        interview=interview,
+        defaults={"group": group, "amount": wanted, "lives_until": timezone.now() + LIFE},
+    )
+
+
+def keep(interview: Interview) -> None:
+    """For each answer. A running interview never stops because of the budget. After a break of
+    an hour its units are gone, and it needs new ones."""
+    living = Reservation.objects.filter(interview=interview, lives_until__gt=timezone.now())
+    if not living.update(lives_until=timezone.now() + LIFE):
+        reserve(interview)
+
+
+def release(interview: Interview) -> None:
+    """At the end of the interview, or when it goes on with an own account."""
+    Reservation.objects.filter(interview=interview).delete()
+
+
+def forget_start(interview_id: UUID) -> None:
+    """An interview that ended before the first answer does not count."""
+    Start.objects.filter(interview=hidden("interview", str(interview_id))).delete()
+
+
+@transaction.atomic
+def spend(interview_id: UUID | None, mode: Mode, units: float) -> None:
+    """Counts units that an AI service used. Also when the interview ended or is gone: the
+    provider counts them too. The unit belongs to the day on which it is used."""
+    if units <= 0:
+        return
+    with connection.cursor() as cursor:
+        cursor.execute(
+            'INSERT INTO limits_used (day, "group", units) VALUES (%s, %s, %s) '
+            'ON CONFLICT (day, "group") DO UPDATE SET units = limits_used.units + EXCLUDED.units',
+            [today(), GROUPS[mode], units],
+        )
+    if interview_id:
+        Reservation.objects.filter(interview_id=interview_id).update(used=F("used") + units)

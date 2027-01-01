@@ -23,13 +23,20 @@ export function PageTitle({ children, note }: { children: string; note?: ReactNo
   )
 }
 
+type SheetProps = {
+  title?: string
+  /** For a link to this sheet. */
+  id?: string
+  children: ReactNode
+}
+
 /** A white sheet with a heading. */
-export function Sheet({ title, children }: { title?: string; children: ReactNode }) {
-  const id = useId()
+export function Sheet({ title, id, children }: SheetProps) {
+  const titleId = useId()
   if (!title) return <div className={css.sheet}>{children}</div>
   return (
-    <section className={css.sheet} aria-labelledby={id}>
-      <h2 id={id} className={css.sheetTitle}>
+    <section id={id} className={css.sheet} aria-labelledby={titleId}>
+      <h2 id={titleId} className={css.sheetTitle}>
         {title}
       </h2>
       {children}

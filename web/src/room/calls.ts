@@ -10,6 +10,8 @@ export type Step =
   | { do: 'look' | 'start' | 'continue' | 'end' }
   | { do: 'answer'; body: Answer }
   | { do: 'hint'; turn: number }
+  /** Another payer: the own account or the free units. */
+  | { do: 'pay'; own: boolean }
 
 /** `fits` is false when the interview was already somewhere else, so the call changed nothing. */
 export type Result = { interview: Interview; fits: boolean }
@@ -39,6 +41,13 @@ export async function take(id: string, step: Step, signal: AbortSignal): Promise
       return resultOf(api.POST('/api/interviews/{interview}/continue', { params, signal }))
     case 'end':
       return resultOf(api.POST('/api/interviews/{interview}/end', { params, signal }))
+    case 'pay': {
+      const body = { own_account: step.own }
+      const call = api.PUT('/api/interviews/{interview}/payer', { params, body, signal })
+      const paid = await resultOf(call)
+      // An answer that waits for the models goes on at once.
+      return paid.interview.can_go_on ? take(id, { do: 'continue' }, signal) : paid
+    }
     case 'hint': {
       const body = { turn: step.turn }
       return resultOf(api.POST('/api/interviews/{interview}/hint', { params, body, signal }))

@@ -17,12 +17,13 @@ from django.urls import URLPattern, URLResolver, get_resolver
 from ninja import NinjaAPI
 from ninja.operation import Operation
 
+from config.access import closed
 from config.api import api
 
 TABLE = Path(__file__).parents[2] / "docs" / "security" / "endpoints.md"
 
 # A slice adds its number here when it builds its routes.
-BUILT_SLICES = {1, 2, 3}
+BUILT_SLICES = {1, 2, 3, 5}
 
 # django-allauth answers these. All others of its paths stay closed.
 PACKAGE_PATHS = {
@@ -35,6 +36,7 @@ PACKAGE_PATHS = {
 @dataclass(frozen=True)
 class Row:
     who: str
+    limit: str
     slice: int
 
 
@@ -45,7 +47,9 @@ def rows(text: str) -> dict[str, Row]:
         match = re.fullmatch(r"([A-Z]+(?:, [A-Z]+)*) (/\S+)", cells[0])
         if match and len(cells) == 5:
             for method in match[1].split(", "):
-                found[f"{method} {match[2]}"] = Row(who=cells[1], slice=int(cells[4]))
+                found[f"{method} {match[2]}"] = Row(
+                    who=cells[1], limit=cells[3], slice=int(cells[4])
+                )
     return found
 
 
@@ -128,6 +132,20 @@ def test_every_other_path_of_the_package_is_closed(client: Client) -> None:
 def test_each_route_has_the_rule_of_its_row() -> None:
     routes = routes_of_the_api(api)
     assert routes == {name: TABLE_ROWS[name].who for name in routes}
+
+
+def test_each_route_has_the_limit_of_its_row() -> None:
+    limits = {
+        f"{method} {without_types(f'/{start}{path}')}": getattr(rule, "limit", "")
+        for start, path, operation in operations_of(api)
+        for method in operation.methods
+        for rule in operation.auth_callbacks or [closed]
+    }
+    assert len(limits) >= 40
+    for name, limit in limits.items():
+        said = re.split(r"[, .]", TABLE_ROWS[name].limit)[0]
+        without = TABLE_ROWS[name].who == "job" or said in ("none", "-")
+        assert limit == ("" if without else said), name
 
 
 def test_a_route_without_a_rule_refuses_everybody(rf: RequestFactory) -> None:

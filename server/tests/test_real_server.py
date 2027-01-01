@@ -20,6 +20,7 @@ from django.test import Client
 from django.utils import timezone
 
 from interviews.models import Turn
+from limits.models import Count
 from tests.conftest import MakePerson, browser
 from tests.room import SIGNALS
 
@@ -152,6 +153,7 @@ def test_two_answers_for_the_same_turn_at_the_same_moment(asha: Person) -> None:
         if round_ == 10:  # An interview has at most 15 turns.
             asha.id = asha.create()
             asha.call(f"/{asha.id}/start")
+        Count.objects.all().delete()  # Nobody answers 40 times in a minute.
         number, barrier = round_ % 10 + 1, Barrier(2)
 
         def send(text: str, number: int = number, barrier: Barrier = barrier) -> int:

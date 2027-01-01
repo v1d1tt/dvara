@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from uuid import uuid4
 
 import pytest
+from django.db import transaction
 from django.test import Client
 
 from accounts.models import Person
@@ -47,9 +48,10 @@ class World:
 
 
 def make_team(name: str, owner: Person, *recruiters: Person) -> Team:
-    team = Team.objects.create(name=name, owner=owner, create_key=uuid4())
-    for person in (owner, *recruiters):
-        Membership.objects.create(team=team, person=person)
+    with transaction.atomic():
+        team = Team.objects.create(name=name, owner=owner, create_key=uuid4())
+        for person in (owner, *recruiters):
+            Membership.objects.create(team=team, person=person)
     return team
 
 

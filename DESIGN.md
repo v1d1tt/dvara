@@ -219,7 +219,6 @@ These are start values. The slice that builds the page shows a picture of it in 
 - **Closed AI scores:** a closed card with the sentence 'The AI scores open after you send your rating.'
 - **Flags:** a plain row with the time and one sentence. No red and no warning sign, because a flag is a fact.
 - **Setup, consent and other forms:** white sheets with one question in each part.
-- **Public home page:** it starts with a question card that works. No large picture and no slogan.
 
 ## Elevation & Depth
 
@@ -242,6 +241,15 @@ Slice 3 built it. ![The room on a computer and on a phone](docs/design/room.png)
 - The whole first answer stays visible above the slip, because typed answers are short.
 - The tab of a done question opens its answers below the card.
 - The bar shows the time that is left. It stands still when one question has used 5 minutes.
+
+### The first page and the question for visitors
+
+Slice 5 built them. ![The first page, the result of one question, and the first page on a phone](docs/design/try-one-question.png)
+
+- The sky card holds the offer, the notice where the answers go, and the one main button. A signed-in person gets the way to the practice page in its place.
+- The room is the same as in an interview, with one card and no tabs.
+- The result says with words which points were explained. 'Explained' is stronger text, 'Not explained' is small text. No colour, because a colour never says good or bad.
+- When a person has to choose how to go on, the choices stand next to 'Try again' at the bottom of the room.
 
 ### Question card
 

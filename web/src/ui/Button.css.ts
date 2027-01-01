@@ -18,6 +18,13 @@ const base = style({
   },
 })
 
+/** A link that looks like a button. */
+export const asLink = style({
+  display: 'inline-flex',
+  alignItems: 'center',
+  textDecoration: 'none',
+})
+
 export const button = styleVariants({
   main: [
     base,

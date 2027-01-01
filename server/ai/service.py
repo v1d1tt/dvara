@@ -12,6 +12,9 @@ from django.conf import settings
 
 GOOGLE = "https://generativelanguage.googleapis.com"
 CLOUDFLARE = "https://api.cloudflare.com"
+OPENROUTER = "https://openrouter.ai"
+# Only providers that save nothing and train on nothing (ADR 0005).
+PRIVATE = {"data_collection": "deny", "zdr": True}
 
 
 class Failed(Exception):
@@ -37,7 +40,7 @@ class Reply:
     units: float
 
 
-async def _post(url: str, headers: dict[str, str], body: dict[str, Any], limit: float) -> Reply:
+async def post(url: str, headers: dict[str, str], body: dict[str, Any], limit: float) -> Reply:
     if not all(headers.values()):
         raise Failed("no_key")
     try:
@@ -67,7 +70,7 @@ def _number(text: str | None) -> float:
 async def ask_gemini(body: dict[str, Any], limit: float) -> Reply:
     address = settings.AI_ADDRESS or GOOGLE
     headers = {"x-goog-api-key": settings.GEMINI_API_KEY}
-    return await _post(f"{address}/v1beta/decisions", headers, body, limit)
+    return await post(f"{address}/v1beta/decisions", headers, body, limit)
 
 
 async def ask_cloudflare(
@@ -82,22 +85,43 @@ async def ask_cloudflare(
     )
     address = settings.AI_ADDRESS or CLOUDFLARE
     account, token = settings.CLOUDFLARE_ACCOUNT_ID, settings.CLOUDFLARE_API_TOKEN
-    reply = await _post(
+    reply = await post(
         f"{address}/client/v4/accounts/{account}/ai/v1/chat/completions",
         {"Authorization": f"Bearer {token}" if account and token else ""},
+        {"model": model, **thinking, **more, "messages": _messages(system, user)},
+        limit,
+    )
+    return _text_of(reply), reply.units
+
+
+async def ask_openrouter(
+    key: str, model: str, system: str, user: str, limit: float, **more: Any
+) -> str:
+    """The same, paid by the own account of a person. It uses no units."""
+    address = settings.AI_ADDRESS or OPENROUTER
+    thinking = {"effort": "low"} if "gpt-oss" in model else {"enabled": False}
+    reply = await post(
+        f"{address}/api/v1/chat/completions",
+        {"Authorization": f"Bearer {key}"},
         {
             "model": model,
-            **thinking,
+            "reasoning": thinking,
+            "provider": PRIVATE,
             **more,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
+            "messages": _messages(system, user),
         },
         limit,
     )
+    return _text_of(reply)
+
+
+def _messages(system: str, user: str) -> list[dict[str, str]]:
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def _text_of(reply: Reply) -> str:
     try:
         text = reply.body["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
         raise WrongForm(reply.units) from None
-    return (text if isinstance(text, str) else ""), reply.units
+    return text if isinstance(text, str) else ""

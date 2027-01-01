@@ -6,7 +6,7 @@ import * as css from '../ui/Page.css'
 export function PrivacyPage() {
   return (
     <>
-      <PageTitle note="What Dvara saves about you today, where it is, and when it goes away. Last change: 1 January 2027.">
+      <PageTitle note="What Dvara saves about you today, where it is, and when it goes away. Last change: 2 January 2027.">
         Privacy
       </PageTitle>
       <Sheet title="The short form">
@@ -47,6 +47,37 @@ export function PrivacyPage() {
             tab, how many characters you pasted, and when you began to type. In practice nobody else
             sees this.
           </li>
+          <li>
+            <strong>Your own account at OpenRouter,</strong> if you connect one: the key that
+            OpenRouter gives us, encrypted, and its last 4 characters. A page shows only these 4.
+          </li>
+          <li>
+            <strong>Your starts:</strong> that you started an interview today, with a fingerprint of
+            your email address, to count the free interviews of the day. We also count your calls in
+            each minute. Both go away within 24 hours after the end of the day.
+          </li>
+        </ul>
+      </Sheet>
+      <Sheet title="If you try one question without an account">
+        <ul className={css.list}>
+          <li>
+            We save the question, your answers and the points that they show. All of it goes away
+            within 24 hours.
+          </li>
+          <li>
+            A cookie in your browser opens this one question and nothing else. It ends after 24
+            hours.
+          </li>
+          <li>
+            Only Cloudflare Workers AI reads these answers. They never go to Google or OpenRouter.
+          </li>
+          <li>
+            We count the questions of each network address, so that one person cannot use up the
+            free units of all. For this we save a fingerprint of the address, not the address.
+            Without a secret key of our server nobody can find the address behind it. The day ends
+            at 00:00 UTC, and a job deletes the fingerprints of that day within the next hours, at
+            the latest before the next day ends.
+          </li>
         </ul>
       </Sheet>
       <Sheet title="Who sees it">
@@ -80,7 +111,13 @@ export function PrivacyPage() {
             switched off or does not answer. Cloudflare says that it does not train on these texts
             and does not keep them.
           </li>
-          <li>Neither of them gets your name or your email address from us.</li>
+          <li>
+            <strong>OpenRouter</strong> gets the same texts in their place, and only when an
+            interview runs on your own account there. It gives them to a company that runs the
+            model. We ask only for companies that do not keep the texts and do not train on them.
+            What OpenRouter itself saves about your account stands in its own rules.
+          </li>
+          <li>None of them gets your name or your email address from us.</li>
         </ul>
       </Sheet>
       <Sheet title="Where it is">
@@ -91,24 +128,35 @@ export function PrivacyPage() {
           </li>
           <li>
             Vercel sees your IP address, as every host does, and keeps it in its own logs for a
-            short time. We do not save it in our database.
+            short time. In our database we save only fingerprints of it, for the limits of visitors
+            and of the sign-in.
           </li>
           <li>GitHub or Google know that you signed in to Dvara.</li>
         </ul>
       </Sheet>
       <Sheet title="Cookies">
         <p>
-          We use two cookies, and the site does not work without them. One keeps you signed in. The
-          other one stops a foreign site from sending orders in your name. The page also keeps an
-          opened invite link in the tab until you join or close the tab. An answer that you did not
-          send yet stays in the tab too, until you send it or close the tab.
+          We use three cookies, and the site does not work without them. One keeps you signed in.
+          One stops a foreign site from sending orders in your name. The third one is only for
+          visitors who try one question, and it ends after 24 hours. The page also keeps an opened
+          invite link in the tab until you join or close the tab. An answer that you did not send
+          yet stays in the tab too, until you send it or close the tab.
         </p>
       </Sheet>
       <Sheet title="When you delete something">
         <p>You can delete each interview on the page 'Practise'. It goes away at once.</p>
         <p>
+          If you remove your own account at OpenRouter in the settings, we delete the key at once.
+          At OpenRouter the key stays until you delete it there.
+        </p>
+        <p>
           If you delete your account, we delete all rows with your data at once. If you own a team,
           you first choose a new owner or delete the team.
+        </p>
+        <p>
+          One thing stays a little longer in both cases: that somebody with this fingerprint started
+          an interview today. Else a new account would start a new day. It goes away within 24 hours
+          after the end of the day.
         </p>
         <p>
           Two kinds of technical copies can hold it a little longer. The database can go back up to

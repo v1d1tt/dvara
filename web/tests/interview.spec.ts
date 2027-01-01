@@ -1,5 +1,5 @@
-import { type BrowserContext, expect, type Page, test } from '@playwright/test'
-import { call, complaints, signIn } from './people'
+import { type BrowserContext, expect, type Page } from '@playwright/test'
+import { call, complaints, signIn, test } from './people'
 
 // The AI services are made up, see server/tests/fake_ai_server.py. An answer with the word
 // 'first' shows the first point of the card, and so on. 'fourth' is no point of some cards.

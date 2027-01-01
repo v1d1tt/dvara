@@ -3,22 +3,39 @@ from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from asgiref.sync import sync_to_async
+from django.conf import settings
 from django.db import close_old_connections
 from django.db.models import Prefetch
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from ninja import Query, Router, Schema, Status
 from pydantic import Field, model_validator
 
-from config.access import HolderRequest, PersonRequest, holder, person, person_who_holds_it
+from config.access import (
+    HolderRequest,
+    PersonRequest,
+    ai,
+    everybody,
+    few,
+    holder,
+    interview_of_cookie,
+    person,
+    person_who_holds_it,
+    read,
+    write,
+)
 from config.problems import Problem
 from config.schemas import Answer, Input
 from content.library import cards, field_of, fields
 from interviews import rules, steps, work
 from interviews.models import Interview, Question, Turn
 from interviews.rules import EndReason, Length
+from limits import budget
+from limits.address import address_of, hidden
+from own_accounts.models import OwnAccount
 
 router = Router(tags=["interviews"])
+trial = Router(tags=["interviews"])
 
 PAGE_SIZE = 20
 
@@ -32,9 +49,18 @@ class FieldOut(Schema):
 
 
 class LengthOut(Schema):
-    length: Length
+    length: Literal["short", "full"]
     questions: int
     minutes: int
+
+
+class Today(Schema):
+    """The free interviews of the UTC day."""
+
+    started: int
+    limit: int
+    # The next ones.
+    new_at: datetime
 
 
 class Choices(Schema):
@@ -42,6 +68,8 @@ class Choices(Schema):
 
     fields: list[FieldOut]
     lengths: list[LengthOut]
+    today: Today
+    own_account: bool
 
 
 class InterviewLine(Schema):
@@ -54,6 +82,8 @@ class InterviewLine(Schema):
     created_at: datetime
     ends_at: datetime
     end_reason: EndReason | None
+    # If it runs on the own account of the person. Else on the free units.
+    own_account: bool
 
 
 class InterviewPage(Schema):
@@ -78,6 +108,11 @@ class TurnOut(Schema):
     answered: bool
 
 
+class PointOut(Schema):
+    text: str
+    explained: bool
+
+
 class InterviewOut(InterviewLine):
     # All questions so far. The last one waits for an answer when the state is `listening`.
     turns: list[TurnOut]
@@ -86,12 +121,16 @@ class InterviewOut(InterviewLine):
     seconds_left: int
     # One question uses at most 5 minutes. After this many seconds the clock stands still.
     clock_runs_for: int
+    # Why the own account gave no answer. Empty when we do not know it.
+    own_account_problem: Literal["", "removed", "refused", "no_money"]
+    # Only after the one question of a visitor. A person gets a report.
+    points: list[PointOut]
 
 
 class InterviewCreate(Input):
     key: UUID
     type: Literal["concepts"]
-    length: Length
+    length: Literal["short", "full"]
     fields: list[str] = Field(min_length=1, max_length=20)
 
     @model_validator(mode="after")
@@ -101,7 +140,8 @@ class InterviewCreate(Input):
         return self
 
 
-DAYS = 7 * 24 * 60 * 60
+DAY = 24 * 60 * 60
+DAYS = 7 * DAY
 
 
 class Signals(Input):
@@ -129,6 +169,10 @@ class AnswerIn(Input):
         return self
 
 
+class PayerIn(Input):
+    own_account: bool
+
+
 class HintIn(Input):
     turn: TurnNumber
 
@@ -151,6 +195,7 @@ def line_fields(interview: Interview, outline: list[Question]) -> dict[str, obje
         "created_at": interview.created_at,
         "ends_at": interview.ends_at,
         "end_reason": end_reason,
+        "own_account": interview.own_account,
     }
 
 
@@ -165,7 +210,7 @@ def describe(interview_id: UUID) -> InterviewOut:
         raise Problem(404, "not_found")
     turns = list(interview.turns.select_related("question").order_by("number"))
     fields = line_fields(interview, outline_of(interview))
-    open_for = 0
+    open_for, is_trial = 0, interview.mode == "trial"
     if fields["state"] == "listening":
         open_for = rules.counted((timezone.now() - turns[-1].asked_at).total_seconds())
     left = interview.seconds_limit - interview.seconds_used - open_for
@@ -175,7 +220,15 @@ def describe(interview_id: UUID) -> InterviewOut:
         can_go_on=fields["state"] == "thinking" and steps.can_go_on(turns[-1]),
         seconds_left=max(0, left),
         clock_runs_for=rules.MAX_SECONDS_FOR_A_TURN - open_for,
+        own_account_problem=turns[-1].failed_why if turns else "",  # type: ignore[arg-type]
+        points=points_of(turns[0]) if fields["state"] == "finishing" and is_trial and turns else [],
     )
+
+
+def points_of(first: Turn) -> list[PointOut]:
+    shown = steps.Group.of(first, all_turns=True).shown
+    points = enumerate(first.question.points, 1)
+    return [PointOut(text=point["text"], explained=number in shown) for number, point in points]
 
 
 def describe_turn(turn: Turn) -> TurnOut:
@@ -204,8 +257,8 @@ def result(interview_id: UUID, done: bool) -> Result:
     return now if done else Status(409, now)
 
 
-@router.get("/choices", auth=person, response=Choices)
-def show_choices(request: HttpRequest) -> Choices:
+@router.get("/choices", auth=read(person), response=Choices)
+def show_choices(request: PersonRequest) -> Choices:
     topics = [field_of(topic) for topic in cards()]
     return Choices(
         fields=[
@@ -215,11 +268,18 @@ def show_choices(request: HttpRequest) -> Choices:
         lengths=[
             LengthOut(length=length, questions=plan.questions, minutes=plan.minutes)
             for length, plan in rules.PLANS.items()
+            if length != "one"
         ],
+        today=Today(
+            started=budget.starts_today(hidden("person", request.auth.email), "interview"),
+            limit=budget.STARTS["interview"],
+            new_at=budget.next_day(),
+        ),
+        own_account=OwnAccount.objects.filter(person=request.auth).exists(),
     )
 
 
-@router.get("", auth=person, response=InterviewPage)
+@router.get("", auth=read(person), response=InterviewPage)
 def list_interviews(
     request: PersonRequest, page: Annotated[int, Query(ge=1, le=10_000)] = 1
 ) -> InterviewPage:
@@ -240,46 +300,51 @@ def list_interviews(
     )
 
 
-@router.post("", auth=person, response=InterviewOut)
+@router.post("", auth=ai(person), response=InterviewOut)
 def create_interview(request: PersonRequest, body: InterviewCreate) -> InterviewOut:
     return describe(steps.create(request.auth, body.key, body.length, body.fields).id)
 
 
-@router.get("/{uuid:interview}", auth=holder, response=InterviewOut)
+@router.get("/{uuid:interview}", auth=read(holder), response=InterviewOut)
 def show_interview(request: HolderRequest, interview: UUID) -> InterviewOut:
     return describe(interview)
 
 
-@router.delete("/{uuid:interview}", auth=person_who_holds_it, response={204: None})
+@router.delete("/{uuid:interview}", auth=write(person_who_holds_it), response={204: None})
 def delete_interview(request: HolderRequest, interview: UUID) -> Status[None]:
-    request.auth.delete()
+    steps.delete(interview)
     return Status(204, None)
 
 
-@router.post("/{uuid:interview}/start", auth=holder, response=STATES)
+@router.post("/{uuid:interview}/start", auth=ai(holder), response=STATES)
 def start_interview(request: HolderRequest, interview: UUID) -> Result:
     return result(interview, steps.start(interview))
 
 
-@router.post("/{uuid:interview}/answers", auth=holder, response=STATES)
+@router.post("/{uuid:interview}/answers", auth=ai(holder), response=STATES)
 async def answer_question(request: HolderRequest, interview: UUID, body: AnswerIn) -> Result:
     await give_connection_back()
     done = await work.answer(interview, body.turn, body.text, body.signals.model_dump())
     return await sync_to_async(result)(interview, done)
 
 
-@router.post("/{uuid:interview}/continue", auth=holder, response=STATES)
+@router.post("/{uuid:interview}/continue", auth=ai(holder), response=STATES)
 async def try_again(request: HolderRequest, interview: UUID) -> Result:
     await give_connection_back()
     return await sync_to_async(result)(interview, await work.try_again(interview))
 
 
-@router.post("/{uuid:interview}/hint", auth=holder, response=STATES)
+@router.put("/{uuid:interview}/payer", auth=write(person_who_holds_it), response=STATES)
+def choose_payer(request: HolderRequest, interview: UUID, body: PayerIn) -> Result:
+    return result(interview, steps.choose_payer(interview, body.own_account))
+
+
+@router.post("/{uuid:interview}/hint", auth=ai(holder), response=STATES)
 def give_hint(request: HolderRequest, interview: UUID, body: HintIn) -> Result:
     return result(interview, steps.give_hint(interview, body.turn))
 
 
-@router.post("/{uuid:interview}/end", auth=holder, response=STATES)
+@router.post("/{uuid:interview}/end", auth=write(holder), response=STATES)
 def end_interview(request: HolderRequest, interview: UUID) -> Result:
     return result(interview, steps.end(interview))
 
@@ -288,3 +353,25 @@ async def give_connection_back() -> None:
     """The rule for the caller used a connection. Without this, each request would hold one of the
     five in the pool while it waits for the models."""
     await sync_to_async(close_old_connections)()
+
+
+class TrialIn(Input):
+    type: Literal["concepts"]
+
+
+@trial.post("", auth=few(everybody), response=InterviewOut)
+def try_one_question(request: HttpRequest, body: TrialIn, response: HttpResponse) -> InterviewOut:
+    """A browser that has a question already gets the same one again."""
+    interview = interview_of_cookie(request)
+    if interview is None:
+        steps.delete_old_trials()  # Also when a scheduled job did not run.
+        interview, token = steps.create_trial(address_of(request))
+        response.set_cookie(
+            settings.INTERVIEW_COOKIE_NAME,
+            token,
+            max_age=DAY,
+            secure=settings.LIVE,
+            httponly=True,
+            samesite="Lax",
+        )
+    return describe(interview.id)

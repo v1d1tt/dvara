@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Models */
+        get: operations["health_api_models"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sign-in": {
         parameters: {
             query?: never;
@@ -53,6 +70,27 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/own-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect */
+        post: operations["own_accounts_api_connect"];
+        /**
+         * Remove
+         * @description At once: each call to a model reads the row again.
+         */
+        delete: operations["own_accounts_api_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -126,6 +164,24 @@ export interface paths {
         post?: never;
         /** Remove Sign In */
         delete: operations["accounts_api_remove_sign_in"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team}/own-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect Team */
+        post: operations["own_accounts_api_connect_team"];
+        /** Remove From Team */
+        delete: operations["own_accounts_api_remove_from_team"];
         options?: never;
         head?: never;
         patch?: never;
@@ -274,6 +330,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Budget */
+        get: operations["limits_api_show_budget"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try One Question
+         * @description A browser that has a question already gets the same one again.
+         */
+        post: operations["interviews_api_try_one_question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/interviews/choices": {
         parameters: {
             query?: never;
@@ -378,6 +471,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interviews/{interview}/payer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose Payer */
+        put: operations["interviews_api_choose_payer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/interviews/{interview}/hint": {
         parameters: {
             query?: never;
@@ -429,6 +539,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/check-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check Models */
+        get: operations["jobs_api_check_models"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -447,6 +574,24 @@ export interface components {
              * Format: date-time
              */
             checked_at: string;
+        };
+        /**
+         * JobHealth
+         * @description One job of the AI. `backup`: its first model is down, and the interviews go on.
+         */
+        JobHealth: {
+            /**
+             * Job
+             * @enum {string}
+             */
+            job: "judge" | "interviewer";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "works" | "backup" | "down";
+            /** Checked At */
+            checked_at: string | null;
         };
         /** SignIn */
         SignIn: {
@@ -467,6 +612,11 @@ export interface components {
             way: "github" | "google";
             /** Ready */
             ready: boolean;
+        };
+        /** WayToOpenRouter */
+        WayToOpenRouter: {
+            /** Address */
+            address: string;
         };
         /** LinkedWay */
         LinkedWay: {
@@ -494,6 +644,17 @@ export interface components {
             google_service: boolean;
             /** Sign Ins */
             sign_ins: components["schemas"]["LinkedWay"][];
+            own_account: components["schemas"]["OwnAccountOut"] | null;
+        };
+        /**
+         * OwnAccountOut
+         * @description Never the key. A member of a team who is not its owner sees only that there is one.
+         */
+        OwnAccountOut: {
+            /** Last Four */
+            last_four: string;
+            /** Works */
+            works: boolean;
         };
         /** MeChange */
         MeChange: {
@@ -587,6 +748,7 @@ export interface components {
             members: components["schemas"]["MemberOut"][];
             /** Member Invites */
             member_invites: components["schemas"]["InviteOut"][];
+            own_account: components["schemas"]["OwnAccountOut"] | null;
         };
         /** TeamChange */
         TeamChange: {
@@ -656,70 +818,22 @@ export interface components {
             token: string;
         };
         /**
-         * Choices
-         * @description What a person can choose before an interview.
+         * BudgetOut
+         * @description If a new start gets units now. The pages ask before they offer one.
          */
-        Choices: {
-            /** Fields */
-            fields: components["schemas"]["FieldOut"][];
-            /** Lengths */
-            lengths: components["schemas"]["LengthOut"][];
-        };
-        /** FieldOut */
-        FieldOut: {
-            /** Field */
-            field: string;
-            /** Name */
-            name: string;
-            /** Cards */
-            cards: number;
-        };
-        /** @enum {string} */
-        Length: "short" | "full";
-        /** LengthOut */
-        LengthOut: {
-            length: components["schemas"]["Length"];
-            /** Questions */
-            questions: number;
-            /** Minutes */
-            minutes: number;
+        BudgetOut: {
+            /** Students */
+            students: boolean;
+            /** Visitors */
+            visitors: boolean;
+            /**
+             * New At
+             * Format: date-time
+             */
+            new_at: string;
         };
         /** @enum {string} */
         EndReason: "all_questions" | "time" | "person" | "end_date";
-        /** InterviewLine */
-        InterviewLine: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            state: components["schemas"]["State"];
-            length: components["schemas"]["Length"];
-            /** Skills */
-            skills: string[];
-            /** Minutes */
-            minutes: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /**
-             * Ends At
-             * Format: date-time
-             */
-            ends_at: string;
-            end_reason: components["schemas"]["EndReason"] | null;
-        };
-        /** InterviewPage */
-        InterviewPage: {
-            /** Interviews */
-            interviews: components["schemas"]["InterviewLine"][];
-            /** Has More */
-            has_more: boolean;
-        };
-        /** @enum {string} */
-        State: "ready" | "listening" | "thinking" | "finishing";
         /** InterviewOut */
         InterviewOut: {
             /**
@@ -744,6 +858,8 @@ export interface components {
              */
             ends_at: string;
             end_reason: components["schemas"]["EndReason"] | null;
+            /** Own Account */
+            own_account: boolean;
             /** Turns */
             turns: components["schemas"]["TurnOut"][];
             /** Can Go On */
@@ -752,7 +868,25 @@ export interface components {
             seconds_left: number;
             /** Clock Runs For */
             clock_runs_for: number;
+            /**
+             * Own Account Problem
+             * @enum {string}
+             */
+            own_account_problem: "" | "removed" | "refused" | "no_money";
+            /** Points */
+            points: components["schemas"]["PointOut"][];
         };
+        /** @enum {string} */
+        Length: "short" | "full" | "one";
+        /** PointOut */
+        PointOut: {
+            /** Text */
+            text: string;
+            /** Explained */
+            explained: boolean;
+        };
+        /** @enum {string} */
+        State: "ready" | "listening" | "thinking" | "finishing";
         /**
          * TurnOut
          * @description Never a point, a level or the reference: the interviewer does not say what is right.
@@ -779,6 +913,97 @@ export interface components {
             /** Answered */
             answered: boolean;
         };
+        /** TrialIn */
+        TrialIn: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "concepts";
+        };
+        /**
+         * Choices
+         * @description What a person can choose before an interview.
+         */
+        Choices: {
+            /** Fields */
+            fields: components["schemas"]["FieldOut"][];
+            /** Lengths */
+            lengths: components["schemas"]["LengthOut"][];
+            today: components["schemas"]["Today"];
+            /** Own Account */
+            own_account: boolean;
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Field */
+            field: string;
+            /** Name */
+            name: string;
+            /** Cards */
+            cards: number;
+        };
+        /** LengthOut */
+        LengthOut: {
+            /**
+             * Length
+             * @enum {string}
+             */
+            length: "short" | "full";
+            /** Questions */
+            questions: number;
+            /** Minutes */
+            minutes: number;
+        };
+        /**
+         * Today
+         * @description The free interviews of the UTC day.
+         */
+        Today: {
+            /** Started */
+            started: number;
+            /** Limit */
+            limit: number;
+            /**
+             * New At
+             * Format: date-time
+             */
+            new_at: string;
+        };
+        /** InterviewLine */
+        InterviewLine: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            state: components["schemas"]["State"];
+            length: components["schemas"]["Length"];
+            /** Skills */
+            skills: string[];
+            /** Minutes */
+            minutes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            end_reason: components["schemas"]["EndReason"] | null;
+            /** Own Account */
+            own_account: boolean;
+        };
+        /** InterviewPage */
+        InterviewPage: {
+            /** Interviews */
+            interviews: components["schemas"]["InterviewLine"][];
+            /** Has More */
+            has_more: boolean;
+        };
         /** InterviewCreate */
         InterviewCreate: {
             /**
@@ -791,7 +1016,11 @@ export interface components {
              * @constant
              */
             type: "concepts";
-            length: components["schemas"]["Length"];
+            /**
+             * Length
+             * @enum {string}
+             */
+            length: "short" | "full";
             /** Fields */
             fields: string[];
         };
@@ -831,6 +1060,11 @@ export interface components {
             /** First Character Seconds */
             first_character_seconds?: number | null;
         };
+        /** PayerIn */
+        PayerIn: {
+            /** Own Account */
+            own_account: boolean;
+        };
         /** HintIn */
         HintIn: {
             /** Turn */
@@ -846,6 +1080,21 @@ export interface components {
             graph_rows: number;
             /** Ended Interviews */
             ended_interviews: number;
+            /** Trials */
+            trials: number;
+            /** Starts */
+            starts: number;
+            /** Counts */
+            counts: number;
+        };
+        /** CheckedModel */
+        CheckedModel: {
+            /** Model */
+            model: string;
+            /** Works */
+            works: boolean;
+            /** Ms */
+            ms: number | null;
         };
     };
     responses: never;
@@ -896,6 +1145,26 @@ export interface operations {
             };
         };
     };
+    health_api_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobHealth"][];
+                };
+            };
+        };
+    };
     accounts_api_show_sign_in: {
         parameters: {
             query?: never;
@@ -913,6 +1182,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SignIn"];
                 };
+            };
+        };
+    };
+    own_accounts_api_connect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WayToOpenRouter"];
+                };
+            };
+        };
+    };
+    own_accounts_api_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1037,6 +1344,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Me"];
                 };
+            };
+        };
+    };
+    own_accounts_api_connect_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WayToOpenRouter"];
+                };
+            };
+        };
+    };
+    own_accounts_api_remove_from_team: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1298,6 +1647,50 @@ export interface operations {
             };
         };
     };
+    limits_api_show_budget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetOut"];
+                };
+            };
+        };
+    };
+    interviews_api_try_one_question: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
     interviews_api_show_choices: {
         parameters: {
             query?: never;
@@ -1503,6 +1896,41 @@ export interface operations {
             };
         };
     };
+    interviews_api_choose_payer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayerIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
     interviews_api_give_hint: {
         parameters: {
             query?: never;
@@ -1585,6 +2013,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Deleted"];
+                };
+            };
+        };
+    };
+    jobs_api_check_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckedModel"][];
                 };
             };
         };

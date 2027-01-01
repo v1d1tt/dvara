@@ -13,9 +13,10 @@ from pydantic import AfterValidator
 
 from accounts.models import Person, Session
 from accounts.sign_in import WAYS, Way, is_ready
-from config.access import PersonRequest, newcomer, person
+from config.access import PersonRequest, newcomer, person, read, write
 from config.problems import Problem
 from config.schemas import Input, Name
+from own_accounts.models import OwnAccount
 from teams.models import lock_teams_of
 
 sign_in = Router(tags=["sign-in"])
@@ -37,6 +38,23 @@ class LinkedWay(Schema):
     label: str
 
 
+class OwnAccountOut(Schema):
+    """Never the key. A member of a team who is not its owner sees only that there is one."""
+
+    last_four: str
+    # False: the key cannot be read any more. Somebody must connect the account again.
+    works: bool
+
+
+def own_account_out(
+    account: OwnAccount | None, shows_last_four: bool = True
+) -> OwnAccountOut | None:
+    if account is None:
+        return None
+    last_four = account.last_four if shows_last_four else ""
+    return OwnAccountOut(last_four=last_four, works=account.key() is not None)
+
+
 class Me(Schema):
     email: str
     name: str
@@ -45,6 +63,7 @@ class Me(Schema):
     is_complete: bool
     google_service: bool
     sign_ins: list[LinkedWay]
+    own_account: OwnAccountOut | None
 
 
 @cache
@@ -94,6 +113,7 @@ def describe(caller: Person) -> Me:
             LinkedWay(way=account.provider, label=account.extra_data.get("label", ""))
             for account in accounts
         ],
+        own_account=own_account_out(OwnAccount.objects.filter(person=caller).first()),
     )
 
 
@@ -105,12 +125,12 @@ def locked(caller: Person) -> Person:
     return row
 
 
-@me.get("", auth=newcomer, response=Me)
+@me.get("", auth=read(newcomer), response=Me)
 def show_me(request: PersonRequest) -> Me:
     return describe(request.auth)
 
 
-@me.patch("", auth=newcomer, response=Me)
+@me.patch("", auth=write(newcomer), response=Me)
 def change_me(request: PersonRequest, change: MeChange) -> Me:
     with transaction.atomic():
         caller = locked(request.auth)
@@ -126,7 +146,7 @@ def change_me(request: PersonRequest, change: MeChange) -> Me:
     return describe(caller)
 
 
-@me.delete("", auth=newcomer, response={204: None})
+@me.delete("", auth=write(newcomer), response={204: None})
 def delete_me(request: PersonRequest, body: DeleteWord) -> Status[None]:
     """Everything with a link to the person goes with it. The database follows the links."""
     with transaction.atomic():
@@ -139,20 +159,20 @@ def delete_me(request: PersonRequest, body: DeleteWord) -> Status[None]:
     return Status(204, None)
 
 
-@me.delete("/session", auth=newcomer, response={204: None})
+@me.delete("/session", auth=write(newcomer), response={204: None})
 def sign_out(request: PersonRequest) -> Status[None]:
     logout(request)
     return Status(204, None)
 
 
-@me.delete("/sessions", auth=newcomer, response={204: None})
+@me.delete("/sessions", auth=write(newcomer), response={204: None})
 def sign_out_everywhere(request: PersonRequest) -> Status[None]:
     Session.objects.filter(person=request.auth).delete()
     logout(request)
     return Status(204, None)
 
 
-@me.delete("/sign-ins/{way}", auth=person, response=Me)
+@me.delete("/sign-ins/{way}", auth=write(person), response=Me)
 def remove_sign_in(request: PersonRequest, way: Way) -> Me:
     with transaction.atomic():
         caller = locked(request.auth)

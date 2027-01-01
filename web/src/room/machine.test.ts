@@ -129,3 +129,22 @@ it('tries again or ends after the models failed', async () => {
   expect(one.state).toBe('finished')
   expect(one.steps).toEqual(['look', 'continue', 'end'])
 })
+
+it('asks again after too many calls, and does not say that the interview is gone', async () => {
+  const one = await enter(new Problem(429, 'slow_down', [], 24), listening)
+  expect(one.state).toBe('offline')
+  await one.send({ type: 'TRY_AGAIN' })
+  expect(one.state).toBe('listening')
+})
+
+it('keeps the text when no units are left, and another payer goes on', async () => {
+  const empty = new Problem(429, 'pot_empty', [], 3600)
+  const one = await enter(listening, empty, { ...listening, own_account: true }, next)
+  await one.send(answer)
+  expect([one.state, one.context.isSaved, one.context.error]).toEqual(['listening', false, empty])
+  await one.send({ type: 'PAY', own: true })
+  expect([one.state, one.context.error, one.context.isSaved]).toEqual(['listening', null, false])
+  await one.send(answer)
+  expect(one.context.isSaved).toBe(true)
+  expect(one.steps).toEqual(['look', 'answer', 'pay', 'answer'])
+})

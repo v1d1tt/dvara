@@ -13,6 +13,7 @@ import { PageTitle, Sheet } from '../ui/Page'
 import * as css from '../ui/Page.css'
 import { PersonOnly } from './Gate'
 import { DeleteAccount, SignOut, SignOutEverywhere } from './leave'
+import { OwnAccount } from './OwnAccount'
 import { ProviderButton, type Way, wayNames } from './ProviderButton'
 import { meQuery, useMe, useSignIn } from './session'
 import { zonesWith } from './zones'
@@ -32,6 +33,7 @@ export function SettingsPage() {
 
 function Settings() {
   const me = useMe()
+  const { own_account } = getRouteApi('/settings').useSearch()
   return (
     <Loaded of={me}>
       {(data) => (
@@ -39,6 +41,12 @@ function Settings() {
           <Details me={data} />
           <SignInWays me={data} />
           <WhoReads me={data} />
+          <OwnAccount account={data.own_account} came={own_account}>
+            <p>
+              You can practise on your own account at OpenRouter. Then your interviews have no daily
+              limit, and only OpenRouter gets your answers, not Google and not Cloudflare.
+            </p>
+          </OwnAccount>
           <Sheet title="Your sessions">
             <p>A sign-in ends by itself after 14 days.</p>
             <div className={css.actions}>

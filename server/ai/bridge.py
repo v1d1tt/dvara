@@ -8,8 +8,8 @@ import logging
 import re
 from dataclasses import dataclass
 
-from ai.models import INTERVIEWER
-from ai.service import Failed, WrongForm, ask_cloudflare
+from ai.models import INTERVIEWER, OWN_INTERVIEWER
+from ai.service import Failed, WrongForm, ask_cloudflare, ask_openrouter
 
 log = logging.getLogger(__name__)
 
@@ -70,16 +70,20 @@ def is_safe(text: str) -> bool:
     )
 
 
-async def bridge(main_question: str, answer: str) -> Bridge:
-    """Never an error: without a good sentence the follow-up stands alone."""
+async def bridge(main_question: str, answer: str, key: str = "") -> Bridge:
+    """Never an error: without a good sentence the follow-up stands alone. With `key` the model
+    runs on the own account of the person."""
     said = answer.replace("<", " ").replace(">", " ")
     user = f"Main question: {main_question}\n\n<answer>\n{said}\n</answer>\n\nYour one sentence:"
+    model, units = (OWN_INTERVIEWER if key else INTERVIEWER), 0.0
+    more = {"temperature": 0.3, "max_tokens": 80, "stream": False}
     try:
-        text, units = await ask_cloudflare(
-            INTERVIEWER, SYSTEM, user, LIMIT, temperature=0.3, max_tokens=80, stream=False
-        )
+        if key:
+            text = await ask_openrouter(key, model, SYSTEM, user, LIMIT, **more)
+        else:
+            text, units = await ask_cloudflare(model, SYSTEM, user, LIMIT, **more)
     except Failed as error:
-        log.warning("bridge_failed model=%s reason=%s", INTERVIEWER, error.reason)
+        log.warning("bridge_failed model=%s reason=%s", model, error.reason)
         return Bridge("", error.units if isinstance(error, WrongForm) else 0)
     text = text.strip()
     if not is_safe(text):

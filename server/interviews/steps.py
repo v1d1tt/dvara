@@ -5,8 +5,9 @@ other, and the second one sees what the first one did. A step that does not fit 
 nothing and says so. The page then gets the current state.
 """
 
+import secrets
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from uuid import UUID, uuid4
 
@@ -16,20 +17,33 @@ from django.utils import timezone
 from accounts.models import Person
 from ai.judge import Answered, Judgement
 from ai.models import Mode
+from config.access import token_hash
+from config.problems import Problem
+from content.library import cards
 from interviews import rules
 from interviews.models import Interview, Question, Turn
 from interviews.outline import choose, last_used, main_question, topics_of
 from interviews.rules import Ask, EndReason, Length
+from limits import budget
+from limits.address import hidden
+from own_accounts.models import OwnAccount
 
 State = Interview.State
 
 KEEP_OPEN = timedelta(days=7)  # After the last answer. The page names this number.
+# The job that deletes them runs every 12 hours. So each row is gone within 24 hours, as the pages
+# say. Two schedules with one run a day each: the free plan of the host surely takes those.
+KEEP_TRIAL = timedelta(hours=11)
 # A task stops itself after 50 s (`work.py`). So an older claim belongs to a server that is gone.
 CLAIM_TTL = timedelta(seconds=60)
 
 
 class ClaimLost(Exception):
     """Somebody else works on this answer now, or the interview is over or gone. Write nothing."""
+
+
+class NoOwnAccount(Exception):
+    """The interview runs on an own account, and that is gone or cannot be read."""
 
 
 def _locked(interview_id: UUID) -> Interview | None:
@@ -54,6 +68,9 @@ def _finish(interview: Interview, reason: EndReason) -> None:
     interview.end_reason = reason
     interview.ended_at = timezone.now()
     interview.save()
+    budget.release(interview)
+    if not interview.turns.filter(answered_at__isnull=False).exists():
+        budget.forget_start(interview.id)
 
 
 def newest_turn(interview: Interview) -> Turn:
@@ -73,7 +90,7 @@ def _claim(interview: Interview, turn: Turn) -> UUID:
     interview.save()
     turn.claim = uuid4()
     turn.claimed_at = timezone.now()
-    turn.failed = False
+    turn.failed, turn.failed_why = False, ""
     turn.save()
     return turn.claim
 
@@ -88,6 +105,18 @@ def _ask(interview: Interview, number: int, question: Question, bridge: str = ""
     )
     interview.state = State.LISTENING
     interview.save()
+
+
+def key_of(interview: Interview) -> str | None:
+    """The key of the own account, read again for each call: a removed one stops at once."""
+    account = OwnAccount.objects.filter(person=interview.person_id).first()
+    return account.key() if interview.person_id and account else None
+
+
+def _get_units(interview: Interview) -> None:
+    """Before the first question, and when an own account does not go on."""
+    assert interview.person  # noqa: S101  A visitor gets the units in `create_trial`.
+    budget.reserve(interview, hidden("person", interview.person.email))
 
 
 # Steps of the person
@@ -105,6 +134,7 @@ def create(person: Person, key: UUID, length: Length, fields: Collection[str]) -
         mode="practice",
         type="concepts",
         length=length,
+        own_account=OwnAccount.objects.filter(person=person).exists(),
         seconds_limit=plan.minutes * 60,
         ends_at=timezone.now() + KEEP_OPEN,
     )
@@ -117,10 +147,42 @@ def create(person: Person, key: UUID, length: Length, fields: Collection[str]) -
 
 
 @transaction.atomic
+def create_trial(address: str) -> tuple[Interview, str]:
+    """One question for a visitor, already started. Also the secret for the cookie: the database
+    has only its hash. Visitors share the day's questions of their network address."""
+    token = secrets.token_urlsafe(32)
+    interview = Interview.objects.create(
+        cookie_hash=token_hash(token),
+        create_key=uuid4(),
+        mode="trial",
+        type="concepts",
+        length="one",
+        seconds_limit=rules.PLANS["one"].minutes * 60,
+        ends_at=timezone.now() + KEEP_TRIAL,
+    )
+    budget.reserve(interview, hidden("address", address))
+    [topic] = choose(list(cards()), {}, 1)
+    question = main_question(interview, 1, topic)
+    question.save()
+    _ask(interview, 1, question)
+    return interview, token
+
+
+def delete_old_trials() -> int:
+    old = Interview.objects.filter(mode="trial", created_at__lte=timezone.now() - KEEP_TRIAL)
+    return old.delete()[1].get("interviews.Interview", 0)
+
+
+@transaction.atomic
 def start(interview_id: UUID) -> bool:
+    """The page shows the limits before. But only this step knows if there are still units."""
     interview = _open(interview_id)
     if interview is None or interview.state != State.READY:
         return False
+    if not interview.own_account:
+        _get_units(interview)
+    elif key_of(interview) is None:
+        raise Problem(409, "no_own_account")
     interview.ends_at = timezone.now() + KEEP_OPEN
     _ask(interview, 1, interview.questions.get(position=1, parent=None))
     return True
@@ -138,12 +200,15 @@ def take_answer(
     turn = newest_turn(interview)
     if turn.number != number:
         return None
+    if not interview.own_account:
+        budget.keep(interview)
     now = timezone.now()
     turn.answer, turn.skipped, turn.answered_at = answer or "", answer is None, now
     for name, value in signals.items():
         setattr(turn, name, value)
     interview.seconds_used += rules.counted((now - turn.asked_at).total_seconds())
-    interview.ends_at = now + KEEP_OPEN
+    if interview.person_id:  # A visitor gets no more than the one day.
+        interview.ends_at = now + KEEP_OPEN
     return _claim(interview, turn)
 
 
@@ -154,7 +219,40 @@ def take_again(interview_id: UUID) -> tuple[int, UUID] | None:
     if interview is None or interview.state != State.THINKING:
         return None
     turn = newest_turn(interview)
-    return (turn.number, _claim(interview, turn)) if can_go_on(turn) else None
+    if not can_go_on(turn):
+        return None
+    if not interview.own_account:
+        budget.keep(interview)
+    return turn.number, _claim(interview, turn)
+
+
+@transaction.atomic
+def choose_payer(interview_id: UUID, own_account: bool) -> bool:
+    """Free units or the own account. Only the person changes it: nothing else may cost money, and
+    nothing goes back to the free units in silence."""
+    interview = _open(interview_id)
+    if interview is None or interview.own_account == own_account:
+        return interview is not None
+    interview.own_account = own_account
+    if own_account:
+        if key_of(interview) is None:
+            raise Problem(409, "no_own_account")
+        budget.release(interview)
+    elif interview.state != State.READY:  # Else the start gets them.
+        _get_units(interview)
+    interview.save(update_fields=["own_account"])
+    return True
+
+
+@transaction.atomic
+def delete(interview_id: UUID) -> None:
+    """The start of an interview without an answer does not count, as when the person ends it."""
+    interview = _locked(interview_id)
+    if interview is None:
+        return
+    if not interview.turns.filter(answered_at__isnull=False).exists():
+        budget.forget_start(interview.id)
+    interview.delete()
 
 
 @transaction.atomic
@@ -217,13 +315,14 @@ class Group:
     turns: list[Turn]
 
     @classmethod
-    def of(cls, turn: Turn) -> "Group":
+    def of(cls, turn: Turn, all_turns: bool = False) -> "Group":
+        """Up to this turn, or also with the later ones."""
         main = turn.question.parent or turn.question
         turns = Turn.objects.filter(
-            interview_id=turn.interview_id,
-            number__lte=turn.number,
-            question__position=main.position,
+            interview_id=turn.interview_id, question__position=main.position
         )
+        if not all_turns:
+            turns = turns.filter(number__lte=turn.number)
         return cls(main, list(turns.select_related("question").order_by("number")))
 
     @property
@@ -275,6 +374,17 @@ class ToJudge:
     answered: Answered
     mode: Mode
     google_service: bool
+    # Of the own account. Empty: the free units.
+    key: str = field(default="", repr=False)
+
+
+def _key(interview: Interview) -> str:
+    if not interview.own_account:
+        return ""
+    key = key_of(interview)
+    if key is None:
+        raise NoOwnAccount
+    return key
 
 
 @transaction.atomic
@@ -302,7 +412,8 @@ def to_judge(interview_id: UUID, number: int, claim: UUID) -> ToJudge | None:
     return ToJudge(
         Answered(text, reference, points, rules.sentences(turn.answer)),
         interview.mode,  # type: ignore[arg-type]
-        interview.person.google_service,
+        interview.person is not None and interview.person.google_service,
+        _key(interview),
     )
 
 
@@ -349,6 +460,8 @@ def _standing(interview: Interview, turn: Turn, group: Group) -> rules.Standing:
 class ToBridge:
     main_question: str
     answer: str
+    mode: Mode
+    key: str = field(default="", repr=False)
 
 
 @transaction.atomic
@@ -363,7 +476,12 @@ def to_bridge(interview_id: UUID, number: int, claim: UUID) -> ToBridge | None:
     wanted = rules.takes_up_the_words(now.depth, turn.false_claim, now.follow_ups)
     if not wanted or not isinstance(rules.next_step(now), Ask):
         return None
-    return ToBridge(group.main.text, turn.answer)
+    return ToBridge(
+        group.main.text,
+        turn.answer,
+        interview.mode,  # type: ignore[arg-type]
+        _key(interview),
+    )
 
 
 @transaction.atomic
@@ -410,8 +528,14 @@ def _follow_up(main: Question, ask: Ask) -> Question:
     )
 
 
+# The reasons that the person can change at OpenRouter.
+WHY = {"removed": "removed", "http_401": "refused", "http_402": "no_money"}
+
+
 @transaction.atomic
-def save_failure(interview_id: UUID, claim: UUID, units: float) -> None:
+def save_failure(
+    interview_id: UUID, claim: UUID, units: float, reasons: Collection[str] = ()
+) -> None:
     """The answer stays, the state stays, and the person can try again."""
     interview = _locked(interview_id)
     if interview is None or interview.state != State.THINKING:
@@ -420,7 +544,9 @@ def save_failure(interview_id: UUID, claim: UUID, units: float) -> None:
     if turn.claim == claim:
         turn.failed = True
         turn.units += units
-        turn.save(update_fields=["failed", "units"])
+        if interview.own_account:
+            turn.failed_why = next((WHY[one] for one in reasons if one in WHY), "")
+        turn.save(update_fields=["failed", "units", "failed_why"])
 
 
 def is_running(interview_id: UUID) -> bool:

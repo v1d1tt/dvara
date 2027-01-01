@@ -27,37 +27,16 @@ export const sentence = style({
   '@media': { [phone]: { fontSize: '1.0625rem' } },
 })
 
-export const way = style({ marginTop: 10 })
+export const facts = style({ marginTop: 10, maxWidth: '62ch' })
 
-export const slip = style({
-  margin: '22px -14px -12px',
-  padding: '8px 20px 20px',
-  borderRadius: vars.rounded.slip,
-  border: '1px solid transparent',
-  background: `${vars.color.sheet} border-box`,
-  boxShadow: vars.shadow.lift,
-  '@media': { [phone]: { margin: '22px -8px -10px', padding: '4px 16px 16px' } },
+export const actions = style({
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: '10px 18px',
+  marginTop: 20,
 })
 
-export const row = style({
-  display: 'grid',
-  gridTemplateColumns: '7rem 1fr',
-  gap: '2px 16px',
-  padding: '14px 0',
-  borderBottom: `1px solid ${vars.color.line}`,
-  '@media': { [phone]: { gridTemplateColumns: '5.5rem 1fr' } },
-})
+export const note = style({ marginTop: 14 })
 
-export const rowName = style({ fontWeight: 500 })
-
-export const detail = style({
-  ...text('small'),
-  display: 'block',
-  color: vars.color.soft,
-  fontVariantNumeric: 'tabular-nums',
-  overflowWrap: 'anywhere',
-})
-
-export const problem = style({ color: vars.color.alert })
-
-export const actions = style({ marginTop: 16 })
+export const below = style({ marginTop: 20 })

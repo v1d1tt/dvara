@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { call, complaints, signIn } from './people'
+import { expect } from '@playwright/test'
+import { call, complaints, signIn, test } from './people'
 
 test('privacy and terms open without a sign-in, and the sign-in page links to both', async ({
   page,
@@ -61,7 +61,7 @@ test('after the sign-out nothing of the person stays', async ({ page, context })
   await page.goto('/settings')
   await expect(page.getByText(email)).toBeVisible()
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
   await page.goto('/settings')
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fsettings$/)
   await expect(page.getByText(email)).toHaveCount(0)
@@ -100,7 +100,7 @@ test('deleting the account needs the typed word', async ({ page, context }) => {
   await expect(page.getByText("Type exactly 'delete'.")).toBeVisible()
   await page.getByLabel(/^Type 'delete'/).fill('delete')
   await button.click()
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
   expect((await context.request.get('/api/me')).status()).toBe(401)
 })
 

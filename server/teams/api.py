@@ -7,11 +7,22 @@ from django.db import transaction
 from django.utils import timezone
 from ninja import Router, Schema, Status
 
-from accounts.api import locked
+from accounts.api import OwnAccountOut, locked, own_account_out
 from accounts.models import Person
-from config.access import MemberRequest, PersonRequest, member, owner, owner_or_the_member, person
+from config.access import (
+    MemberRequest,
+    PersonRequest,
+    few,
+    member,
+    owner,
+    owner_or_the_member,
+    person,
+    read,
+    write,
+)
 from config.problems import Problem
 from config.schemas import Input, Line, Name
+from own_accounts.models import OwnAccount
 from teams.models import MemberInvite, Membership, Team, invite_end
 
 teams = Router(tags=["teams"])
@@ -46,6 +57,7 @@ class TeamOut(Schema):
     members: list[MemberOut]
     # Only the owner sees them.
     member_invites: list[InviteOut]
+    own_account: OwnAccountOut | None
 
 
 class TeamCreate(Input):
@@ -115,16 +127,19 @@ def describe(caller: Membership) -> TeamOut:
         ]
         if caller.is_owner
         else [],
+        own_account=own_account_out(
+            OwnAccount.objects.filter(team=team).first(), shows_last_four=caller.is_owner
+        ),
     )
 
 
-@teams.get("", auth=person, response=list[TeamLine])
+@teams.get("", auth=read(person), response=list[TeamLine])
 def list_teams(request: PersonRequest) -> list[TeamLine]:
     mine = Membership.objects.select_related("team").filter(person=request.auth)
     return [line(one) for one in mine.order_by("team__name", "team_id")]
 
 
-@teams.post("", auth=person, response=TeamLine)
+@teams.post("", auth=write(person), response=TeamLine)
 def create_team(request: PersonRequest, body: TeamCreate) -> TeamLine:
     with transaction.atomic():
         caller = locked(request.auth)
@@ -136,12 +151,12 @@ def create_team(request: PersonRequest, body: TeamCreate) -> TeamLine:
     return line(membership)
 
 
-@teams.get("/{uuid:team}", auth=member, response=TeamOut)
+@teams.get("/{uuid:team}", auth=read(member), response=TeamOut)
 def show_team(request: MemberRequest, team: UUID) -> TeamOut:
     return describe(request.auth)
 
 
-@teams.patch("/{uuid:team}", auth=owner, response=TeamOut)
+@teams.patch("/{uuid:team}", auth=write(owner), response=TeamOut)
 def change_team(request: MemberRequest, team: UUID, change: TeamChange) -> TeamOut:
     with transaction.atomic():
         caller = owner.locked(request)
@@ -153,7 +168,7 @@ def change_team(request: MemberRequest, team: UUID, change: TeamChange) -> TeamO
     return describe(caller)
 
 
-@teams.delete("/{uuid:team}", auth=owner, response={204: None})
+@teams.delete("/{uuid:team}", auth=write(owner), response={204: None})
 def delete_team(request: MemberRequest, team: UUID, body: TeamDelete) -> Status[None]:
     with transaction.atomic():
         caller = owner.locked(request)
@@ -163,7 +178,9 @@ def delete_team(request: MemberRequest, team: UUID, body: TeamDelete) -> Status[
     return Status(204, None)
 
 
-@teams.delete("/{uuid:team}/members/{uuid:person}", auth=owner_or_the_member, response={204: None})
+@teams.delete(
+    "/{uuid:team}/members/{uuid:person}", auth=write(owner_or_the_member), response={204: None}
+)
 def remove_member(request: MemberRequest, team: UUID, person: UUID) -> Status[None]:
     with transaction.atomic():
         caller = owner_or_the_member.locked(request)
@@ -177,7 +194,7 @@ def remove_member(request: MemberRequest, team: UUID, person: UUID) -> Status[No
     return Status(204, None)
 
 
-@teams.post("/{uuid:team}/owner", auth=owner, response=TeamOut)
+@teams.post("/{uuid:team}/owner", auth=write(owner), response=TeamOut)
 def hand_over(request: MemberRequest, team: UUID, body: NewOwner) -> TeamOut:
     with transaction.atomic():
         caller = owner.locked(request)
@@ -193,7 +210,7 @@ def hashed(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-@teams.post("/{uuid:team}/member-invites", auth=owner, response=NewInvite)
+@teams.post("/{uuid:team}/member-invites", auth=write(owner), response=NewInvite)
 def create_member_invite(request: MemberRequest, team: UUID, body: InviteCreate) -> NewInvite:
     """The same key again gives the same invite with a new token. The first token stops then:
     the page did not get it, or it would not ask again."""
@@ -213,7 +230,7 @@ def create_member_invite(request: MemberRequest, team: UUID, body: InviteCreate)
     )
 
 
-@teams.delete("/{uuid:team}/member-invites/{uuid:invite}", auth=owner, response={204: None})
+@teams.delete("/{uuid:team}/member-invites/{uuid:invite}", auth=write(owner), response={204: None})
 def delete_member_invite(request: MemberRequest, team: UUID, invite: UUID) -> Status[None]:
     with transaction.atomic():
         owner.locked(request)
@@ -239,7 +256,7 @@ def check_invite(token: str, caller: Person) -> tuple[MemberInvite, bool]:
     return invite, False
 
 
-@invites.post("/open", auth=person, response=OpenInvite)
+@invites.post("/open", auth=few(person), response=OpenInvite)
 def open_member_invite(request: PersonRequest, body: InviteToken) -> OpenInvite:
     invite, is_member = check_invite(body.token, request.auth)
     return OpenInvite(
@@ -250,7 +267,7 @@ def open_member_invite(request: PersonRequest, body: InviteToken) -> OpenInvite:
     )
 
 
-@invites.post("/accept", auth=person, response=TeamLine)
+@invites.post("/accept", auth=few(person), response=TeamLine)
 def accept_member_invite(request: PersonRequest, body: InviteToken) -> TeamLine:
     with transaction.atomic():
         invite, _ = check_invite(body.token, request.auth)

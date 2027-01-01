@@ -1,4 +1,14 @@
-import { type BrowserContext, expect, type Page } from '@playwright/test'
+import { type BrowserContext, expect, type Page, test as plain } from '@playwright/test'
+
+const part = () => Math.floor(Math.random() * 65536).toString(16)
+
+/** Each test comes from its own network, as real visitors do. The limits for visitors count by it. */
+export const test = plain.extend({
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names here
+  extraHTTPHeaders: async ({}, use) => {
+    await use({ 'x-vercel-forwarded-for': `2001:db8:${part()}:${part()}::1` })
+  },
+})
 
 /** Collects everything that a browser complains about, also a block by the policy header. */
 export function complaints(page: Page): string[] {

@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     "accounts",
     "teams",
     "interviews",
+    "limits",
+    "own_accounts",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -59,6 +61,8 @@ SESSION_ENGINE = "accounts.sessions"
 SESSION_COOKIE_NAME = "__Host-sessionid" if LIVE else "sessionid"
 SESSION_COOKIE_SECURE = LIVE
 SESSION_COOKIE_AGE = 14 * 24 * 60 * 60  # The privacy page names this number.
+# Opens one interview for somebody without an account. The database has only its hash.
+INTERVIEW_COOKIE_NAME = "__Host-interview" if LIVE else "interview"
 CSRF_COOKIE_NAME = "__Host-csrftoken" if LIVE else "csrftoken"
 CSRF_COOKIE_SECURE = LIVE
 CSRF_FAILURE_VIEW = "config.middleware.csrf_failed"
@@ -106,6 +110,8 @@ CLOUDFLARE_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "")
 # The browser tests put a made-up AI server here. On the host this is impossible: answers of people
 # and our keys go only to the addresses in `ai/service.py`.
 AI_ADDRESS = "" if LIVE else os.environ.get("AI_ADDRESS", "")
+# The browser tests start more interviews in a minute than the pots of one day hold.
+POTS_TIMES = 1 if LIVE else int(os.environ.get("POTS_TIMES", "1"))
 
 # Cannot change after the first migration without pain.
 AUTH_USER_MODEL = "accounts.Person"

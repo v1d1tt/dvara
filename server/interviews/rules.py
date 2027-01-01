@@ -12,7 +12,7 @@ from typing import Literal
 type Depth = Literal["surface", "partial", "deep"]
 type FollowUp = Literal["harder", "missing_point", "easier"]
 type EndReason = Literal["all_questions", "time", "person", "end_date"]
-type Length = Literal["short", "full"]
+type Length = Literal["short", "full", "one"]
 
 MAX_FOLLOW_UPS = 2
 # One question counts at most this long. So a break does not use the interview up.
@@ -29,7 +29,8 @@ class Plan:
     minutes: int
 
 
-PLANS: dict[Length, Plan] = {"short": Plan(3, 12), "full": Plan(5, 25)}
+# 'one' is for a single question: the trial of a visitor.
+PLANS: dict[Length, Plan] = {"short": Plan(3, 12), "full": Plan(5, 25), "one": Plan(1, 6)}
 
 
 # The answer

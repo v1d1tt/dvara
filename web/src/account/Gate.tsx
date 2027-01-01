@@ -20,7 +20,8 @@ export function PersonOnly({ children }: { children: ReactNode }) {
   )
 }
 
-function GoBackLater({ to }: { to: '/sign-in' | '/welcome' }) {
+/** Goes to the sign-in, and from there back to this page. */
+export function GoBackLater({ to }: { to: '/sign-in' | '/welcome' }) {
   const here = useLocation({ select: ({ href }) => href })
   // The address changes while this part is still on the page. Only the first one is the way back.
   const [next] = useState(here)

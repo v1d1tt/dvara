@@ -53,15 +53,18 @@ async def try_again(interview_id: UUID) -> bool:
 
 
 async def _work_on(interview_id: UUID, number: int, claim: UUID) -> None:
+    reasons: tuple[str, ...]
     start, one = time.perf_counter(), Work(interview_id, claim)
-    result, units = "ok", 0.0
+    result, units, reasons = "ok", 0.0, ()
     try:
         async with asyncio.timeout(LIMIT):
             await run(one, number)
     except steps.ClaimLost:
         result = "claim_lost"
     except NobodyAnswered as error:
-        result, units = "no_judge", error.units
+        result, units, reasons = "no_judge", error.units, error.reasons
+    except steps.NoOwnAccount:
+        result, reasons = "no_own_account", ("removed",)
     except TimeoutError:
         result = "slow"
     except Exception as error:  # Whatever it is: the answer is safe, and the person can try again.
@@ -70,7 +73,7 @@ async def _work_on(interview_id: UUID, number: int, claim: UUID) -> None:
         log.error("turn_broken kind=%s at=%s:%s", type(error).__name__, place.name, place.lineno)
         result = "broken"
     if result not in ("ok", "claim_lost"):
-        await in_database(steps.save_failure, interview_id, claim, units)
+        await in_database(steps.save_failure, interview_id, claim, units, reasons)
     total = round((time.perf_counter() - start) * 1000)
     log.info(
         "turn result=%s model=%s judge_ms=%d bridge_ms=%d database_ms=%d total_ms=%d",

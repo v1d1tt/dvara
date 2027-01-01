@@ -1,24 +1,18 @@
-import { type UseQueryResult, useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useSignIn } from '../account/session'
 import { api, dataOf } from '../api/client'
+import { budgetQuery } from '../limits/budget'
 import { Button } from '../ui/Button'
-import { link } from '../ui/Page.css'
+import { asLink, button } from '../ui/Button.css'
+import { timeOf } from '../ui/clock'
+import { Wrong } from '../ui/Loaded'
+import { Sheet } from '../ui/Page'
+import * as page from '../ui/Page.css'
 import * as css from './HomePage.css'
 
-const clock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
-
 export function HomePage() {
-  const server = useQuery({
-    queryKey: ['health'],
-    queryFn: ({ signal }) => dataOf(api.GET('/api/health', { signal })),
-  })
-  const database = useQuery({
-    queryKey: ['health', 'database'],
-    queryFn: ({ signal }) => dataOf(api.GET('/api/health/database', { signal })),
-  })
-  const asking = server.isFetching || database.isFetching
-
+  const isPerson = useSignIn().data?.who === 'person'
   return (
     <>
       <div className={css.intro}>
@@ -29,76 +23,84 @@ export function HomePage() {
           for small teams that hire.
         </p>
       </div>
-      <section className={css.card} aria-labelledby="state">
-        <h2 id="state" className={css.cardName}>
-          Where the work stands
-        </h2>
-        <p className={css.sentence}>
-          You can practise now: an interview about concepts, with typed answers and follow-up
-          questions. Voice, coding and the report with scores do not exist yet.
-        </p>
-        <p className={css.way}>
-          <Link to="/practise" className={link}>
-            Practise an interview
-          </Link>
-        </p>
-        <div className={css.slip}>
-          <dl aria-live="polite" aria-busy={asking}>
-            <Row name="Server" of={server}>
-              {({ version }) => (
-                <>
-                  It answers. <small className={css.detail}>Version {version}</small>
-                </>
-              )}
-            </Row>
-            <Row name="Database" of={database}>
-              {({ answers, checked_at }) => (
-                <>
-                  {answers ? (
-                    'It answers.'
-                  ) : (
-                    <span className={css.problem}>It does not answer. Try again in a minute.</span>
-                  )}{' '}
-                  <small className={css.detail}>
-                    Checked at {clock.format(new Date(checked_at))}
-                  </small>
-                </>
-              )}
-            </Row>
-          </dl>
-          <div className={css.actions}>
-            <Button
-              look="light"
-              isPending={asking}
-              onPress={() => {
-                server.refetch()
-                database.refetch()
-              }}
-            >
-              {asking ? 'Checking' : 'Check again'}
-            </Button>
-          </div>
-        </div>
-      </section>
+      {isPerson ? <Practise /> : <TryOne />}
+      <div className={css.below}>
+        <Sheet title="Where the work stands">
+          <p>
+            You can practise now: an interview about concepts, with typed answers and follow-up
+            questions. Voice, coding and the report with scores do not exist yet.
+          </p>
+          <p>
+            <Link to="/status" className={page.link}>
+              See what works right now
+            </Link>
+          </p>
+        </Sheet>
+      </div>
     </>
   )
 }
 
-type RowProps<T> = { name: string; of: UseQueryResult<T>; children: (data: T) => ReactNode }
-
-function Row<T>({ name, of: { data, isError }, children }: RowProps<T>) {
+/** One question for a visitor. The same room, without an account. */
+function TryOne() {
+  const navigate = useNavigate()
+  // It also wakes the sleeping database, so the question comes faster after the press.
+  const budget = useQuery(budgetQuery)
+  const begin = useMutation({
+    mutationFn: () => dataOf(api.POST('/api/trial', { body: { type: 'concepts' } })),
+    onSuccess: ({ id }) => navigate({ to: '/interviews/$interview', params: { interview: id } }),
+  })
+  const emptyUntil = budget.data?.visitors === false && budget.data.new_at
   return (
-    <div className={css.row}>
-      <dt className={css.rowName}>{name}</dt>
-      <dd>
-        {isError ? (
-          <span className={css.problem}>No answer. Check your connection and try again.</span>
-        ) : data === undefined ? (
-          'Asking. The first answer can take some seconds.'
-        ) : (
-          children(data)
+    <section className={css.card} aria-labelledby="try">
+      <h2 id="try" className={css.cardName}>
+        Try one question
+      </h2>
+      <p className={css.sentence}>
+        Answer one question about a computer science concept. The interviewer asks again about what
+        you wrote. Then you see which points you explained.
+      </p>
+      <p className={css.facts}>
+        You type, and it takes at most 6 minutes. An AI model at Cloudflare reads your answers, so
+        write nothing private. We delete them within 24 hours.{' '}
+        <Link to="/privacy" className={page.link}>
+          Privacy
+        </Link>
+      </p>
+      {emptyUntil && (
+        <p role="status" className={css.note}>
+          The free questions for visitors are used up for today. New ones at {timeOf(emptyUntil)}.
+        </p>
+      )}
+      <div className={css.actions}>
+        {!emptyUntil && (
+          <Button look="main" isPending={begin.isPending} onPress={() => begin.mutate()}>
+            {begin.isPending ? 'Choosing a question' : 'Ask me a question'}
+          </Button>
         )}
-      </dd>
-    </div>
+        <Link to="/practise" className={page.link}>
+          {emptyUntil ? 'Sign in for a whole interview' : 'Or sign in for a whole interview'}
+        </Link>
+      </div>
+      <Wrong error={begin.error} />
+    </section>
+  )
+}
+
+function Practise() {
+  return (
+    <section className={css.card} aria-labelledby="practise">
+      <h2 id="practise" className={css.cardName}>
+        Practise
+      </h2>
+      <p className={css.sentence}>
+        Choose your topics, answer the questions, and read again what you said.
+      </p>
+      <div className={css.actions}>
+        <Link to="/practise" className={`${button.main} ${asLink}`}>
+          Practise an interview
+        </Link>
+      </div>
+    </section>
   )
 }

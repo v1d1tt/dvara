@@ -30,32 +30,39 @@ One row for each route: who can call it, what comes in, which limit it has, and 
 
 | Class | Limit |
 |---|---|
+| none | No counter: the answer needs no database, or the server saves it for 60 s |
 | read | 120 a minute for each caller |
 | write | 30 a minute for each caller |
 | open | 20 a minute for each IP address |
 | speech | 60 pieces a minute for each interview |
 | ai | 20 a minute for each caller, and the units of the budget |
 
+A caller is the person. Without a sign-in it is the interview of the cookie, or else the network address. Each call counts, also a refused one. Over the limit the answer is 429 with `Retry-After` and the same number in the body. A minute is a minute of the clock.
+
+The network address comes only from the header that Vercel writes itself (`x-vercel-forwarded-for`). The database gets a keyed hash of it. For IPv6 it is the hash of the first 64 bits.
+
+A start of an interview also needs units (ADR 0005), and it counts for the day: 2 interviews and 5 drills for a person, 3 questions for a network address.
+
 ## Public
 
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
-| GET /api/health | all | - | open | 1 |
-| GET /api/health/database | all | - | open, saved for 60 s | 1 |
-| GET /api/health/models | all | - | open, saved for 60 s | 5 |
-| GET /api/budget | all | - | open, saved for 60 s | 5 |
-| POST /api/trial | all | type | open, 1 a day | 5 |
+| GET /api/health | all | - | none | 1 |
+| GET /api/health/database | all | - | none, saved for 60 s | 1 |
+| GET /api/health/models | all | - | none, saved for 60 s | 5 |
+| GET /api/budget | all | - | none, saved for 60 s | 5 |
+| POST /api/trial | all | type | open, each day 1 for a browser and 3 for a network address | 5 |
 
 ## Sign-in
 
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
-| GET /api/sign-in | all | - | open | 2 |
+| GET /api/sign-in | all | - | none | 2 |
 | POST /_allauth/browser/v1/auth/provider/redirect | all | provider, way back | open | 2 |
 | GET /accounts/github/login/callback/ | all | code, state | open | 2 |
 | GET /accounts/google/login/callback/ | all | code, state | open | 2 |
 
-`GET /api/sign-in` says which sign-in ways are ready and if the caller is signed in. It also sets the cookie for the CSRF header.
+`GET /api/sign-in` says which sign-in ways are ready and if the caller is signed in. It also sets the cookie for the CSRF header. Without a sign-in it needs no database. Each page calls it, and a college can share one network address, so it has no counter.
 
 django-allauth answers the other three. The package has many more routes, for example for passwords, for a typed email and for mobile apps. They stay closed, and a test reads the list of the package to prove it.
 
@@ -78,7 +85,7 @@ This route signs anybody in as anybody, so that a test needs no GitHub and no Go
 | DELETE /api/me/sessions | newcomer | - | write | 2 |
 | DELETE /api/me/sign-ins/{way} | person | - | write | 2 |
 | POST /api/me/own-account | person | - | write | 5 |
-| GET /api/me/own-account/callback | person | code | write | 5 |
+| GET /api/me/own-account/callback | person | value, code | write | 5 |
 | DELETE /api/me/own-account | person | - | write | 5 |
 
 The switch for the Google service came with slice 3, together with the part that uses it.
@@ -112,6 +119,7 @@ The switch for the Google service came with slice 3, together with the part that
 | DELETE /api/interviews/{interview} | person who holds it | - | write | 3 |
 | POST /api/interviews/{interview}/start | holder | - | ai | 3 |
 | POST /api/interviews/{interview}/answers | holder | turn, text or skip, signals | ai | 3 |
+| PUT /api/interviews/{interview}/payer | person who holds it | own account or free units | write | 5 |
 | POST /api/interviews/{interview}/hint | holder | turn | ai | 3 |
 | POST /api/interviews/{interview}/end | holder | - | write | 3 |
 | POST /api/interviews/{interview}/continue | holder | - | ai, only after the AI failed | 3 |
@@ -120,7 +128,9 @@ The switch for the Google service came with slice 3, together with the part that
 | PUT /api/interviews/{interview}/drawing | holder | turn, drawing | write | 10 |
 | GET /api/interviews/{interview}/report | holder, but never a candidate | - | read | 8 |
 
-A call that does not fit the state changes nothing. It gets 409 with the current state, so the page can go on from there. No answer of these routes holds a point, a level or the reference text: the interviewer never says what is right.
+A call that does not fit the state changes nothing. It gets 409 with the current state, so the page can go on from there. No answer of these routes holds a point, a level or the reference text: the interviewer never says what is right. There is one exception: after the one question of a visitor, the answer names the points and says which ones were explained.
+
+`GET /api/me/own-account/callback` is a read that writes, because OpenRouter sends the browser there. A random value in the address does the work of the CSRF header: it belongs to one session, works once and only for 10 minutes.
 
 ## Practice
 
@@ -189,8 +199,7 @@ The token stands behind a `#` in the link (`/i#token`). A browser never sends th
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
 | GET /api/jobs/check-models | job | - | once a day | 5 |
-| GET /api/jobs/delete-old | job | - | once a day | 1 |
-| GET /api/jobs/close-stale | job | - | once a day | 5 |
+| GET /api/jobs/delete-old | job | - | twice a day | 1 |
 
 ## Attacks that the tests try
 

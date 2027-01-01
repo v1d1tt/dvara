@@ -7,14 +7,14 @@ with 120 answers. A changed word needs this test again.
 import logging
 import re
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from typing import Annotated, Any
 
 from pydantic import BaseModel, BeforeValidator, Field, ValidationError
 
 from ai.models import GEMINI, Mode, judges
-from ai.service import Failed, WrongForm, ask_cloudflare, ask_gemini
+from ai.service import Failed, WrongForm, ask_cloudflare, ask_gemini, ask_openrouter
 
 log = logging.getLogger(__name__)
 
@@ -62,14 +62,18 @@ class Judgement:
     false_sentence: int | None = None
     model: str = ""
     units: float = field(default=0, compare=False)
+    # The models that failed before this one answered.
+    failed: tuple[str, ...] = field(default=(), compare=False)
 
 
 class NobodyAnswered(Exception):
     """The judge and its backup failed."""
 
-    def __init__(self, units: float) -> None:
+    def __init__(self, units: float, failed: tuple[str, ...], reasons: tuple[str, ...]) -> None:
         super().__init__("no judge")
         self.units = units
+        self.failed = failed
+        self.reasons = reasons
 
 
 def shared_text(answered: Answered) -> str:
@@ -183,10 +187,12 @@ def text_prompt(answered: Answered) -> str:
     )
 
 
-async def text_model(model: str, answered: Answered, limit: float) -> Judgement:
-    text, units = await ask_cloudflare(
-        model, SYSTEM, text_prompt(answered), limit, temperature=0, max_tokens=2500
-    )
+async def text_model(model: str, answered: Answered, limit: float, key: str = "") -> Judgement:
+    prompt, more, units = text_prompt(answered), {"temperature": 0, "max_tokens": 2500}, 0.0
+    if key:
+        text = await ask_openrouter(key, model, SYSTEM, prompt, limit, **more)
+    else:
+        text, units = await ask_cloudflare(model, SYSTEM, prompt, limit, **more)
     found = re.search(r"\{.*\}", text, re.S)
     try:
         reply = TextReply.model_validate_json(found[0] if found else "")
@@ -206,21 +212,36 @@ async def text_model(model: str, answered: Answered, limit: float) -> Judgement:
 # The judge and its backup
 
 
-async def judge(answered: Answered, mode: Mode, google_service: bool) -> Judgement:
-    """A wrong form gets one more try. Every other failure goes to the backup at once."""
+async def judge(
+    answered: Answered,
+    mode: Mode,
+    google_service: bool,
+    key: str = "",
+    down: Collection[str] = (),
+) -> Judgement:
+    """A wrong form gets one more try. Every other failure goes to the backup at once.
+
+    With `key` the models run on the own account of the person, and only there. A model in `down`
+    failed a short time ago, so the other one goes first."""
     units = 0.0
-    for model, limit in zip(judges(mode, google_service), (FIRST_LIMIT, BACKUP_LIMIT), strict=True):
-        ask: Callable[[str, Answered, float], Awaitable[Judgement]] = (
-            gemini if model == GEMINI else text_model
-        )
+    failed: list[str] = []
+    reasons: list[str] = []
+    models = sorted(judges(mode, google_service, bool(key)), key=lambda model: model in down)
+    for model, limit in zip(models, (FIRST_LIMIT, BACKUP_LIMIT), strict=True):
         for _ in range(2):
             start = time.perf_counter()
             try:
-                result = await ask(model, answered, limit)
+                if model == GEMINI:
+                    result = await gemini(model, answered, limit)
+                else:
+                    result = await text_model(model, answered, limit, key)
             except WrongForm as error:
                 units += error.units
+                reasons.append(error.reason)
                 _log_failure(model, error, start)
             except Failed as error:
+                failed.append(model)
+                reasons.append(error.reason)
                 _log_failure(model, error, start)
                 break
             else:
@@ -230,8 +251,9 @@ async def judge(answered: Answered, mode: Mode, google_service: bool) -> Judgeme
                     result.false_sentence,
                     model,
                     units + result.units,
+                    tuple(failed),
                 )
-    raise NobodyAnswered(units)
+    raise NobodyAnswered(units, tuple(failed), tuple(reasons))
 
 
 def _log_failure(model: str, error: Failed, start: float) -> None:

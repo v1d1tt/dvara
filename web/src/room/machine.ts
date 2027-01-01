@@ -20,12 +20,15 @@ type Event =
   | { type: 'START' | 'TRY_AGAIN' | 'END' }
   | { type: 'ANSWER'; body: Answer }
   | { type: 'HINT'; turn: number }
+  | { type: 'PAY'; own: boolean }
 
 /** How long the page waits before it asks if the interviewer is ready. */
 const LOOK_AGAIN_MS = 2000
 
 /** The server answered and refused. In all other cases it is not reachable or broken. */
 const isOurs = (error: unknown) => error instanceof Problem && error.status < 500
+/** Too many calls: the same look works a minute later. */
+const isTooFast = (error: unknown) => error instanceof Problem && error.status === 429
 
 const HEARD = {
   type: 'hear',
@@ -89,7 +92,11 @@ export const room = setup({
           actions: HEARD,
         },
         onError: [
-          { guard: ({ event }) => isOurs(event.error), target: 'gone', actions: REFUSED },
+          {
+            guard: ({ event }) => isOurs(event.error) && !isTooFast(event.error),
+            target: 'gone',
+            actions: REFUSED,
+          },
           { target: 'offline', actions: REFUSED },
         ],
       },
@@ -125,7 +132,13 @@ export const room = setup({
       ],
     },
     ready: {
-      on: { START: { target: 'sending', actions: assign({ step: { do: 'start' } }) } },
+      on: {
+        START: { target: 'sending', actions: assign({ step: { do: 'start' } }) },
+        PAY: {
+          target: 'sending',
+          actions: assign({ step: ({ event }) => ({ do: 'pay', own: event.own }) }),
+        },
+      },
     },
     listening: {
       on: {
@@ -137,6 +150,10 @@ export const room = setup({
           target: 'sending',
           actions: assign({ step: ({ event }) => ({ do: 'hint', turn: event.turn }) }),
         },
+        PAY: {
+          target: 'sending',
+          actions: assign({ step: ({ event }) => ({ do: 'pay', own: event.own }) }),
+        },
         END: { target: 'sending', actions: assign({ step: { do: 'end' } }) },
       },
     },
@@ -146,6 +163,10 @@ export const room = setup({
     failed: {
       on: {
         TRY_AGAIN: { target: 'sending', actions: assign({ step: { do: 'continue' } }) },
+        PAY: {
+          target: 'sending',
+          actions: assign({ step: ({ event }) => ({ do: 'pay', own: event.own }) }),
+        },
         END: { target: 'sending', actions: assign({ step: { do: 'end' } }) },
       },
     },

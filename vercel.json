@@ -23,8 +23,18 @@
   ],
   "schedules": {
     "delete-old": {
-      "schedule": "0 20 * * *",
+      "schedule": "0 0 * * *",
       "path": "/api/jobs/delete-old",
+      "requestMethod": "GET"
+    },
+    "delete-old-again": {
+      "schedule": "0 12 * * *",
+      "path": "/api/jobs/delete-old",
+      "requestMethod": "GET"
+    },
+    "check-models": {
+      "schedule": "30 0 * * *",
+      "path": "/api/jobs/check-models",
       "requestMethod": "GET"
     }
   },
