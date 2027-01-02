@@ -3,9 +3,11 @@ import type { paths } from './schema'
 
 /** A sleeping server needs about 3 s, and a sleeping database a little more. */
 const TIME_LIMIT_MS = 15_000
-/** These wait for the models. The server itself stops after 50 s, and a draft after 60 s. */
+/** These wait for the models. The server itself stops after 50 s, and a draft after 60 s. A start
+ * can write questions first, and a part of the setup looks for facts. */
 const LONG_LIMIT_MS = 70_000
-const isLong = (url: string) => /\/(answers|continue|draft)$/.test(new URL(url).pathname)
+const isLong = (url: string) =>
+  /\/(answers|continue|draft|start|cv|job|repos)$/.test(new URL(url).pathname)
 /** The server stops to listen after 22 s. */
 const SPEECH_LIMIT_MS = 25_000
 const isSpeech = (url: string) => new URL(url).pathname.endsWith('/speech')

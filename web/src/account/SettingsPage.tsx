@@ -193,8 +193,9 @@ function WhoReads({ me }: { me: Me }) {
     <Sheet title="Who reads your practice answers">
       <p>
         With this switch on, Google Gemini looks which points your answer shows. Google can use the
-        text to make its products better, and people at Google can read it. With the switch off,
-        only Cloudflare reads your answers. Then the interviewer needs a little longer.
+        text to make its products better, and people at Google can read it. A question about your
+        own work can name your project, and Google gets it too. With the switch off, only Cloudflare
+        reads your answers. Then the interviewer needs a little longer.
       </p>
       <Check isSelected={isOn} onChange={(value) => save.mutate(value)}>
         Google may read my practice answers

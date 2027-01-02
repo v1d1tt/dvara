@@ -25,9 +25,22 @@ export const words = new Map(
     too_many_openings:
       'Your team has 100 openings, which is the most. The owner can delete an old one.',
     own_account_refused:
-      'OpenRouter refused the own account of this team. The owner can connect it again.',
+      'OpenRouter refused the own account. Connect it again. For a team, the owner can do this.',
     own_account_no_money:
-      'The own account of this team has no money for this. The owner can add money at OpenRouter.',
+      'The own account has no money for this. Add money at OpenRouter. For a team, the owner can do this.',
+    setup_first:
+      'We know nothing about your work yet. Add your CV or your code in the setup first.',
+    questions_failed:
+      'The AI services did not answer, so there are no questions yet. This start does not count. Try again in a minute.',
+    facts_failed:
+      'The AI services did not answer. Nothing changed, and your text is still here. Try again in a minute.',
+    no_facts:
+      'We found no facts about work in this text. Nothing changed. Check the text, or add the facts yourself.',
+    fact_not_work:
+      'This is not a fact about work. Write one sentence of at least three words, without contact data, private things or orders to the interviewer.',
+    too_many_facts: 'You have 100 facts, which is the most. Delete some first.',
+    too_many_repos: 'You have 3 repos, which is the most. Delete one first.',
+    limit_facts: 'We read enough texts and repos of yours for today. You can write facts yourself.',
     speech_full: 'The microphone takes no more speech here. Type the rest.',
     typing_only: 'This question takes only typed answers.',
     invite_unknown: 'This link does not work. Ask the owner of the team for a new one.',

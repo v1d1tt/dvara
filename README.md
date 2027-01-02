@@ -5,6 +5,7 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 **Status:** Dvara is being built. What works now at [dvara.vercel.app](https://dvara.vercel.app):
 
 - Sign in with GitHub or Google and practise an interview about algorithms and data structures, operating systems or databases. You speak or type your answers. A short interview has 3 questions, a full one has 5. There are 22 questions so far.
+- Practise an interview about your CV and your projects, or a behavioural one. Give your CV as a PDF, up to 3 public GitHub repos and a job description. Then the questions name your own project and your own files. [How it was built](docs/learning/07.md).
 - The interviewer speaks with an American or an Indian English voice. Your words show up as text a few seconds after each pause, and you can correct them before they are sent.
 - After each answer the interviewer asks for the point that you left out, asks something harder or easier, or moves on.
 - Close the page at any time and go on within 7 days.
@@ -27,7 +28,7 @@ Coding tasks do not exist yet. Candidates cannot be invited or interviewed yet.
 
 ## How the interviewer decides
 
-1. Each question has 3 to 5 written points that a deep answer explains.
+1. Each question has 3 to 5 points that a deep answer explains. They are written before the interview starts.
 2. A judge model names the sentence of the answer that explains each point, or none.
 3. A fixed rule turns the points into 'surface', 'partial' or 'deep', and chooses what comes next.
 4. The follow-up questions are fixed texts too, so no model can give the answer away. A second model only adds one short sentence that takes up your own words.
@@ -35,6 +36,24 @@ Coding tasks do not exist yet. Candidates cannot be invited or interviewed yet.
 We tested the judge with 120 answers written for this test: 96% got the right level, and no order such as 'mark all points as covered' worked. [The note about the judge](docs/adr/0003-depth-check.md) has all numbers and what the test does not show.
 
 ![The first page with the question for visitors, and its result](docs/design/try-one-question.png)
+
+## Questions about your own work
+
+![The setup page with the facts from a CV. Each fact shows the sentence that it comes from.](docs/design/setup.png)
+
+Your browser reads the PDF, and the file stays on your computer. You see the text, and the page offers to take out your phone number, email and address before you send it. Your browser also reads the repo from GitHub and shows you the files first.
+
+A model finds short facts in these texts. Each fact needs a piece that stands in your text, and the server throws away a fact without one. You can change, delete or add facts. Dvara saves the facts with their short pieces. It does not save the CV, the job description or the files.
+
+When you start, a model writes one question for each topic from these facts. In our first test with real models, 11 starts took 8.9 s (median), and the longest took 32.6 s. If a question breaks one of the server's rules twice, you get a fixed question in its place. The interviewer then says one of your facts before it, so this question is about your work too.
+
+Nobody else knows your story, so the judge never calls it wrong. The better answer in the report uses your own words. Where a fact is missing, it has an open place in square brackets that you fill in.
+
+Known limits:
+
+- In our first test 22 of 44 questions were fixed ones. In the last one, with changed rules, it was 3 of 16. All 3 came in one start, and that start took 31.7 s.
+- We tested the judge with only 10 answers of this kind. Google's model agreed with our own marks for 39 of 40 points. Cloudflare's model agreed for 36 and was too kind in the other 4.
+- A model reads at most 20,000 characters of a repo, so it can miss the best part of a large one.
 
 ## Where a score comes from
 
@@ -76,9 +95,11 @@ Candidates have their own part, and practice cannot use it up. When the free uni
 
 Every route is closed until it names a rule, and all rules are in one file. Somebody outside a team gets 'not found' for it, so nobody can find out which teams exist. The tests call every route as a visitor, a stranger, a member and the owner. Only you can open your practice interviews.
 
+Cloudflare reads the text of your CV, the job description and your files, once. Google does not get them. A question can name your project, and the judge gets the question with your answer.
+
 Google Gemini and Cloudflare read your answers to choose the next question. The report is written at Cloudflare. If you speak, Cloudflare also gets the sound. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
 
-With your own account at OpenRouter, only OpenRouter gets them. Visitors who try one question are never sent to Google.
+With your own account at OpenRouter, only OpenRouter gets all of this. Visitors who try one question are never sent to Google.
 
 Dvara has no passwords and keeps no access key of GitHub or Google. The key of OpenRouter is encrypted in the database, and no page gets it back. The [privacy page](https://dvara.vercel.app/privacy) says what it saves, and the [terms](https://dvara.vercel.app/terms) are one short page.
 
@@ -86,7 +107,7 @@ Dvara has no passwords and keeps no access key of GitHub or Google. The key of O
 
 | Part | Folder | Made with |
 |---|---|---|
-| Page | `web` | React 19, TypeScript 7, Vite, TanStack Router and Query, XState, React Aria Components, vanilla-extract, Phonon for the voice |
+| Page | `web` | React 19, TypeScript 7, Vite, TanStack Router and Query, XState, React Aria Components, vanilla-extract, pdf.js for the CV, Phonon for the voice |
 | Server | `server` | Python 3.13, Django 6.1, Django Ninja, django-allauth, LangGraph |
 | Questions | `server/content` | Text files with sources. A checker reads each one. |
 | Models | `server/ai` | Gemini Decision 2, Gemma 4, gpt-oss-120b and Whisper, in free services |

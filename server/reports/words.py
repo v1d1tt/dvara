@@ -2,6 +2,7 @@
 
 from ai.writer import Asked, Skill, Written
 from interviews.models import Turn
+from interviews.rules import OWN_WORK
 from reports.models import QuestionResult, SkillResult
 from reports.numbers import quote
 
@@ -43,4 +44,5 @@ def _asked(result: QuestionResult) -> Asked:
         ],
         false_claim=false is not None,
         false_sentence=quote(false, false.false_sentence) if false and false.false_sentence else "",
+        own_work=main.type in OWN_WORK,
     )

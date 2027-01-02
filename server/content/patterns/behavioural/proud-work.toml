@@ -1,0 +1,37 @@
+title = "Work that you are proud of"
+skill = "result"
+level = "internship"
+question = "Tell me about a piece of work that you are proud of. What did it change?"
+about = "What did this work change for other people or for you, and what was your own share in it?"
+reference = '''
+A strong answer names one piece of work and what was there before it.
+It makes clear what the person did, also when others helped.
+It names a change that somebody can see or measure, and explains why this matters to the person.
+'''
+[[points]]
+text = "Names one piece of work and how things were before it."
+ask = "What was it, and how were things before you did it?"
+[[points]]
+text = "Says what the person did themself."
+ask = "What exactly did you do in it?"
+[[points]]
+text = "Names a change that somebody can see or measure."
+ask = "What was different after it, and how do you know?"
+[[points]]
+text = "Explains why this work matters to the person."
+ask = "Why are you proud of this one and not of another one?"
+why = true
+
+[harder]
+question = "What in that piece of work would an expert criticise, and would they be right?"
+reference = '''
+A strong answer names a real weak place and not a hidden praise. It gives the reason why the person did it in that way at the time, and decides clearly whether the expert is right.
+'''
+points = [
+  "Names a real weak place in the work.",
+  "Decides whether the criticism is right, with a reason.",
+]
+
+[easier]
+question = "What did you build or finish last that somebody else used or saw?"
+points = [1, 2]

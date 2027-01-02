@@ -1,0 +1,38 @@
+title = "What you left out"
+skill = "choices"
+level = "internship"
+fits = "Any project of the person."
+question = "What did you leave out of {project} on purpose, and how did you decide that?"
+reference = '''
+A strong answer names one thing that the person wanted or that others expected, and that is not in the project.
+It gives the reason behind the decision, such as time, size or the needs of the users.
+It also says what the project loses without it, and when the person would add it.
+'''
+[[points]]
+text = "Names a concrete thing that is missing on purpose."
+ask = "Which feature did you think about and then not build?"
+[[points]]
+text = "Gives the reason for the decision, such as time, size or the needs of the users."
+ask = "What made you decide against it?"
+why = true
+[[points]]
+text = "Says what the project loses without it."
+ask = "What can people not do because it is missing?"
+why = true
+[[points]]
+text = "Says when the person would add it."
+ask = "What would have to happen before you add it?"
+
+[harder]
+question = "Which thing did you build into {project} that you would leave out today, and why?"
+reference = '''
+A strong answer names one thing that is in the project and is not worth its price. It says what this thing costs, for example in code, in time or in errors, and how the person noticed that hardly anybody needs it.
+'''
+points = [
+  "Names one part that is in the project and that the person would not build again.",
+  "Explains what this part costs, or how the person noticed that it is not needed.",
+]
+
+[easier]
+question = "Which features does {project} have, and which one did you build first?"
+points = [1]

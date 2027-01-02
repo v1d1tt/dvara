@@ -1,0 +1,38 @@
+title = "When a part fails"
+skill = "code"
+level = "internship"
+fits = "Any project of the person."
+question = "Which part of {project} can fail while somebody uses it, and what does your program do then?"
+reference = '''
+A strong answer names one real failure, such as a service that does not answer or an input that nobody expected.
+It describes what the program does in that moment, and what the user sees.
+It explains why the person handled it in this way, and is honest about a failure that is not handled yet.
+'''
+[[points]]
+text = "Names one concrete failure that can really happen in this project."
+ask = "What is one thing outside your control that can go wrong there?"
+[[points]]
+text = "Describes what the program does when it happens."
+ask = "What does your code do in that moment?"
+[[points]]
+text = "Explains why it is handled in this way."
+ask = "Why did you choose this reaction and not another one?"
+why = true
+[[points]]
+text = "Names a failure that the project does not handle yet."
+ask = "Which failure do you not handle yet?"
+why = true
+
+[harder]
+question = "How would you find out about a failure in {project} that happened last night, while nobody was watching?"
+reference = '''
+A strong answer says which traces the program leaves today, and is honest if there are none. It names what has to be written down so that somebody can find the cause later, and what must not be written there, such as private data.
+'''
+points = [
+  "Says what the project writes down today when something fails, or that it writes nothing.",
+  "Names what is needed to find the cause later.",
+]
+
+[easier]
+question = "Did {project} ever stop working while you used it? What did you see?"
+points = [1]

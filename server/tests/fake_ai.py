@@ -39,6 +39,59 @@ FILLED: dict[str, Any] = {
 }
 
 
+def found_in(prompt: str) -> dict[str, Any]:
+    """The made-up finder: each long line of a CV or a job is a fact, and one line of each file.
+    'Notes app: Built the search' has the subject 'Notes app'."""
+    mark = next(mark for mark in ("cv", "job", "code") if f"<{mark}>" in prompt)
+    source = prompt.split(f"<{mark}>\n")[1].split(f"\n</{mark}>")[0]
+    facts = []
+    if mark == "code":
+        name = prompt.split("Repo: ")[1].split("\n")[0].split("/")[-1]
+        for part in source.split("File: ")[1:]:
+            path, _, text = part.partition("\n")
+            line = max((one.strip() for one in text.split("\n")), key=len)
+            fact = {
+                "subject": name,
+                "kind": "code",
+                "text": "Does one step of the work in this file",
+            }
+            facts.append(fact | {"quote": line, "file": path, "text": f"{fact['text']} {path}"})
+    else:
+        for line in (one.strip() for one in source.split("\n")):
+            subject, _, text = line.rpartition(": ")
+            if len(text.split()) > 3:
+                kind = "need" if mark == "job" else "choice" if "chose" in text.lower() else "work"
+                facts.append({"subject": subject, "kind": kind, "text": text, "quote": line})
+    return {"facts": facts, "fields": ["db", "nonsense"] if mark == "job" else []}
+
+
+def question_about(prompt: str) -> dict[str, Any]:
+    """The made-up asker: a good question that names the project or the file."""
+    main = prompt.split("Ask about this: ")[1].split("\n")[0]
+    thing = main.partition(": ")[0] if ": " in main else main.partition(" [")[0]
+    is_code = "<code>" in prompt
+    if is_code:
+        thing += " and its file " + prompt.split("\nFile: ")[1].split("\n")[0].split("/")[-1]
+    texts = (
+        ["The first step reads the file", "A lock keeps two writers apart", "It fails when empty"]
+        if is_code
+        else ["Names the own part", "Gives one reason for it", "Says what it cost in the end"]
+    )
+    more = {"reference": "This code reads one file, and it " + "works " * 12} if is_code else {}
+    asks = ["What came first?", "What made you do it like this?", "And what about the price?"]
+    return {
+        "question": f"Think of {thing}. How did you do this part, and why did you do it like this?",
+        **more,
+        "points": [
+            {"text": text, "ask": ask, "why": n == 1}
+            for n, (text, ask) in enumerate(zip(texts, asks, strict=True))
+        ],
+        "harder": {"question": "What changes with ten times more people?", **more}
+        | {"points": texts[:2]},
+        "easier": {"question": "What does it do for its users?", "points": [1]},
+    }
+
+
 class FakeAI:
     """`judge`, `bridge` and `draft` say what happens. A test sets them, or `plays` for one model:
     it gives an answer, an error to raise, or the seconds that the service needs."""
@@ -53,6 +106,8 @@ class FakeAI:
         self.reason = "You left out why it happens, and that is the main part."
         self.plan = PLAN
         self.filled = FILLED
+        # What the finder gives. None: it reads the source like a simple program.
+        self.found: dict[str, Any] | None = None
         self.plays: dict[str, list[Play]] = {}
         self.calls: list[tuple[str, dict[str, Any], httpx.Request]] = []
 
@@ -62,7 +117,7 @@ class FakeAI:
         return [
             model
             for model, _, request in self.calls
-            if not is_bridge(request) and not is_writer(request)
+            if not any(fits(request) for fits in (is_bridge, is_writer, is_finder, is_asker))
         ]
 
     @property
@@ -81,6 +136,7 @@ class FakeAI:
         model = listener or body["model"]
         self.calls.append((model, body, request))
         kinds = {"bridge": is_bridge, "writer": is_writer, "draft": is_drafter}
+        kinds |= {"finder": is_finder, "asker": is_asker}
         kind = next((name for name, fits in kinds.items() if fits(request)), model)
         plays = self.plays.get(kind, [])
         if plays:
@@ -99,6 +155,11 @@ class FakeAI:
             return text(self.sentence, units=2)
         if kind == "writer":
             return text(self.writes(body), units=0 if request.url.host == "openrouter.ai" else 4)
+        if kind == "finder":
+            found = self.found or found_in(body["messages"][-1]["content"])
+            return text(json.dumps(found), units=20)
+        if kind == "asker":
+            return text(json.dumps(question_about(body["messages"][-1]["content"])), units=20)
         if kind == "draft":
             asked_for_plan = "<job_description>" in body["messages"][-1]["content"]
             return text(json.dumps(self.plan if asked_for_plan else self.filled), units=20)
@@ -120,7 +181,7 @@ class FakeAI:
         return httpx.Response(200, json={"answers": answers})
 
     def writes(self, body: dict[str, Any]) -> str:
-        count = body["messages"][-1]["content"].count("Reference answer (trusted)")
+        count = body["messages"][-1]["content"].count("\nWhat was said:")
         answers = {
             f"better_answer_{n}": f"{BETTER} This is answer {n}." for n in range(1, count + 1)
         }
@@ -146,6 +207,14 @@ def is_writer(request: httpx.Request) -> bool:
 
 def is_drafter(request: httpx.Request) -> bool:
     return b"write the guide for one job interview" in request.content
+
+
+def is_finder(request: httpx.Request) -> bool:
+    return b"You find facts for a practice job interview" in request.content
+
+
+def is_asker(request: httpx.Request) -> bool:
+    return b"You prepare a practice job interview" in request.content
 
 
 def text(content: str | None, units: float = 0) -> httpx.Response:

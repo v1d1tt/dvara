@@ -48,7 +48,9 @@ def no_threads(transactional_db: None) -> None:
 @pytest.fixture
 def room(make_person: MakePerson, monkeypatch: pytest.MonkeyPatch) -> MakeRoom:
     """`room()` is an interview of Asha that is started. Its questions are always the same."""
-    monkeypatch.setattr("interviews.steps.choose", lambda topics, used, count: OUTLINE[:count])
+    monkeypatch.setattr(
+        "interviews.steps.choose", lambda topics, used, count, *more: OUTLINE[:count]
+    )
     asha = make_person("asha")
     return lambda **options: Room(asha, **options)
 
@@ -732,7 +734,8 @@ def test_the_choices_hold_only_fields_with_cards(make_person: MakePerson) -> Non
     assert [one["field"] for one in choices["fields"]] == list(fields())
     for one in choices["fields"]:
         assert one["cards"] == len(topics_of([one["field"]])) > 0
-    assert [(one["questions"], one["minutes"]) for one in choices["lengths"]] == [(3, 12), (5, 25)]
+    lengths = choices["types"][0]["lengths"]
+    assert [(one["questions"], one["minutes"]) for one in lengths] == [(3, 12), (5, 25)]
 
 
 def test_a_later_change_of_a_card_changes_no_old_interview(

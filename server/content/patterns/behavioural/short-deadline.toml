@@ -1,0 +1,38 @@
+title = "Too little time"
+skill = "steps"
+level = "internship"
+question = "Tell me about a time when you had too little time for a piece of work. What did you do?"
+about = "Tell me about a moment in this work when you had too little time. What did you do?"
+reference = '''
+A strong answer names the work, the date and why the time was short.
+It says what the person did first and what they left out, with a reason for this order.
+It tells what was ready in the end, and what the short time did to the quality.
+'''
+[[points]]
+text = "Names the work and why the time was too short."
+ask = "What had to be ready, and how much time did you have?"
+[[points]]
+text = "Says what the person did first and what they left out."
+ask = "What did you do first, and what did you leave out?"
+[[points]]
+text = "Gives the reason for this order."
+ask = "How did you decide what was most important?"
+why = true
+[[points]]
+text = "Says what was ready in the end, and what it cost."
+ask = "What was ready in the end, and what suffered?"
+why = true
+
+[harder]
+question = "What did you have to repair later because of that short time, and was it still the right decision?"
+reference = '''
+A strong answer names one thing that the short time broke or left open, and what the repair cost. It then judges the old decision with this in mind, and does not only defend it.
+'''
+points = [
+  "Names one thing that had to be repaired or stayed open.",
+  "Judges the old decision honestly, with a reason.",
+]
+
+[easier]
+question = "When did you last work on something until the very last day? What was it?"
+points = [1]

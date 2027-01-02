@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from django.db import transaction
 from django.test import Client
+from django.utils.timezone import now
 
 from accounts.models import Person
 from config.api import api
@@ -14,6 +15,7 @@ from config.schemas import Input
 from hiring.models import Opening
 from interviews.models import Interview
 from interviews.steps import create
+from practice.models import Fact, Repo
 from teams.models import MemberInvite, Membership, Team
 from tests.conftest import MakePerson, browser
 from tests.test_routes import operations_of, who_can_call
@@ -41,11 +43,13 @@ class World:
     invite: MemberInvite
     interview: Interview
     opening: Opening
+    repo: Repo
+    fact: Fact
 
     def address(self, path: str, person: Person) -> str:
         ids = {"team": self.blue.id, "person": person.id, "invite": self.invite.id}
         ids["interview"] = self.interview.id
-        ids["opening"] = self.opening.id
+        ids |= {"opening": self.opening.id, "repo": self.repo.id, "fact": self.fact.id}
         values = {"way": "github"} | {name: str(value) for name, value in ids.items()}
         return re.sub(r"{(?:\w+:)?(\w+)}", lambda found: values[found[1]], path)
 
@@ -68,7 +72,9 @@ def world(make_person: MakePerson, monkeypatch: pytest.MonkeyPatch) -> World:
     invite = MemberInvite.objects.create(team=blue, token_hash="h", create_key=uuid4())
     interview = create(asha, uuid4(), "short", ["dsa"])
     opening = Opening.objects.create(team=blue, title="Developer", create_key=uuid4())
-    return World(blue, asha, ravi, mia, invite, interview, opening)
+    repo = Repo.objects.create(person=asha, name="asha/notes", commit="a" * 40, read_at=now())
+    fact = Fact.objects.create(person=asha, source="repo", repo=repo, text="Sorts the notes")
+    return World(blue, asha, ravi, mia, invite, interview, opening, repo, fact)
 
 
 def call(client: Client, method: str, address: str) -> tuple[int, str]:

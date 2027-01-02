@@ -1,0 +1,38 @@
+title = "The shape of the data"
+skill = "choices"
+level = "internship"
+fits = "Any project of the person."
+question = "How does {project} keep its data, and why did you choose this way?"
+reference = '''
+A strong answer names the kind of data and where it is kept, for example in tables, in files or only in memory.
+It gives a reason that fits this project, such as how the data is read or how much there is.
+It names another way that was possible, and what the choice makes slow or difficult.
+'''
+[[points]]
+text = "Describes which data there is and where the project keeps it."
+ask = "Which data does {project} have, and where does it live?"
+[[points]]
+text = "Gives a reason for this way that fits the project."
+ask = "What about {project} made this way a good fit?"
+why = true
+[[points]]
+text = "Names another way that was possible."
+ask = "How else could you have kept this data?"
+[[points]]
+text = "Says what this way makes slow, difficult or risky."
+ask = "What is hard to do with the data in this form?"
+why = true
+
+[harder]
+question = "What happens to the data of {project} when two people change the same thing at the same moment?"
+reference = '''
+A strong answer follows the two changes step by step in this project, and says which one wins or what gets lost. It then says if that is acceptable here, or how the person would prevent it.
+'''
+points = [
+  "Follows both changes and says what really happens in this project.",
+  "Judges if that is acceptable here, or says how to prevent it.",
+]
+
+[easier]
+question = "Which things does {project} have to remember between two visits?"
+points = [1]

@@ -54,6 +54,11 @@ const routes = [
   createRoute({ ...route, path: '/practise', component: PractisePage }),
   createRoute({
     ...route,
+    path: '/setup',
+    component: lazyRouteComponent(() => import('./student/setup/SetupPage'), 'SetupPage'),
+  }),
+  createRoute({
+    ...route,
     path: '/interviews/$interview',
     component: lazyRouteComponent(() => import('./room/RoomPage'), 'RoomPage'),
   }),

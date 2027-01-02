@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { asked, notAsked, report, skill } from './made-up'
-import { calculation, type Next, nextOf, ruleOf, summaryOf } from './report'
+import { calculation, hasGap, type Next, nextOf, ruleOf, summaryOf } from './report'
 
 const scores = (...all: (number | null)[]) =>
   skill({
@@ -70,4 +70,13 @@ it.each<[string, Parameters<typeof report>[0], Next]>([
   ['the account is empty', { ...open, failed: true, own_account_problem: 'no_money' }, 'ask'],
 ])('when %s', (_, change, next) => {
   expect(nextOf(report(change))).toBe(next)
+})
+
+it.each([
+  ['It was [say here how much faster] than before.', true],
+  ['[Add this from your own work: names the part that you built]', true],
+  ['The loop reads a[i] and then b[i + 1] until the end.', false],
+  ['An index is a sorted copy of a column.', false],
+])('finds the open place in: %s', (answer, has) => {
+  expect(hasGap(answer)).toBe(has)
 })

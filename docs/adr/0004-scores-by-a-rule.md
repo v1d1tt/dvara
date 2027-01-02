@@ -48,6 +48,8 @@ The judge finds which sentence shows which point ([0003](0003-depth-check.md)). 
 
 The writer gets the reference, the two lists of points and what was said. It never gets the number: it gets a sentence for it. The server checks its words. A text with a score, a link or a missing part is refused. Its reason must not say the opposite of the number. So when no point was found, a sentence such as 'You explained ...' is taken out, and when every point was shown, a sentence such as 'You did not mention ...'.
 
+**For the own work** (slice 7) the writer has no reference with facts. It shows only the form of a better answer, with the words of the person. Where a fact is missing, it writes an open place, for example '[say here how much faster it was]'. The server takes out each sentence with a number or a name that nobody said. If a point is missing and there is no open place, the server adds one. The same table gives the score.
+
 Human raters use the same table, so that people and AI can be compared.
 
 ## What never counts

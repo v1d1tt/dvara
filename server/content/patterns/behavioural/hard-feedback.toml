@@ -1,0 +1,36 @@
+title = "Criticism that was hard to hear"
+skill = "learned"
+level = "internship"
+question = "Tell me about a time when somebody criticised your work. What did you do with it?"
+reference = '''
+A strong answer repeats the criticism fairly, and says from whom it came.
+It is honest about the first feeling, and explains what the person found right or wrong in it.
+It names a concrete change in the work or in the way of working after it.
+'''
+[[points]]
+text = "Names the work and what the other person criticised."
+ask = "What exactly did they say about your work?"
+[[points]]
+text = "Says what was right or wrong in the criticism, with a reason."
+ask = "What was right or wrong in what they said, and why?"
+why = true
+[[points]]
+text = "Names a concrete change after it."
+ask = "What did you change after that?"
+[[points]]
+text = "Says how the person deals with criticism since then."
+ask = "What do you do differently today when somebody criticises you?"
+
+[harder]
+question = "How do you tell useful criticism from criticism that you should not follow?"
+reference = '''
+A strong answer gives a sign that helps to decide, such as a concrete example in the criticism or what the other person knows. It uses a real case in which the person did not follow a criticism, and says what came of it.
+'''
+points = [
+  "Names a sign that helps to decide, with a reason.",
+  "Gives a real case in which the person did not follow a criticism.",
+]
+
+[easier]
+question = "Who looked at your work last, and what did they say?"
+points = [1]

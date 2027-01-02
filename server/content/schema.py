@@ -170,13 +170,16 @@ class Card(Strict):
 
 
 class Pattern(Strict):
-    """A CV question with places for facts, or a behavioural question."""
+    """A CV question with places for facts, or a behavioural question. The interviewer says a
+    fact of the person before it, for example 'From your CV: Built the search.'"""
 
     title: Title
     skill: str
     level: Level
     fits: Annotated[Plain, AfterValidator(words(3, 25))] | None = None
     question: Spoken
+    # A behavioural question in its form after a fact. Empty: it does not fit to every fact.
+    about: Spoken | None = None
     reference: ShortAnswer
     points: Points
     harder: Harder

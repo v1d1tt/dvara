@@ -1,0 +1,38 @@
+title = "Something that went wrong"
+skill = "learned"
+level = "internship"
+question = "Tell me about something that went wrong because of you. What did you learn from it?"
+about = "What went wrong in this work because of you, and what did you learn from it?"
+reference = '''
+A strong answer names one real mistake and its effect, without putting it on other people.
+It explains how the mistake could happen.
+It says what the person did to repair it, and one thing that they do differently since then.
+'''
+[[points]]
+text = "Names one real mistake of the person and its effect."
+ask = "What went wrong, and what was your part in it?"
+[[points]]
+text = "Explains how the mistake could happen."
+ask = "What did you not see at that time, so that it could happen?"
+why = true
+[[points]]
+text = "Says what the person did to repair it."
+ask = "What did you do when you noticed it?"
+[[points]]
+text = "Names one thing that the person does differently since then."
+ask = "What do you do differently today because of it?"
+why = true
+
+[harder]
+question = "When did your new way of working help you the last time, and when does it cost you too much?"
+reference = '''
+A strong answer gives a later real case where the lesson helped. It also names a situation where the new habit is too slow or not needed, so that it is clear that the person thinks and does not only follow a rule.
+'''
+points = [
+  "Gives a later real case where the lesson helped.",
+  "Names a situation where the new habit is not worth its price.",
+]
+
+[easier]
+question = "What did not work at the first try in the last months? What was it?"
+points = [1]

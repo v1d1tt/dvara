@@ -1,0 +1,37 @@
+title = "Your own part"
+skill = "own-part"
+level = "internship"
+fits = "Any project of the person."
+question = "Which part of {project} did you build yourself, and what came from other people or from a library?"
+reference = '''
+A strong answer draws a clear line. It names the parts that the person built, and the parts that came from a team, a course or a library.
+It describes one own part close enough that only the person who built it could say it.
+It is honest about help, and says what was hard about the own part.
+'''
+[[points]]
+text = "Names the parts that the person built themself."
+ask = "Which parts did you write with your own hands?"
+[[points]]
+text = "Names what came from other people, from a course or from a library."
+ask = "What did you take from others, for example from a library or a course?"
+[[points]]
+text = "Describes one own part in detail, so that it is clear how it works."
+ask = "Take one part that you built. What happens in it, step by step?"
+[[points]]
+text = "Explains what was hard about the own part, and why."
+ask = "What was the hardest thing about your own part, and why was it hard?"
+why = true
+
+[harder]
+question = "If you had to build {project} again without the help of anybody, which part would stop you first, and why?"
+reference = '''
+A strong answer names one concrete part that came from others, and not a polite general word. It explains what the person does not know about it yet, and how they would learn it or go around it.
+'''
+points = [
+  "Names one concrete part that the person could not build alone today, with a reason.",
+  "Says how the person would close this gap, with a concrete first step.",
+]
+
+[easier]
+question = "What does {project} do, and what did you work on in it?"
+points = [1]

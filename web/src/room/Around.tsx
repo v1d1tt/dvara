@@ -75,19 +75,33 @@ export function Closed({ now, send }: Props) {
 
 type BeforeProps = Props & { interview: Interview; choice: ReturnType<typeof useVoiceChoice> }
 
+const names: Record<Interview['type'], string> = {
+  concepts: 'Concepts interview',
+  cv: 'CV and project interview',
+  behavioural: 'Behavioural interview',
+}
+
 export function Before({ now, send, interview, choice }: BeforeProps) {
-  const { skills, minutes } = interview
+  const { skills, minutes, type } = interview
+  const isStarting = now.context.step.do === 'start' && now.matches({ interview: 'sending' })
+  const isWriting = type !== 'concepts' && (isStarting || interview.is_preparing)
   const count = skills.length === 1 ? 'One question' : `${skills.length} questions`
   const isOffline = now.matches({ interview: 'offline' })
   const needsMicrophone = choice.isOn && !now.matches({ voice: { on: 'waiting' } })
   return (
     <Plain>
       <PageTitle note={`${count}, at most ${minutes} minutes. ${topics(skills)}.`}>
-        Concepts interview
+        {names[type]}
       </PageTitle>
       <Sheet title="How it works">
         <ul className={page.list}>
           <li>The interviewer asks again about what you said.</li>
+          {type !== 'concepts' && (
+            <li>
+              The questions are about your own work. They are written from your facts when you press
+              'Start', and they do not change after that.
+            </li>
+          )}
           <li>Nobody tells you during the interview if an answer is right or wrong.</li>
           <li>You can ask for a hint, skip a question or end the interview at any time.</li>
           <li>
@@ -125,6 +139,10 @@ export function Before({ now, send, interview, choice }: BeforeProps) {
           )}
           <Ways now={now} send={send} interview={interview} />
         </div>
+        <p role="status">
+          {isWriting &&
+            'Your questions are being written. This takes about 15 seconds. You can leave this page and come back.'}
+        </p>
         <Wrong error={now.context.error} />
       </Setup>
     </Plain>

@@ -12,6 +12,9 @@ from typing import Literal
 type Depth = Literal["surface", "partial", "deep"]
 type FollowUp = Literal["harder", "missing_point", "easier"]
 type EndReason = Literal["all_questions", "time", "person", "end_date"]
+type Type = Literal["concepts", "cv", "behavioural"]
+# The questions of these types are about the person's own work, and only the person knows it.
+OWN_WORK: frozenset[str] = frozenset({"cv", "behavioural"})
 type Length = Literal["short", "full", "one"]
 
 MAX_FOLLOW_UPS = 2
@@ -30,7 +33,11 @@ class Plan:
 
 
 # 'one' is for a single question: the trial of a visitor.
-PLANS: dict[Length, Plan] = {"short": Plan(3, 12), "full": Plan(5, 25), "one": Plan(1, 6)}
+PLANS: dict[Type, dict[Length, Plan]] = {
+    "concepts": {"short": Plan(3, 12), "full": Plan(5, 25), "one": Plan(1, 6)},
+    "cv": {"short": Plan(2, 12), "full": Plan(4, 25)},
+    "behavioural": {"short": Plan(2, 10), "full": Plan(4, 20)},
+}
 
 
 # The answer

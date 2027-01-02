@@ -1,0 +1,38 @@
+title = "Two good ways"
+skill = "reasons"
+level = "internship"
+question = "Tell me about a decision where two ways both looked good. How did you choose?"
+about = "Tell me about one decision in this work where two ways both looked good. How did you choose?"
+reference = '''
+A strong answer names the decision and both ways.
+It says what mattered most at that time, and how each way did on that.
+It names what the person gave up with the choice, and if it looks right today.
+'''
+[[points]]
+text = "Names the decision and both ways."
+ask = "Which two ways did you have?"
+[[points]]
+text = "Says what mattered most for the choice, and why."
+ask = "What was most important to you in that choice, and why?"
+why = true
+[[points]]
+text = "Names what the person gave up with the choice."
+ask = "What did you lose because you did not take the other way?"
+why = true
+[[points]]
+text = "Says how the choice turned out."
+ask = "How did it turn out?"
+
+[harder]
+question = "If you had to make that choice again with half of the time, what would you look at first?"
+reference = '''
+A strong answer names the one piece of information that decided most. It says which part of the old search was not needed, and what risk remains when one decides faster.
+'''
+points = [
+  "Names the one thing that decides most.",
+  "Names the risk of a faster decision.",
+]
+
+[easier]
+question = "What is the last thing that you had to choose for a project or a course? What did you take?"
+points = [1]

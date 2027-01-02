@@ -667,6 +667,148 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/practice/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Profile */
+        get: operations["practice_api_show_profile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Plan */
+        put: operations["practice_api_save_plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Read Cv */
+        put: operations["practice_api_read_cv"];
+        post?: never;
+        /** Delete Cv */
+        delete: operations["practice_api_delete_cv"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Read Job */
+        put: operations["practice_api_read_job"];
+        post?: never;
+        /** Delete Job */
+        delete: operations["practice_api_delete_job"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/repos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Repo */
+        post: operations["practice_api_read_repo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/repos/{repo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Repo */
+        delete: operations["practice_api_delete_repo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Fact */
+        post: operations["practice_api_add_fact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/practice/facts/{fact}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Fact */
+        delete: operations["practice_api_delete_fact"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Fact
+         * @description From now on it is the word of the person, and it counts more than the source.
+         */
+        patch: operations["practice_api_change_fact"];
+        trace?: never;
+    };
     "/api/jobs/delete-old": {
         parameters: {
             query?: never;
@@ -1316,6 +1458,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            type: components["schemas"]["Type"];
             state: components["schemas"]["State"];
             length: components["schemas"]["Length"];
             /** Skills */
@@ -1337,6 +1480,8 @@ export interface components {
             own_account: boolean;
             /** Turns */
             turns: components["schemas"]["TurnOut"][];
+            /** Is Preparing */
+            is_preparing: boolean;
             /** Can Go On */
             can_go_on: boolean;
             /** Seconds Left */
@@ -1381,6 +1526,8 @@ export interface components {
             /** Answered */
             answered: boolean;
         };
+        /** @enum {string} */
+        Type: "concepts" | "cv" | "behavioural";
         /** TrialIn */
         TrialIn: {
             /**
@@ -1396,8 +1543,8 @@ export interface components {
         Choices: {
             /** Fields */
             fields: components["schemas"]["FieldOut"][];
-            /** Lengths */
-            lengths: components["schemas"]["LengthOut"][];
+            /** Types */
+            types: components["schemas"]["TypeOut"][];
             today: components["schemas"]["Today"];
             /** Own Account */
             own_account: boolean;
@@ -1438,6 +1585,14 @@ export interface components {
              */
             new_at: string;
         };
+        /** TypeOut */
+        TypeOut: {
+            type: components["schemas"]["Type"];
+            /** Lengths */
+            lengths: components["schemas"]["LengthOut"][];
+            /** Is Ready */
+            is_ready: boolean;
+        };
         /** InterviewPage */
         InterviewPage: {
             /** Interviews */
@@ -1452,6 +1607,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            type: components["schemas"]["Type"];
             state: components["schemas"]["State"];
             length: components["schemas"]["Length"];
             /** Skills */
@@ -1488,18 +1644,14 @@ export interface components {
              * Format: uuid
              */
             key: string;
-            /**
-             * Type
-             * @constant
-             */
-            type: "concepts";
+            type: components["schemas"]["Type"];
             /**
              * Length
              * @enum {string}
              */
             length: "short" | "full";
             /** Fields */
-            fields: string[];
+            fields?: string[];
         };
         /** AnswerIn */
         AnswerIn: {
@@ -1697,6 +1849,141 @@ export interface components {
              * @enum {string}
              */
             depth: "" | "surface" | "partial" | "deep";
+        };
+        /** FactOut */
+        FactOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            source: components["schemas"]["Source"];
+            /** Repo */
+            repo: string | null;
+            /** File */
+            file: string;
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+            /** Quote */
+            quote: string;
+            /** By Person */
+            by_person: boolean;
+        };
+        /** @enum {string} */
+        Level: "internship" | "graduate" | "experienced";
+        /** ProfileOut */
+        ProfileOut: {
+            /** Interview Date */
+            interview_date: string | null;
+            level: components["schemas"]["Level"] | null;
+            /** Minutes Per Day */
+            minutes_per_day: number | null;
+            /** Cv Read At */
+            cv_read_at: string | null;
+            /** Job Read At */
+            job_read_at: string | null;
+            /** Repos */
+            repos: components["schemas"]["RepoOut"][];
+            /** Most Repos */
+            most_repos: number;
+            /** Facts */
+            facts: components["schemas"]["FactOut"][];
+            today: components["schemas"]["SourcesToday"];
+        };
+        /** RepoOut */
+        RepoOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Commit */
+            commit: string;
+            /** Files */
+            files: string[];
+            /**
+             * Read At
+             * Format: date-time
+             */
+            read_at: string;
+        };
+        /** @enum {string} */
+        Source: "cv" | "repo" | "job";
+        /**
+         * SourcesToday
+         * @description How many sources the finder read on this UTC day.
+         */
+        SourcesToday: {
+            /** Read */
+            read: number;
+            /** Limit */
+            limit: number;
+            /**
+             * New At
+             * Format: date-time
+             */
+            new_at: string;
+        };
+        /** PlanIn */
+        PlanIn: {
+            /** Interview Date */
+            interview_date: string | null;
+            level: components["schemas"]["Level"] | null;
+            /** Minutes Per Day */
+            minutes_per_day: number | null;
+        };
+        /** CvIn */
+        CvIn: {
+            /** Text */
+            text: string;
+        };
+        /** JobIn */
+        JobIn: {
+            /** Text */
+            text: string;
+        };
+        /** FileIn */
+        FileIn: {
+            /** Path */
+            path: string;
+            /** Text */
+            text: string;
+        };
+        /** RepoIn */
+        RepoIn: {
+            /** Name */
+            name: string;
+            /** Commit */
+            commit: string;
+            /** Files */
+            files: components["schemas"]["FileIn"][];
+        };
+        /** FactIn */
+        FactIn: {
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Text */
+            text: string;
+            source: components["schemas"]["Source"];
+            /** Repo */
+            repo?: string | null;
+        };
+        /** FactChange */
+        FactChange: {
+            /**
+             * Subject
+             * @default
+             */
+            subject: string;
+            /** Text */
+            text: string;
         };
         /** Deleted */
         Deleted: {
@@ -2921,6 +3208,254 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+        };
+    };
+    practice_api_show_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    practice_api_save_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    practice_api_read_cv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    practice_api_delete_cv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    practice_api_read_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    practice_api_delete_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    practice_api_read_repo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RepoIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    practice_api_delete_repo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                repo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    practice_api_add_fact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
+                };
+            };
+        };
+    };
+    practice_api_delete_fact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fact: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    practice_api_change_fact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fact: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactOut"];
                 };
             };
         };

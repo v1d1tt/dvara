@@ -22,12 +22,12 @@ from django.utils import timezone
 from ai.models import Mode
 from config.problems import Problem
 from interviews.models import Interview
-from interviews.rules import PLANS, Length
+from interviews.rules import OWN_WORK, PLANS, Length, Type
 from limits.address import hidden
 from limits.models import Reservation, Start
 
 type Group = Literal["candidates", "students", "visitors"]
-type Kind = Literal["interview", "drill", "trial", "draft", "own_draft"]
+type Kind = Literal["interview", "drill", "trial", "draft", "own_draft", "facts", "own_facts"]
 
 
 @dataclass(frozen=True)
@@ -58,11 +58,22 @@ KINDS: dict[Mode, Kind] = {
 }
 # Starts in one UTC day: for a person, for the network address of visitors, and for drafts of a
 # guide for a team and for a member. An own account has no budget, and still an end for each team.
-STARTS: dict[Kind, int] = {"interview": 2, "drill": 5, "trial": 3, "draft": 5, "own_draft": 20}
+# 'facts' is one source that the finder reads for a person: a CV, a job or a repo.
+STARTS: dict[Kind, int] = {
+    "interview": 2,
+    "drill": 5,
+    "trial": 3,
+    "draft": 5,
+    "own_draft": 20,
+    "facts": 10,
+    "own_facts": 40,
+}
 
 # One typed answer used 6.2 units with the judge Gemma (`docs/learning/03.md`). This leaves room
 # for long answers, a second try and the backup.
 UNITS_FOR_A_TYPED_ANSWER = 20
+# 20 for one try of the model, and one in four needs a second one (`docs/learning/07.md`).
+UNITS_FOR_A_WRITTEN_QUESTION = 25
 ANSWERS_FOR_A_QUESTION = 3  # A main question and two follow-ups.
 # The writer makes one call for each skill, and an interview has at most 5 skills.
 UNITS_FOR_A_REPORT = 100
@@ -72,6 +83,9 @@ UNITS_BY_VOICE: dict[Length, int] = {"full": 1_600, "short": 800, "one": 250}
 # One draft of a guide. 10 real job descriptions used 114 to 136 units (`docs/learning/13.md`).
 DRAFT_UNITS = 150
 
+# The finder reads one source. A repo is the largest one (`docs/learning/07.md`).
+FACTS_UNITS = 150
+
 # After the last answer. An interview stays open for 7 days, and a forgotten one must not block
 # the pot for a week.
 LIFE = timedelta(minutes=60)
@@ -80,10 +94,13 @@ LIFE = timedelta(minutes=60)
 GRACE = timedelta(seconds=60)
 
 
-def amount(length: Length, by_voice: bool = False) -> int:
+def amount(length: Length, by_voice: bool = False, type: Type = "concepts") -> int:
     if by_voice:
         return UNITS_BY_VOICE[length]
-    return PLANS[length].questions * ANSWERS_FOR_A_QUESTION * UNITS_FOR_A_TYPED_ANSWER
+    each = ANSWERS_FOR_A_QUESTION * UNITS_FOR_A_TYPED_ANSWER
+    if type in OWN_WORK:
+        each += UNITS_FOR_A_WRITTEN_QUESTION
+    return PLANS[type][length].questions * each
 
 
 def today() -> date:
@@ -162,9 +179,12 @@ def reserve(
     old = Reservation.objects.filter(interview=interview).first()
     used = old.used if old else 0
     length: Length = interview.length  # type: ignore[assignment]
-    wanted = amount(length, by_voice) if units is None else units
+    type: Type = interview.type  # type: ignore[assignment]
+    wanted = amount(length, by_voice, type) if units is None else units
     if not has_room(group, max(wanted - used, 0), but=interview.id):
-        can_type = by_voice and has_room(group, max(amount(length) - used, 0), but=interview.id)
+        can_type = by_voice and has_room(
+            group, max(amount(length, type=type) - used, 0), but=interview.id
+        )
         raise Problem(429, "voice_pot_empty" if can_type else "pot_empty", until_next_day())
     Reservation.objects.update_or_create(
         interview=interview,
@@ -222,6 +242,25 @@ def start_own_draft(team_id: UUID, mark: UUID) -> None:
 def forget_draft(mark: UUID) -> None:
     """A draft that cost nothing does not count."""
     Start.objects.filter(interview__in=_draft_marks(mark).values()).delete()
+
+
+@transaction.atomic
+def start_facts(email: str, mark: UUID, own_account: bool) -> None:
+    """Counts one source that the finder reads, or raises the reason why not. It reserves nothing:
+    it takes its units only while a full interview still fits into the pot after it."""
+    _lock(STUDENTS)
+    kind: Kind = "own_facts" if own_account else "facts"
+    who = hidden("person", email)
+    if starts_today(who, kind) >= STARTS[kind]:
+        raise Problem(429, "limit_facts", until_next_day())
+    if not own_account and not has_room("students", FACTS_UNITS + amount("full")):
+        raise Problem(429, "pot_empty", until_next_day())
+    Start.objects.create(day=today(), who=who, kind=kind, interview=hidden("facts", str(mark)))
+
+
+def forget_facts(mark: UUID) -> None:
+    """Nobody read the source, so it does not count."""
+    Start.objects.filter(interview=hidden("facts", str(mark))).delete()
 
 
 def keep(interview: Interview) -> None:

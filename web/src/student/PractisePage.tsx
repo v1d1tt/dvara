@@ -26,6 +26,7 @@ import * as css from '../ui/Page.css'
 
 type Choices = components['schemas']['Choices']
 type Length = 'short' | 'full'
+type Type = components['schemas']['TypeOut']['type']
 type Line = components['schemas']['InterviewWithScores']
 
 const choicesQuery = queryOptions({
@@ -44,7 +45,7 @@ const listQuery = (page: number) =>
 export function PractisePage() {
   return (
     <>
-      <PageTitle note="An interviewer asks about your topics, reads your answer and asks again about what you said.">
+      <PageTitle note="An interviewer asks about your topics or your own work, reads your answer and asks again about what you said.">
         Practise
       </PageTitle>
       <PersonOnly>
@@ -98,7 +99,8 @@ function WhereItGoes() {
         <li>
           AI services read each answer, to choose the next question: Google Gemini and Cloudflare.
           At the end Cloudflare reads all answers again, to explain your report. They get the
-          questions and your answers, but not your name or email address.
+          questions and your answers, but not your name or email address. A question about your own
+          work can name your project.
         </li>
         <li>
           Google can use the text to make its products better, and people at Google can read it. Do
@@ -153,19 +155,41 @@ function Today({ choices: { today, own_account } }: { choices: Choices }) {
   )
 }
 
+const types: Record<Type, { name: string; about: string }> = {
+  concepts: {
+    name: 'Concepts',
+    about: 'Computer science topics that you choose, from a set of written questions.',
+  },
+  cv: {
+    name: 'CV and project',
+    about: 'Your own part in your projects, your choices, your code and the result.',
+  },
+  behavioural: {
+    name: 'Behavioural',
+    about: 'How you work: hard moments, decisions, other people, and what you learned.',
+  },
+}
+
 const lengthNames: Record<Length, string> = { short: 'Short', full: 'Full' }
 
 function NewInterview({ choices }: { choices: Choices }) {
   const queries = useQueryClient()
   const navigate = useNavigate()
+  const [type, setType] = useState<Type>('concepts')
   const [fields, setFields] = useState(() => choices.fields.map((one) => one.field))
   const [length, setLength] = useState<Length>('short')
   const [wasSent, setSent] = useState(false)
   // The same key again makes no second interview, for example when the first answer got lost.
   const [key, setKey] = useState(() => crypto.randomUUID())
+  const needsFields = type === 'concepts'
+  const lengths = choices.types.find((one) => one.type === type)?.lengths ?? []
   const create = useMutation({
     mutationFn: () =>
-      dataOf(api.POST('/api/interviews', { body: { key, type: 'concepts', length, fields } })),
+      dataOf(
+        api.POST('/api/interviews', {
+          body: { key, type, length, fields: needsFields ? fields : [] },
+        }),
+      ),
     onSuccess: async ({ id }) => {
       await queries.invalidateQueries({ queryKey: ['interviews'], refetchType: 'none' })
       await navigate({ to: '/interviews/$interview', params: { interview: id } })
@@ -181,38 +205,74 @@ function NewInterview({ choices }: { choices: Choices }) {
   function send(event: FormEvent) {
     event.preventDefault()
     setSent(true)
-    if (fields.length > 0) create.mutate()
+    if (fields.length > 0 || !needsFields) create.mutate()
   }
 
   return (
     <Sheet title="New interview">
       <Today choices={choices} />
       <form onSubmit={send} className={css.form} noValidate>
-        <fieldset className={css.choices}>
-          <legend className={css.legend}>Topics</legend>
-          {choices.fields.map(({ field: one, name, cards }) => (
-            <Check
-              key={one}
-              isSelected={fields.includes(one)}
-              onChange={(isOn) => {
-                setFields(isOn ? [...fields, one] : fields.filter((other) => other !== one))
-                changed()
-              }}
+        <RadioGroup
+          className={css.choices}
+          value={type}
+          onChange={(value) => {
+            setType(value as Type)
+            changed()
+          }}
+        >
+          <Label className={field.label}>Type</Label>
+          {choices.types.map((one) => (
+            <Radio
+              key={one.type}
+              value={one.type}
+              isDisabled={!one.is_ready}
+              className={field.check}
             >
+              <span className={field.round} />
               <span>
-                {name}{' '}
+                {types[one.type].name}{' '}
                 <span className={css.small}>
-                  {cards === 1 ? '1 question' : `${cards} questions`}
+                  {types[one.type].about}
+                  {!one.is_ready && ' It needs your CV or your code.'}
                 </span>
               </span>
-            </Check>
+            </Radio>
           ))}
-          {wasSent && fields.length === 0 && (
-            <p role="alert" className={css.problem}>
-              Choose at least one topic.
-            </p>
-          )}
-        </fieldset>
+        </RadioGroup>
+        <p>
+          <Link to="/setup" className={css.link}>
+            {choices.types.every((one) => one.is_ready)
+              ? 'Change your CV, your code, the job or your plan'
+              : 'Add your CV, your code, the job you want or your plan'}
+          </Link>
+        </p>
+        {needsFields && (
+          <fieldset className={css.choices}>
+            <legend className={css.legend}>Topics</legend>
+            {choices.fields.map(({ field: one, name, cards }) => (
+              <Check
+                key={one}
+                isSelected={fields.includes(one)}
+                onChange={(isOn) => {
+                  setFields(isOn ? [...fields, one] : fields.filter((other) => other !== one))
+                  changed()
+                }}
+              >
+                <span>
+                  {name}{' '}
+                  <span className={css.small}>
+                    {cards === 1 ? '1 question' : `${cards} questions`}
+                  </span>
+                </span>
+              </Check>
+            ))}
+            {wasSent && fields.length === 0 && (
+              <p role="alert" className={css.problem}>
+                Choose at least one topic.
+              </p>
+            )}
+          </fieldset>
+        )}
         <RadioGroup
           className={css.choices}
           value={length}
@@ -222,7 +282,7 @@ function NewInterview({ choices }: { choices: Choices }) {
           }}
         >
           <Label className={field.label}>Length</Label>
-          {choices.lengths.map((one) => (
+          {lengths.map((one) => (
             <Radio key={one.length} value={one.length} className={field.check}>
               <span className={field.round} />
               <span>
@@ -254,7 +314,7 @@ const states: Record<Line['state'], string> = {
 }
 
 function Row({ interview }: { interview: Line }) {
-  const { id, state, skills, scores, created_at, ends_at } = interview
+  const { id, type, state, skills, scores, created_at, ends_at } = interview
   const queries = useQueryClient()
   const remove = useMutation({
     mutationFn: () =>
@@ -262,7 +322,7 @@ function Row({ interview }: { interview: Line }) {
     onSuccess: () => queries.invalidateQueries({ queryKey: ['interviews'] }),
   })
   const isRunning = !isOver(interview)
-  const name = [...new Set(skills)].join(', ')
+  const name = type === 'concepts' ? [...new Set(skills)].join(', ') : types[type].name
   const numbers = scores
     .map(({ skill, score }) => `${skill} ${score === null ? 'without a score' : `${score} of 5`}`)
     .join(', ')

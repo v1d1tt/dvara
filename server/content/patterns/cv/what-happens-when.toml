@@ -1,0 +1,38 @@
+title = "What happens inside"
+skill = "code"
+level = "internship"
+fits = "Any project of the person."
+question = "Take the most important action in {project}. What happens inside, from the first step to the last one?"
+reference = '''
+A strong answer chooses one action and follows it in order through the program, from the input to the result.
+It names the real parts on the way and says what each of them does with the data.
+It also says why one step is built in this way, and where the way can break.
+'''
+[[points]]
+text = "Chooses one action and follows its steps in the right order."
+ask = "What is the very first thing that happens, and what comes after it?"
+[[points]]
+text = "Says what the data looks like or what changes on the way."
+ask = "What does the program know at the end that it did not know at the start?"
+[[points]]
+text = "Explains why one of the steps is built in this way."
+ask = "Choose one of these steps. Why did you build it like this?"
+why = true
+[[points]]
+text = "Names a place where this way can break, and what happens then."
+ask = "Where on this way can something go wrong, and what does the user see?"
+why = true
+
+[harder]
+question = "Which step on this way in {project} gets slow first when there is a hundred times more data, and why?"
+reference = '''
+A strong answer names one step and not the whole program. It explains how the work of this step grows with the data, and says how the person would measure it or make it smaller.
+'''
+points = [
+  "Names one step and explains how its work grows with the data.",
+  "Says how the person would measure it or make the work smaller.",
+]
+
+[easier]
+question = "What does a user do first in {project}, and what does the program answer?"
+points = [1]

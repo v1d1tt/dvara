@@ -148,3 +148,25 @@ it('keeps the text when no units are left, and another payer goes on', async () 
   expect(one.context.isSaved).toBe(true)
   expect(one.steps).toEqual(['look', 'answer', 'pay', 'answer'])
 })
+
+it('waits while another call writes the questions', async () => {
+  const preparing = { ...ready, type: 'cv', is_preparing: true } as const
+  const now = await enter(preparing, preparing, listening)
+  expect(now.state).toBe('thinking')
+  now.clock.increment(2000)
+  await now.settled()
+  expect(now.state).toBe('thinking')
+  now.clock.increment(2000)
+  await now.settled()
+  expect(now.state).toBe('listening')
+  expect(now.steps).toEqual(['look', 'look', 'look'])
+})
+
+it('can start again when nobody could write the questions', async () => {
+  const now = await enter(ready, new Problem(503, 'questions_failed'), listening)
+  await now.send({ type: 'START' })
+  expect(now.state).toBe('ready')
+  expect(now.context.error).toMatchObject({ code: 'questions_failed' })
+  await now.send({ type: 'START' })
+  expect(now.state).toBe('listening')
+})

@@ -7,6 +7,7 @@ import * as css from './Report.css'
 import {
   type Asked,
   calculation,
+  hasGap,
   noScore,
   pointsOf,
   ruleOf,
@@ -191,6 +192,9 @@ function Missing({ asked, isWriting }: { asked: Asked; isWriting: boolean }) {
         <>
           <p className={css.label}>A better answer</p>
           <p>{asked.better_answer || WRITING}</p>
+          {hasGap(asked.better_answer) && (
+            <p className={css.small}>Only you know what belongs in the square brackets.</p>
+          )}
         </>
       )}
     </div>

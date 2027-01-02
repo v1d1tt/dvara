@@ -1,7 +1,7 @@
+import { Area, Choice } from '../ui/Area'
 import { Button } from '../ui/Button'
 import { Check } from '../ui/Field'
 import * as page from '../ui/Page.css'
-import { Area, Choice } from './fields'
 import {
   MOST,
   newPoint,

@@ -35,6 +35,10 @@ class Interview(models.Model):
     state = models.CharField(max_length=10, choices=State, default=State.READY)
     # Empty until the end: all_questions, time, person or end_date.
     end_reason = models.CharField(max_length=13, blank=True)
+    # The task that writes the questions of this interview at the start. Only the newest claim may
+    # save them. The state stays `ready` until they are there.
+    writing_claim = models.UUIDField(null=True, blank=True)
+    writing_since = models.DateTimeField(null=True, blank=True)
     seconds_limit = models.PositiveIntegerField()
     seconds_used = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -82,9 +86,13 @@ class Question(models.Model):
     follow_up = models.CharField(max_length=13, blank=True)
     # The point that a `missing_point` follow-up asks for.
     point = models.PositiveSmallIntegerField(null=True, blank=True)
+    # concepts, cv or behavioural. For the last two the person tells about their own work, and
+    # only they know it. So the judge and the writer get other rules.
+    type = models.CharField(max_length=12, default="concepts", db_default="concepts")
     topic = models.CharField(max_length=80)
     skill = models.CharField(max_length=80)
-    text = models.TextField()
+    # Empty until the start, for a question that is written for this person.
+    text = models.TextField(blank=True)
     # Only a main question has the rest. Each point: text, ask, why.
     reference = models.TextField(blank=True)
     points = models.JSONField(default=list, blank=True)

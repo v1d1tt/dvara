@@ -5,8 +5,8 @@ from typing import Literal
 
 from ninja import Schema
 
+from ai.private_life import About, about
 from hiring.guide import Guide, Question
-from hiring.private_life import About, about
 
 MAIN_QUESTIONS = 8
 MINUTES = 60

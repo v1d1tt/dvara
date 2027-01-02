@@ -18,6 +18,7 @@ export const turn = (number: number, change: Partial<Turn> = {}): Turn => ({
 
 export const interview = (change: Partial<Interview> = {}): Interview => ({
   id: 'b1a0',
+  type: 'concepts',
   state: 'listening',
   length: 'short',
   skills: ['Databases', 'Operating systems', 'Databases'],
@@ -28,6 +29,7 @@ export const interview = (change: Partial<Interview> = {}): Interview => ({
   own_account: false,
   own_account_problem: '',
   turns: [turn(1)],
+  is_preparing: false,
   can_go_on: false,
   seconds_left: 720,
   clock_runs_for: 300,
