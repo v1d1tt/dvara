@@ -95,6 +95,7 @@ export function GuideEditor({ opening, onDirty }: Props) {
           body: { version, guide },
         }),
       ),
+    onMutate: () => setSaid(''),
     onSuccess: ({ opening: answer, isNewer }, sent) => {
       if (isNewer) return setNewest(answer)
       queries.setQueryData(openingQuery(id).queryKey, answer)
@@ -105,7 +106,6 @@ export function GuideEditor({ opening, onDirty }: Props) {
         // Text that was typed while the save was on its way stays, and counts as not saved.
         return same(guideOf(now), sent.guide) ? next.draft : now
       })
-      setSaid('Saved.')
     },
   })
 
@@ -392,7 +392,8 @@ export function GuideEditor({ opening, onDirty }: Props) {
                 </Button>
               )}
               <span role="status">
-                {said} {isDirty && 'Not saved yet.'}
+                {said} {save.isSuccess && !save.data.isNewer && !isDirty && 'Saved.'}
+                {isDirty && 'Not saved yet.'}
               </span>
               {undo && (
                 <Button
