@@ -724,6 +724,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interviews/{interview}/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Code
+         * @description Every few seconds while the person writes, and after each run of the tests.
+         */
+        put: operations["interviews_api_save_code"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/interviews/{interview}/hidden-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show Hidden Tests
+         * @description The browser runs them when the person sends the answer about the tests. They are no secret:
+         *     the repo is public.
+         */
+        get: operations["interviews_api_show_hidden_tests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/interviews/{interview}/continue": {
         parameters: {
             query?: never;
@@ -1858,13 +1899,55 @@ export interface components {
              * @enum {string}
              */
             own_account_problem: "" | "removed" | "refused" | "no_money";
+            task: components["schemas"]["TaskOut"] | null;
         };
+        /** @enum {string} */
+        Language: "cpp" | "python" | "javascript";
         /** @enum {string} */
         Length: "short" | "full" | "one";
         /** @enum {string} */
         Mode: "practice" | "drill" | "retry" | "candidate" | "test_run" | "trial";
         /** @enum {string} */
         State: "ready" | "listening" | "thinking" | "finishing" | "scored";
+        /**
+         * TaskOut
+         * @description The coding problem, and the code that is saved.
+         */
+        TaskOut: {
+            /** Title */
+            title: string;
+            /** Statement */
+            statement: string;
+            /** Input */
+            input: string;
+            /** Output */
+            output: string;
+            /** Limits */
+            limits: string[];
+            /** Tests */
+            tests: components["schemas"]["TestOut"][];
+            /** Starters */
+            starters: {
+                [key: string]: string;
+            };
+            /** Version */
+            version: number;
+            /** Language */
+            language: components["schemas"]["Language"] | "";
+            /** Codes */
+            codes: {
+                [key: string]: string;
+            };
+            /** Passed */
+            passed: boolean[];
+        };
+        /** TestOut */
+        TestOut: {
+            /** Input */
+            input: string;
+            /** Output */
+            output: string;
+        };
         /**
          * TurnOut
          * @description Never a point, a level or the reference: the interviewer does not say what is right.
@@ -1892,9 +1975,14 @@ export interface components {
             skipped: boolean;
             /** Answered */
             answered: boolean;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "" | "understand" | "approach" | "code" | "test" | "cost";
         };
         /** @enum {string} */
-        Type: "concepts" | "cv" | "behavioural";
+        Type: "concepts" | "cv" | "behavioural" | "coding";
         /** TrialIn */
         TrialIn: {
             /**
@@ -2056,6 +2144,21 @@ export interface components {
             /** First Character Seconds */
             first_character_seconds?: number | null;
         };
+        /** SavedOut */
+        SavedOut: {
+            /** Version */
+            version: number;
+        };
+        /** CodeIn */
+        CodeIn: {
+            /** Version */
+            version: number;
+            language: components["schemas"]["Language"];
+            /** Code */
+            code: string;
+            /** Passed */
+            passed?: boolean[];
+        };
         /** PayerIn */
         PayerIn: {
             /** Own Account */
@@ -2066,12 +2169,50 @@ export interface components {
             /** Turn */
             turn: number;
         };
+        /**
+         * CodeOut
+         * @description The code at the moment of one answer.
+         */
+        CodeOut: {
+            language: components["schemas"]["Language"];
+            /** Code */
+            code: string;
+            /** Marks */
+            marks: components["schemas"]["MarkOut"][];
+            tests: components["schemas"]["TestsOut"] | null;
+        };
         /** HarderOut */
         HarderOut: {
             /** Question */
             question: string;
             /** Points */
             points: components["schemas"]["PointOut"][];
+        };
+        /**
+         * LinesOut
+         * @description Lines of the code at the moment of an answer, copied from the snapshot.
+         */
+        LinesOut: {
+            /** Turn */
+            turn: number;
+            /** First Line */
+            first_line: number;
+            /** Last Line */
+            last_line: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * MarkOut
+         * @description Lines that show a point.
+         */
+        MarkOut: {
+            /** First Line */
+            first_line: number;
+            /** Last Line */
+            last_line: number;
+            /** Point */
+            point: string;
         };
         /**
          * PartOut
@@ -2088,6 +2229,19 @@ export interface components {
             /** Text */
             text: string;
             quote: components["schemas"]["QuoteOut"] | null;
+            lines?: components["schemas"]["LinesOut"] | null;
+            /**
+             * By Tests
+             * @default false
+             */
+            by_tests: boolean;
+        };
+        /** ProblemOut */
+        ProblemOut: {
+            /** Title */
+            title: string;
+            /** Statement */
+            statement: string;
         };
         /** QuestionResultOut */
         QuestionResultOut: {
@@ -2106,7 +2260,7 @@ export interface components {
              * Basis
              * @enum {string}
              */
-            basis: "" | "no_answer" | "off_topic" | "on_topic" | "less_than_half" | "half" | "most" | "all";
+            basis: "" | "no_answer" | "off_topic" | "on_topic" | "less_than_half" | "half" | "most" | "all" | "most_points" | "all_points";
             /** Points */
             points: components["schemas"]["PointOut"][];
             harder: components["schemas"]["HarderOut"] | null;
@@ -2132,6 +2286,8 @@ export interface components {
         };
         /** ReportOut */
         ReportOut: {
+            /** Type */
+            type: components["schemas"]["Type"] | "guide";
             state: components["schemas"]["State"];
             end_reason: components["schemas"]["EndReason"] | null;
             /**
@@ -2162,6 +2318,7 @@ export interface components {
             skills: components["schemas"]["SkillResultOut"][];
             /** Turns */
             turns: components["schemas"]["SpokenOut"][];
+            problem: components["schemas"]["ProblemOut"] | null;
         };
         /** SkillResultOut */
         SkillResultOut: {
@@ -2180,6 +2337,7 @@ export interface components {
             next_step: string;
             /** Questions */
             questions: components["schemas"]["QuestionResultOut"][];
+            tests?: components["schemas"]["TestsOut"] | null;
         };
         /**
          * SpokenOut
@@ -2211,11 +2369,26 @@ export interface components {
             answered: boolean;
             /** Judged */
             judged: boolean;
+            code: components["schemas"]["CodeOut"] | null;
             /**
              * Depth
              * @enum {string}
              */
             depth: "" | "surface" | "partial" | "deep";
+        };
+        /**
+         * TestsOut
+         * @description What the browser of the person said about the tests.
+         */
+        TestsOut: {
+            /** Visible Passed */
+            visible_passed: number;
+            /** Visible */
+            visible: number;
+            /** Hidden Passed */
+            hidden_passed: number;
+            /** Hidden */
+            hidden: number;
         };
         /** FactOut */
         FactOut: {
@@ -3607,6 +3780,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_save_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    interviews_api_show_hidden_tests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOut"][];
                 };
             };
         };

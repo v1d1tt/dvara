@@ -31,6 +31,7 @@ All places are inside `server/content`. Only cards exist so far. The examples of
 - **Your own words.** Do not copy a sentence, a story, a title, an example or test data from a problem site, a book, a course or a page. Do not open problem sites to look at their texts. A well-known idea is fine, the words around it are yours.
 - **Simple words and short sentences.** Many people who read this speak English as a second language. Explain a technical word when it comes for the first time in a reference.
 - **Correct on this day.** For everything that changes with versions, open the current documentation first.
+- An empty line starts a new paragraph. A line that starts with `- ` is an item of a list. Other line breaks do not count.
 - Plain letters only: no long dashes, no arrows, no curly quotes, no double quotes inside a text, no 'e.g.'. Write `<=`, `n squared`, `O(n log n)`.
 - Never write 'obviously', 'simply' or 'just'. Never praise the reader.
 
@@ -126,6 +127,7 @@ From the folder `server`:
 ```
 uv run python -m content.check                     the form of all files, about 1 second
 uv run python -m content.check cards/os            only one folder or file
+uv run python -m content.check --run problems      also compiles and runs the programs of the problems
 uv run python -m content.check --links cards/os    also opens the sources
 ```
 

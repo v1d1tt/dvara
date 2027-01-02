@@ -1,0 +1,126 @@
+title = "Two items for one voucher"
+technique = "hash-map"
+level = "internship"
+size = "short"
+statement = '''
+You have a gift voucher for a shop. The shop gives no change, and you do not want to add money of your own.
+
+You want to buy exactly two items whose prices add up to the value of the voucher. The items stand in a row on a shelf and are numbered 1, 2, 3 and so on. Two items with the same price are still two different items.
+
+Several pairs can fit. Then take the pair whose later item has the smallest number. When two pairs share that later item, take the one whose earlier item has the smallest number.
+
+Print the two item numbers, or say that no pair fits.
+'''
+input = "The first line holds n, the number of items, and the voucher value. The second line holds n prices with spaces between them. It is empty when n is 0."
+output = "The two item numbers with a space between them, the smaller one first. Print -1 when no pair fits."
+limits = ["0 <= n <= 10000", "1 <= price <= 1000000000", "1 <= voucher value <= 2000000000"]
+mistakes = [
+  "One item is used twice when its price is half of the voucher value.",
+  "A later item with the same price replaces the earlier one in the map, so the wrong pair wins.",
+  "Every pair is checked and the pair with the earliest first item is printed, which can be the wrong pair.",
+]
+terms = ["voucher", "hash map", "lookup", "one pass", "O(n)", "n squared", "two pointers", "collision"]
+
+[best]
+time = "O(n)"
+memory = "O(n)"
+
+[phases.understand]
+reference = '''
+I must find two different items whose prices add up to exactly the voucher value.
+The answer is the two item numbers, counted from 1, and not the prices.
+When several pairs fit, the pair that is complete first along the shelf wins, and then the one with the earliest first item.
+One input that can cause trouble is a single item that costs half the value, because it cannot be used twice, so the answer is -1.
+'''
+[[phases.understand.points]]
+text = "The program looks for two items whose prices add up to exactly the voucher value."
+ask = "What exactly are you looking for on the shelf?"
+[[phases.understand.points]]
+text = "The answer is the numbers of the items, counted from 1, and not their prices."
+ask = "What exactly do you print for a fitting pair?"
+[[phases.understand.points]]
+text = "When several pairs fit, the one with the earliest later item wins, then the earliest first item."
+ask = "What do you do when more than one pair fits?"
+[[phases.understand.points]]
+text = "An input that can cause trouble, with its right answer, for example no fitting pair gives -1."
+ask = "Which unusual shelf could cause trouble, and what is the right answer?"
+why = true
+
+[phases.approach]
+reference = '''
+I walk along the shelf once and keep a map from each price to the first item number that had it.
+For every item, the partner it needs costs the voucher value minus its own price, and I look that up in the map.
+No pair is missed, because each pair is checked at the moment when its later item is reached.
+This is faster than trying every pair, since one lookup replaces a walk over all earlier items.
+'''
+[[phases.approach.points]]
+text = "Earlier prices are kept for a fast search, for example in a hash map or in a sorted copy."
+ask = "Which information do you keep while you go along the shelf?"
+[[phases.approach.points]]
+text = "A partner is recognised by its price, for example the voucher value minus this price."
+ask = "For one item, how do you know which other item fits?"
+[[phases.approach.points]]
+text = "Why no pair is missed, for example each pair is checked when its later item is reached."
+ask = "How can you be sure that no fitting pair is skipped?"
+why = true
+[[phases.approach.points]]
+text = "Why it beats trying every pair: the partner is found fast, without a walk over all items."
+ask = "Why not just try every pair of items?"
+why = true
+
+[phases.code]
+reference = '''
+For each item, I first look for the partner and only after that add the current price to the map.
+I add a price only when it is not there yet, so the map keeps the first item number.
+The order of these two steps matters: if I stored first, an item of half the value would find itself.
+The code stops at the first hit, and no other pair has a smaller later item, so this is the pair that the rules want.
+'''
+[[phases.code.points]]
+text = "The current item cannot pair with itself, for example because the lookup comes before it is stored."
+ask = "How does your code make sure that it picks two different items?"
+[[phases.code.points]]
+text = "Among items with the same price, the earliest number is the one that is used."
+ask = "What happens in your code when two items cost the same?"
+[[phases.code.points]]
+text = "Why the right pair wins, for example the code stops at the first hit, and this pair has the smallest later item."
+ask = "Several pairs can fit. Why does your code print the right one?"
+why = true
+
+[phases.test]
+reference = '''
+I test value 10 with the single price 5, which must give -1, because one item cannot be used twice.
+I test value 10 with prices 4 4 6, which must give 1 3, since the first of the two equal prices wins.
+I also test an empty shelf, which must give -1.
+The first test catches a program that stores the item before it looks for the partner.
+'''
+[[phases.test.points]]
+text = "A test with an item of half the value, with its right answer, such as one price 5 for 10."
+ask = "Which test checks that no item is used twice, and what should it print?"
+[[phases.test.points]]
+text = "A test with equal prices or several pairs, with the pair that must be printed."
+ask = "How would you test which pair wins when there is a choice?"
+[[phases.test.points]]
+text = "A test at a border, such as an empty shelf, no pair at all or huge prices, with its answer."
+ask = "Which very small or extreme shelf would you test, and what comes out?"
+[[phases.test.points]]
+text = "Says which mistake one of the tests would find."
+ask = "Take one test. Which mistake in a program would it catch?"
+why = true
+
+[phases.cost]
+reference = '''
+The time grows in a straight line with the number of items, because each item costs one lookup and at most one insert.
+The memory also grows in a straight line, because in the worst case the map holds every price.
+The fast lookup is only true on average, and many collisions in the hash table would make it slow.
+'''
+[[phases.cost.points]]
+text = "The time is linear with a hash map, because each item is looked up once, or n log n with sorting."
+ask = "How does the running time grow with more items, and why?"
+why = true
+[[phases.cost.points]]
+text = "The extra memory grows with the number of items, because each price or a copy is kept."
+ask = "How much extra memory do you need, and what fills it?"
+[[phases.cost.points]]
+text = "A limit of the speed, for example hash lookups are fast only on average, or every item must be read."
+ask = "What limits how fast such a program can be?"
+why = true

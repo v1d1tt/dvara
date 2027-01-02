@@ -2,16 +2,20 @@ import { useRef, useState } from 'react'
 import { Disclosure, DisclosurePanel, Heading, Button as Press } from 'react-aria-components'
 import { flushSync } from 'react-dom'
 import { Button } from '../../ui/Button'
-import { QuoteLink } from './QuoteLink'
+import * as page from '../../ui/Page.css'
+import { LinesLink, QuoteLink } from './QuoteLink'
 import * as css from './Report.css'
 import {
   type Asked,
   calculation,
   hasGap,
+  isShown,
+  isWrong,
   noScore,
   pointsOf,
   ruleOf,
   type SkillResult,
+  testsOf,
   whyNoScore,
 } from './report'
 
@@ -26,7 +30,7 @@ type Props = {
 
 /** One skill with its score, its quotes and, on the other side, what was missing. */
 export function SkillCard({ result, pair, isFirst, isWriting }: Props) {
-  const { skill, score, no_score } = result
+  const { skill, score, no_score, tests } = result
   return (
     <Disclosure defaultExpanded={isFirst} className={`${css.card} ${pair}`}>
       <Heading level={3}>
@@ -37,6 +41,14 @@ export function SkillCard({ result, pair, isFirst, isWriting }: Props) {
           </span>
         </Press>
       </Heading>
+      {tests && (
+        <p className={css.tests}>
+          {isWrong(tests) && (
+            <strong className={page.strong}>Your program is not right yet. </strong>
+          )}
+          {testsOf(tests)}
+        </p>
+      )}
       <DisclosurePanel className={css.panel}>
         <div className={css.room}>
           <Sides result={result} isWriting={isWriting} />
@@ -88,7 +100,7 @@ function Sides({ result, isWriting }: Pick<Props, 'result' | 'isWriting'>) {
       </div>
     )
   }
-  const isComplete = all.flatMap(pointsOf).every(({ quote }) => quote)
+  const isComplete = all.flatMap(pointsOf).every(isShown)
   return (
     <div ref={sheet} className={css.sheet}>
       {isBack ? (
@@ -139,7 +151,7 @@ const WRITING = 'The explanation is being written.'
 /** The front: the question, its number and the words that prove it. */
 function Shown({ asked }: { asked: Asked }) {
   const points = pointsOf(asked)
-  const shown = points.filter(({ quote }) => quote)
+  const shown = points.filter(isShown)
   return (
     <div className={css.one}>
       <h4 className={css.question}>{asked.question}</h4>
@@ -155,9 +167,11 @@ function Shown({ asked }: { asked: Asked }) {
       )}
       {shown.length > 0 && (
         <ul className={css.list}>
-          {shown.map(({ text, quote }) => (
+          {shown.map(({ text, quote, lines, by_tests }) => (
             <li key={text}>
               {quote && <QuoteLink quote={quote} />}
+              {lines && <LinesLink lines={lines} />}
+              {by_tests && <p>The tests showed it.</p>}
               <p className={css.small}>{text}</p>
             </li>
           ))}
@@ -177,7 +191,7 @@ function Shown({ asked }: { asked: Asked }) {
 
 /** The back: the points that are missing, and how a good answer sounds. */
 function Missing({ asked, isWriting }: { asked: Asked; isWriting: boolean }) {
-  const missing = pointsOf(asked).filter(({ quote }) => !quote)
+  const missing = pointsOf(asked).filter((point) => !isShown(point))
   return (
     <div className={css.one}>
       <h5 className={css.question}>{asked.question}</h5>

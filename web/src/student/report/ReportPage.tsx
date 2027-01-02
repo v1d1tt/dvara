@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
-import { Plain } from '../../room/Around'
+import { names, Plain } from '../../room/Around'
 import { type Interview, take } from '../../room/calls'
+import { Statement } from '../../room/coding/Statement'
 import * as room from '../../room/Room.css'
 import { accountProblems } from '../../room/Ways'
 import { Button } from '../../ui/Button'
@@ -14,7 +15,7 @@ import { pairOf } from '../../ui/pairs'
 import { Answers } from './Answers'
 import { Depth } from './Depth'
 import * as css from './Report.css'
-import { nextOf, pointsOf, type Report, reportQuery, summaryOf } from './report'
+import { isShown, nextOf, pointsOf, type Report, reportQuery, summaryOf } from './report'
 import { SkillCard } from './SkillCard'
 
 type Props = { interview: Pick<Interview, 'id' | 'mode' | 'opening'> }
@@ -38,21 +39,19 @@ export function ReportPage({ interview }: Props) {
 
 function Body({ interview, report }: Props & { report: Report }) {
   const isVisitor = interview.mode === 'trial'
-  const names = report.skills.map(({ skill }) => skill)
+  const skills = report.skills.map(({ skill }) => skill)
   const all = report.skills.flatMap(({ questions }) => questions)
   const points = all.flatMap(pointsOf)
-  const shown = points.filter(({ quote }) => quote).length
+  const shown = points.filter(isShown).length
   return (
     <>
       <PageTitle note={summaryOf(report)}>
         {isVisitor && points.length > 0
           ? `You explained ${shown} of ${points.length} points`
-          : interview.opening
-            ? 'Test run'
-            : 'Concepts interview'}
+          : names[report.type]}
       </PageTitle>
       <Progress interview={interview.id} report={report} />
-      {names.length > 0 && (
+      {skills.length > 0 && (
         <>
           <h2 className={css.heading}>Your skills</h2>
           <p className={css.note}>
@@ -65,7 +64,7 @@ function Body({ interview, report }: Props & { report: Report }) {
             <SkillCard
               key={result.skill}
               result={result}
-              pair={pairOf(names, result.skill)}
+              pair={pairOf(skills, result.skill)}
               isFirst={place === 0}
               isWriting={report.has_writer && report.state === 'finishing'}
             />
@@ -82,6 +81,14 @@ function Body({ interview, report }: Props & { report: Report }) {
           <p className={css.note}>
             A sentence with a colour and a line shows a point. A dashed line is a false claim.
           </p>
+          {report.problem && (
+            <Sheet title={`The problem: ${report.problem.title}`}>
+              <Statement text={report.problem.statement} />
+              <p className={page.small}>
+                The tests ran in your browser. Nobody checked the results on another computer.
+              </p>
+            </Sheet>
+          )}
           <div className={room.transcript}>
             <Answers report={report} />
           </div>

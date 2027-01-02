@@ -1,0 +1,130 @@
+title = "Fewest rides by water taxi"
+technique = "graph"
+level = "internship"
+size = "full"
+statement = '''
+A city on a river has water taxi piers, numbered from 0. Some pairs of piers have a direct taxi line, and every line runs in both directions. One ride takes you along one line.
+
+A visitor wants to get from one pier to another with as few rides as possible, because each ride has a start fee. How long a line is does not matter.
+
+Print the smallest number of rides. When there is no way at all, print -1.
+'''
+input = "The first line holds n, m, s and t: the number of piers, the number of lines, the start and the goal. Then m lines follow with the two piers of one line."
+output = "One number: the smallest number of rides from s to t, 0 when they are the same pier, or -1."
+limits = [
+  "1 <= n <= 5000",
+  "0 <= m <= 10000",
+  "the piers, s and t are numbers from 0 to n - 1",
+  "a line can be listed twice, and it can start and end at the same pier",
+]
+mistakes = [
+  "A depth first search takes the first way that reaches the goal, which can be a detour.",
+  "A line is used only in the direction in which it is written.",
+  "All lines are read again for every pier, which is too slow.",
+  "A pier is not marked, so it enters the queue again and again.",
+]
+terms = ["breadth first search", "depth first search", "queue", "graph", "adjacency list", "undirected", "shortest path", "O(n + m)"]
+
+[best]
+time = "O(n + m)"
+memory = "O(n + m)"
+
+[phases.understand]
+reference = '''
+The piers and lines form an undirected graph, so every line can be used in both directions.
+I need the smallest number of rides from s to t, and the length of a line does not count.
+When no chain of lines joins them, the answer is -1.
+A case that needs care is the same start and goal, which gives 0, even without any line.
+'''
+[[phases.understand.points]]
+text = "Every line can be used in both directions."
+ask = "In which way can a visitor travel along a line?"
+[[phases.understand.points]]
+text = "The wanted value is the smallest number of lines on a way, not a length or the way."
+ask = "What exactly do you want to make as small as possible, and what do you print?"
+[[phases.understand.points]]
+text = "When there is no way, the answer is -1."
+ask = "What happens when the goal cannot be reached?"
+[[phases.understand.points]]
+text = "An input that can cause trouble, for example start equal to goal, loops or double lines."
+ask = "Which strange inputs would you keep in mind?"
+why = true
+
+[phases.approach]
+reference = '''
+I build for each pier the list of its neighbours, and I add every line to both of its piers.
+Then I use breadth first search from s, with a queue that hands out piers in the order in which they were reached.
+So all piers one ride away come before those two rides away.
+The first time I reach t, that number is the smallest, because every pier with fewer rides was handled earlier.
+A depth first search would not do this, since its first way can be a long detour.
+'''
+[[phases.approach.points]]
+text = "The lines are stored as a list of neighbours for each pier, in both directions."
+ask = "How do you prepare the list of lines so that you can walk from pier to pier?"
+[[phases.approach.points]]
+text = "Piers are visited in order of their number of rides, for example with a queue."
+ask = "In which order do you visit the piers?"
+[[phases.approach.points]]
+text = "Why the first arrival is the best: all piers with fewer rides are handled before."
+ask = "Why is the number that you find really the smallest one?"
+why = true
+[[phases.approach.points]]
+text = "Why another search fails or is slow, for example depth first can find a detour first."
+ask = "What could go wrong with a different way of searching the piers?"
+why = true
+
+[phases.code]
+reference = '''
+First I add every line to the neighbour lists of both of its piers.
+An array holds the number of rides for each pier, and -1 means not reached yet.
+A pier gets its number when it goes into the queue, so it enters only once and circles cannot repeat.
+At the end I return the number of t, which is still -1 without a way, and 0 when t is the start.
+'''
+[[phases.code.points]]
+text = "Each line is added to the neighbour lists of both its piers."
+ask = "What do your lines do with one line of the input?"
+[[phases.code.points]]
+text = "Why a pier is marked when first reached: it is handled once, and circles cannot repeat."
+ask = "When do you mark a pier as reached, and why then?"
+why = true
+[[phases.code.points]]
+text = "A goal that is never reached gives -1, and a goal equal to the start gives 0."
+ask = "What does your code return in the special cases of the goal?"
+
+[phases.test]
+reference = '''
+The same start and goal must give 0, and two piers without a line must give -1.
+A single line written from t to s must still give 1, which finds code that reads lines as one way.
+With a short way of 2 rides and a long way of 4 rides, the answer must be 2.
+'''
+[[phases.test.points]]
+text = "A test where there is no way, or start equals goal, with its result."
+ask = "Which tiny cities would you test, and what must come out?"
+[[phases.test.points]]
+text = "A test where a line must be used against the order in which it is written."
+ask = "How would you test that the way of writing a line does not matter?"
+[[phases.test.points]]
+text = "A test with a short and a long way to the goal, where the short one counts."
+ask = "Which test checks that the best way is chosen, and what is its answer?"
+[[phases.test.points]]
+text = "Says which mistake one of the tests would find."
+ask = "Take one test. Which wrong program would fail it?"
+why = true
+
+[phases.cost]
+reference = '''
+The time is O(n + m), so linear in piers plus lines, because each pier leaves the queue once and each line is looked at from both ends.
+The memory is also linear, for the neighbour lists and the queue.
+Reading all lines again for every pier would cost n times m, which is far slower.
+'''
+[[phases.cost.points]]
+text = "The time is linear in piers plus lines, each handled a fixed number of times."
+ask = "How does the running time depend on the size of the city, and why?"
+why = true
+[[phases.cost.points]]
+text = "The memory grows with the piers and lines that are stored."
+ask = "What takes up memory in your program?"
+[[phases.cost.points]]
+text = "Why a careless part costs more, for example reading all lines for every pier."
+ask = "Which careless detail could make such a program much slower?"
+why = true

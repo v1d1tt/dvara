@@ -13,7 +13,7 @@ type Depth = Literal["surface", "partial", "deep"]
 type FollowUp = Literal["harder", "missing_point", "easier"]
 # "stopped": a member of the team ended the link of a candidate.
 type EndReason = Literal["all_questions", "time", "person", "end_date", "stopped"]
-type Type = Literal["concepts", "cv", "behavioural"]
+type Type = Literal["concepts", "cv", "behavioural", "coding"]
 # The questions of these types are about the person's own work, and only the person knows it.
 OWN_WORK: frozenset[str] = frozenset({"cv", "behavioural"})
 type Length = Literal["short", "full", "one"]
@@ -21,6 +21,8 @@ type Length = Literal["short", "full", "one"]
 MAX_FOLLOW_UPS = 2
 # One question counts at most this long. So a break does not use the interview up.
 MAX_SECONDS_FOR_A_TURN = 5 * 60
+# Somebody who writes code needs longer, in each phase: they can write at any time.
+MAX_SECONDS_FOR_A_CODING_TURN = 20 * 60
 # A follow-up is asked only when this much is left: for each main question that still comes ...
 SECONDS_FOR_A_QUESTION = 3 * 60
 # ... and for the follow-up itself.
@@ -38,6 +40,8 @@ PLANS: dict[Type, dict[Length, Plan]] = {
     "concepts": {"short": Plan(3, 12), "full": Plan(5, 25), "one": Plan(1, 6)},
     "cv": {"short": Plan(2, 12), "full": Plan(4, 25)},
     "behavioural": {"short": Plan(2, 10), "full": Plan(4, 20)},
+    # One problem. Its five phases are the questions.
+    "coding": {"short": Plan(5, 20), "full": Plan(5, 40)},
 }
 
 
@@ -132,8 +136,12 @@ class Standing:
     seconds_left: int
     # Main questions that still come.
     questions_to_come: int
-    # A question of a team can have none.
+    # A question of a team can have none, and a phase of a coding problem never has one.
     has_harder: bool = True
+    # A phase has no easier question either. Its first points are the easy ones.
+    is_phase: bool = False
+    # A test result that is still missing, and nobody asked about it. Only for a phase.
+    missing_fact: int | None = None
 
 
 @dataclass(frozen=True)
@@ -161,10 +169,14 @@ def follow_up(now: Standing) -> Ask | None:
     needed = now.questions_to_come * SECONDS_FOR_A_QUESTION + SECONDS_FOR_A_FOLLOW_UP
     if now.seconds_left < needed:
         return None
+    if now.missing_fact:  # Also after a deep answer: the person can still correct the code.
+        return Ask("missing_point", now.missing_fact)
     if now.depth == "deep":
         return Ask("harder") if now.has_harder else None
     if now.depth == "partial":
         return Ask("missing_point", now.missing[0]) if now.missing else None
+    if now.is_phase:
+        return Ask("missing_point", min(now.missing)) if now.missing else None
     return None if now.easier_used else Ask("easier")
 
 
@@ -219,6 +231,12 @@ def longer(seconds: int, extra_time: int) -> int:
     return seconds * (100 + extra_time) // 100
 
 
-def counted(seconds: float, extra_time: int = 0) -> int:
+def most_seconds(type: str, extra_time: int = 0) -> int:
+    """One answer uses no more of the time."""
+    most = MAX_SECONDS_FOR_A_CODING_TURN if type == "coding" else MAX_SECONDS_FOR_A_TURN
+    return longer(most, extra_time)
+
+
+def counted(seconds: float, extra_time: int = 0, type: str = "concepts") -> int:
     """How much of the time since the question counts."""
-    return int(min(max(seconds, 0), longer(MAX_SECONDS_FOR_A_TURN, extra_time)))
+    return int(min(max(seconds, 0), most_seconds(type, extra_time)))

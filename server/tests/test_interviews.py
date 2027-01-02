@@ -206,7 +206,7 @@ def test_the_page_never_learns_what_is_right(room: MakeRoom, ai: FakeAI) -> None
     text = json.dumps(one.look())
     assert set(one.asked) == {
         *("number", "position", "is_follow_up", "skill", "bridge", "question"),
-        *("hint", "heard", "answer", "skipped", "answered"),
+        *("hint", "heard", "answer", "skipped", "answered", "phase"),
     }
     assert one.asked["is_follow_up"] is True
     hidden = ("livelock", "lock order", "partial", "gemini", "missing_point", "easier", "harder")

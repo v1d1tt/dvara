@@ -104,14 +104,17 @@ class Question(models.Model):
     follow_up = models.CharField(max_length=13, blank=True)
     # The point that a `missing_point` follow-up asks for.
     point = models.PositiveSmallIntegerField(null=True, blank=True)
-    # concepts, cv or behavioural. For the last two the person tells about their own work, and
-    # only they know it. So the judge and the writer get other rules.
+    # concepts, cv, behavioural or coding. For cv and behavioural the person tells about their own
+    # work, and only they know it. So the judge and the writer get other rules.
     type = models.CharField(max_length=12, default="concepts", db_default="concepts")
     topic = models.CharField(max_length=80)
     skill = models.CharField(max_length=80)
+    # Only for coding: understand, approach, code, test or cost.
+    phase = models.CharField(max_length=10, blank=True, db_default="")
     # Empty until the start, for a question that is written for this person.
     text = models.TextField(blank=True)
-    # Only a main question has the rest. Each point: text, ask, why.
+    # Only a main question has the rest. Each point: text, ask, why. A point with `fact`, which is
+    # visible or hidden, comes from test results.
     reference = models.TextField(blank=True)
     points = models.JSONField(default=list, blank=True)
     # question, reference, points
@@ -166,8 +169,12 @@ class Turn(models.Model):
 
     judged = models.BooleanField(default=False)
     # Which sentence of this answer shows which point: [{"point": 1, "sentence": 2}]. For the
-    # answer to a harder question the numbers are those of its own points.
+    # answer to a harder question the numbers are those of its own points. In a coding interview
+    # also lines of the snapshot, {"point": 1, "lines": [4, 9]}, or {"point": 1, "tests": true}.
     shown = models.JSONField(default=list, blank=True)
+    # Where the code deals with a point that is not shown: [{"point": 3, "lines": [4, 9]}]. The
+    # follow-up can name these lines.
+    near = models.JSONField(default=list, blank=True, db_default=[])
     false_claim = models.BooleanField(default=False)
     false_sentence = models.PositiveSmallIntegerField(null=True, blank=True)
     # If the answer is about the topic of the question. Null: no model was asked.
@@ -187,6 +194,54 @@ class Turn(models.Model):
 
     def __str__(self) -> str:
         return f"{self.interview_id} {self.number}"
+
+
+class CodingTask(models.Model):
+    """The problem of a coding interview, as a copy, and the code that the person has now."""
+
+    interview = models.OneToOneField(Interview, on_delete=models.CASCADE, related_name="task")
+    # title, statement, input, output, limits
+    text = models.JSONField()
+    # Each test: input, output, visible. The visible ones are first.
+    tests = models.JSONField()
+    starters = models.JSONField()
+    # Each save adds one. A tab that began with an older state must not write over a newer one.
+    version = models.PositiveIntegerField(default=0)
+    # Empty until the person chooses it: cpp, python or javascript.
+    language = models.CharField(max_length=10, blank=True)
+    # The code for each language that the person used.
+    codes = models.JSONField(default=dict, blank=True)
+    # One true or false for each test, in order, for exactly this code. Empty: not run. The
+    # hidden ones are missing when only the visible ones ran.
+    passed = models.JSONField(default=list, blank=True)
+
+    def __str__(self) -> str:
+        return str(self.interview_id)
+
+    @property
+    def code(self) -> str:
+        code: str = self.codes.get(self.language, "")
+        return code
+
+
+class CodeSnapshot(models.Model):
+    """The code at the moment of an answer or of a run of the tests. It never changes, so the
+    evidence of an answer stays when the person writes on."""
+
+    task = models.ForeignKey(CodingTask, on_delete=models.CASCADE, related_name="snapshots")
+    # The answer that came with it. Empty: only a run.
+    turn = models.OneToOneField(
+        Turn, null=True, blank=True, on_delete=models.CASCADE, related_name="snapshot"
+    )
+    language = models.CharField(max_length=10)
+    code = models.TextField()
+    passed = models.JSONField(default=list, blank=True)
+    # Who ran the tests. `person`: their own browser, and nobody checked it.
+    checked_by = models.CharField(max_length=10, default="person")
+    made_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"{self.task_id} {self.language}"
 
 
 class SpeechPiece(models.Model):

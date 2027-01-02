@@ -2,7 +2,9 @@
 a model. So a person sees them also when every AI service is down."""
 
 from collections import defaultdict
+from typing import Any
 
+from interviews.coding import lines_of
 from interviews.models import Interview, Question, Turn
 from interviews.rules import places
 from reports.models import Evidence, QuestionResult, Report, SkillResult
@@ -55,6 +57,7 @@ def _result(question: Question, turns: list[Turn]) -> QuestionResult:
         [_judged(turn) for turn in judged],
         len(question.points),
         [number for number, point in enumerate(question.points, 1) if point["why"]],
+        has_harder=question.type != "coding",
     )
     return QuestionResult(
         question=question,
@@ -91,8 +94,21 @@ def _evidence(result: QuestionResult, turns: list[Turn]) -> list[Evidence]:
                 point=one["point"],
                 of_harder=of_harder,
                 turn=turn,
-                sentence=one["sentence"],
-                quote=quote(turn, one["sentence"]),
+                **_proof(turn, one),
             )
             rows.setdefault((of_harder, one["point"]), row)
     return list(rows.values())
+
+
+def _proof(turn: Turn, one: dict[str, Any]) -> dict[str, Any]:
+    if sentence := one.get("sentence"):
+        return {"sentence": sentence, "quote": quote(turn, sentence)}
+    if lines := one.get("lines"):
+        code = lines_of(turn.snapshot.code, *lines)
+        return {
+            "snapshot": turn.snapshot,
+            "first_line": lines[0],
+            "last_line": lines[1],
+            "quote": code,
+        }
+    return {"snapshot": turn.snapshot}  # A test result.

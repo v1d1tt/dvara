@@ -3,7 +3,7 @@ import type { RoomNow, SendToRoom } from './machine'
 
 /** These use the space key themselves. */
 const OWN_SPACE =
-  'input, textarea, select, button, a, summary, [role="dialog"], [role="alertdialog"]'
+  'input, textarea, select, button, a, summary, [role="tab"], [role="dialog"], [role="alertdialog"], [data-own-keys]'
 
 /** The space key ends an answer. Any other sign of the person stops the countdown. */
 export function useKeys(now: RoomNow, send: SendToRoom) {

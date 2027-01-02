@@ -7,7 +7,7 @@ nothing and says so. The page then gets the current state.
 
 import secrets
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -17,17 +17,25 @@ from django.db.models import QuerySet
 from django.utils import timezone
 
 from accounts.models import Person
-from ai.judge import Answered, Judgement
+from ai.judge import Answered, Judgement, Program
 from ai.models import Mode
 from ai.writer import Skill, Written
 from config.access import token_hash
 from config.problems import Problem
 from content.library import cards
-from interviews import rules
+from interviews import coding, rules
 from interviews.cv import line_about
 from interviews.hide import Seen, as_it_is, hide
 from interviews.models import Interview, Question, Turn
-from interviews.outline import choose, choose_skills, last_used, main_question, topics_of
+from interviews.outline import (
+    choose,
+    choose_problem,
+    choose_skills,
+    last_used,
+    main_question,
+    phases_of,
+    topics_of,
+)
 from interviews.rules import Ask, EndReason, Length, Type
 from limits import budget
 from limits.address import hidden
@@ -192,8 +200,12 @@ def create(
     )
     # The new interview has no question yet, so it does not count here.
     used = last_used(person)
-    if type == "concepts":
-        profile = getattr(person, "profile", None)
+    profile = getattr(person, "profile", None)
+    if type == "coding":
+        problem = choose_problem(length, used, profile.level if profile else "")
+        task, questions = phases_of(interview, problem)
+        task.save()
+    elif type == "concepts":
         wanted = (profile.job_fields, profile.level) if profile else ((), "")
         topics = choose(topics_of(fields), used, plan.questions, *wanted)
         questions = [main_question(interview, n, topic) for n, topic in enumerate(topics, 1)]
@@ -388,6 +400,14 @@ def seen_by_models(interview: Interview, answer: str) -> Seen:
     return as_it_is(answer)
 
 
+def program_seen_by_models(interview: Interview, turn: Turn) -> Program | None:
+    """The code as a model gets it, and the only way from a person's code to a model. The judge
+    cuts the comments, but a name can also stand in a text or a variable. Nothing takes that out
+    yet, so the code of a candidate may not go this way."""
+    assert interview.opening_id is None  # noqa: S101
+    return coding.program_of(turn)
+
+
 @dataclass(frozen=True)
 class Writing:
     claim: UUID
@@ -456,10 +476,27 @@ def take_answer(
     for name, value in signals.items():
         setattr(turn, name, value)
     seconds = (now - turn.asked_at).total_seconds()
-    interview.seconds_used += rules.counted(seconds, interview.extra_time)
+    interview.seconds_used += rules.counted(seconds, interview.extra_time, turn.question.type)
+    coding.keep_with_answer(interview_id, turn)
     if interview.person_id:  # A visitor gets no more than the one day.
         interview.ends_at = now + KEEP_OPEN
     return _claim(interview, turn)
+
+
+@transaction.atomic
+def save_code(
+    interview_id: UUID,
+    version: int,
+    language: coding.Language,
+    code: str,
+    passed: Sequence[bool],
+) -> int | None:
+    """At any time until the end, also while the judge reads an answer. None: the interview is
+    over, or another tab has a newer state."""
+    interview = _open(interview_id)
+    if interview is None:
+        return None
+    return coding.save(interview, version, language, code, passed)
 
 
 @transaction.atomic
@@ -524,7 +561,7 @@ def give_hint(interview_id: UUID, number: int) -> bool:
         missing = [turn.question.point] if turn.question.point else group.missing
         # After a harder or an easier question the easier one does not help any more.
         fits = turn.question.follow_up in ("", "missing_point") and not group.easier_used
-        easier = group.main.easier
+        easier = group.main.easier or {"points": [], "question": ""}
         turn.hint = rules.hint(
             number, missing, easier.get("points", []), easier["question"] if fits else ""
         )
@@ -613,6 +650,15 @@ class Group:
         return rules.missing_points(len(self.main.points), self.why, self.shown, asked)
 
     @property
+    def facts(self) -> set[int]:
+        """The points that only a test result can show. The judge never gets them."""
+        return {number for number, point in enumerate(self.main.points, 1) if point.get("fact")}
+
+    @property
+    def for_the_judge(self) -> list[int]:
+        return [number for number in self.missing if number not in self.facts]
+
+    @property
     def easier_used(self) -> bool:
         easier = self.main.easier.get("question")
         return not easier or any(
@@ -657,27 +703,62 @@ def to_judge(interview_id: UUID, number: int, claim: UUID) -> ToJudge | None:
     if work is None or work[1].judged:
         return None
     interview, turn = work
-    if turn.skipped or rules.does_not_know(turn.answer):
+    question = turn.question
+    group = Group.of(turn)
+    if question.type == "coding" and _read_tests(turn, group):
+        return None
+    if turn.skipped or (rules.does_not_know(turn.answer) and not turn.shown):
         turn.judged = True
         turn.depth = "" if turn.skipped else "surface"
         turn.save()
         return None
-    question = turn.question
-    group = Group.of(turn)
     if question.follow_up == "harder":
         reference, points = group.main.harder["reference"], group.main.harder["points"]
     else:
         reference = group.main.reference
-        points = [group.main.points[number - 1]["text"] for number in group.missing]
+        points = [group.main.points[number - 1]["text"] for number in group.for_the_judge]
     text = question.text
     if question.parent:
         text = f"{group.main.text}\nFollow-up question: {text}"
     answer = seen_by_models(interview, turn.answer)
+    own_work = group.main.type in rules.OWN_WORK
+    answered = Answered(text, reference, points, answer.sentences, own_work)
+    if question.type == "coding":
+        answered = _with_code(answered, turn, group)
     return ToJudge(
-        Answered(text, reference, points, answer.sentences, group.main.type in rules.OWN_WORK),
+        answered,
         interview.mode,  # type: ignore[arg-type]
         interview.person is not None and interview.person.google_service,
         _key(interview),
+    )
+
+
+def _read_tests(turn: Turn, group: Group) -> bool:
+    """Saves what the test results prove. True: nothing is left for a model."""
+    before = {one["point"] for earlier in group.turns[:-1] for one in earlier.shown}
+    proved = [n for n in coding.proved(turn, group.main.points) if n not in before]
+    turn.shown = [{"point": number, "tests": True} for number in proved]
+    is_done = not turn.skipped and not group.for_the_judge
+    if is_done:  # All other points were shown before.
+        turn.judged, turn.judge_model = True, "tests"
+        together = before | set(proved)
+        turn.depth = rules.depth(together, len(group.main.points), group.why, False)
+    turn.save()
+    return is_done
+
+
+def _with_code(answered: Answered, turn: Turn, group: Group) -> Answered:
+    """In the phase 'code' the lines themselves can show a point, but a why needs words."""
+    program = program_seen_by_models(group.main.interview, turn)
+    in_code: frozenset[int] = frozenset()
+    if program and turn.question.phase == "code":
+        numbers = enumerate(group.for_the_judge, 1)
+        in_code = frozenset(place for place, number in numbers if number not in group.why)
+    return replace(
+        answered,
+        problem=coding.problem_text(group.main.interview.task),
+        program=program,
+        in_code=in_code,
     )
 
 
@@ -690,16 +771,25 @@ def save_judgement(interview_id: UUID, number: int, claim: UUID, found: Judgemen
     group = Group.of(turn)
     harder = turn.question.follow_up == "harder"
     # The judge counted only the points that it got.
-    numbers = range(1, len(group.main.harder["points"]) + 1) if harder else group.missing
+    numbers = range(1, len(group.main.harder["points"]) + 1) if harder else group.for_the_judge
     shown = {numbers[point - 1]: sentence for point, sentence in found.shown.items()}
+    facts = [one for one in turn.shown if one.get("tests")]  # From `to_judge`.
+    in_code = {numbers[point - 1]: lines for point, lines in found.in_code.items()}
     if harder:  # It asks for a limit or a mix-up, so each of its points counts as a why point.
         depth = rules.depth(shown, len(numbers), numbers, found.false_claim)
     else:
-        together = group.shown | set(shown)
+        together = group.shown | set(shown) | set(in_code)
         depth = rules.depth(together, len(group.main.points), group.why, found.false_claim)
     turn.judged = True
     turn.depth = depth
-    turn.shown = [{"point": point, "sentence": sentence} for point, sentence in shown.items()]
+    turn.shown = [
+        *facts,
+        *({"point": point, "sentence": sentence} for point, sentence in shown.items()),
+        *({"point": point, "lines": list(lines)} for point, lines in in_code.items()),
+    ]
+    turn.near = [
+        {"point": numbers[point - 1], "lines": list(lines)} for point, lines in found.near.items()
+    ]
     turn.on_topic = found.on_topic
     turn.false_claim, turn.false_sentence = found.false_claim, found.false_sentence
     turn.judge_model = found.model
@@ -709,12 +799,13 @@ def save_judgement(interview_id: UUID, number: int, claim: UUID, found: Judgemen
 
 def _standing(interview: Interview, turn: Turn, group: Group) -> rules.Standing:
     questions = interview.questions.filter(parent=None).count()
+    missing = group.missing_and_not_asked
     return rules.Standing(
         # No model read it: a skip or 'I do not know'.
         depth=turn.depth if turn.judge_model else None,  # type: ignore[arg-type]
         answered=turn.question.follow_up or None,  # type: ignore[arg-type]
         follow_ups=len(group.turns) - 1,
-        missing=group.missing_and_not_asked,
+        missing=[number for number in missing if number not in group.facts],
         easier_used=group.easier_used,
         # With extra time the same rules ask the same number of questions.
         seconds_left=(interview.seconds_limit - interview.seconds_used)
@@ -722,6 +813,8 @@ def _standing(interview: Interview, turn: Turn, group: Group) -> rules.Standing:
         // (100 + interview.extra_time),
         questions_to_come=questions - group.main.position,
         has_harder=bool(group.main.harder),
+        is_phase=group.main.type == "coding",
+        missing_fact=next((number for number in missing if number in group.facts), None),
     )
 
 
@@ -768,7 +861,7 @@ def save_next(
     now = _standing(interview, turn, group)
     step = rules.next_step(now)
     if isinstance(step, Ask):
-        question = _follow_up(group.main, step)
+        question = _follow_up(group, step)
     elif step == "next_question":
         question = interview.questions.get(position=group.main.position + 1, parent=None)
         bridge = rules.go_on(number) if now.depth is None else ""
@@ -780,9 +873,12 @@ def save_next(
     return True
 
 
-def _follow_up(main: Question, ask: Ask) -> Question:
+def _follow_up(group: Group, ask: Ask) -> Question:
     """The fixed text of the card, word for word. No model can give the point away (ADR 0005)."""
-    if ask.point:
+    main = group.main
+    if ask.point and main.type == "coding":
+        text = coding.ask_with_lines(main, ask.point, group.turns)
+    elif ask.point:
         text = main.points[ask.point - 1]["ask"]
     else:
         text = (main.harder if ask.follow_up == "harder" else main.easier)["question"]
@@ -795,6 +891,7 @@ def _follow_up(main: Question, ask: Ask) -> Question:
         point=ask.point,
         topic=main.topic,
         skill=main.skill,
+        phase=main.phase,
         text=text,
     )
 

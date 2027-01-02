@@ -11,7 +11,8 @@ from typing import Any
 import pytest
 
 from content.check import find_faults
-from content.library import HERE, cards, fields
+from content.library import HERE, cards, fields, problems
+from content.schema import plain
 
 EXAMPLES = Path(__file__).parent / "examples"
 CARD, BRIEF = "cards/os/deadlock.toml", "briefs/short-links.toml"
@@ -308,3 +309,11 @@ def test_the_server_loads_every_card() -> None:
     assert len(cards()) == len(list(HERE.glob("cards/*/*.toml"))) >= 10
     assert list(fields()) == ["dsa", "os", "db"]
     assert all(topic.split(".")[0] in fields() for topic in cards())
+
+
+def test_a_list_in_a_problem_keeps_its_lines() -> None:
+    text = "One line\ngoes on.\n\nWith these rules:\n- The first\n  goes on too.\n- The second.\n"
+    assert plain(text) == (
+        "One line goes on.\n\nWith these rules:\n- The first goes on too.\n- The second."
+    )
+    assert problems()["closed-brackets"].text.statement.count("\n- ") == 3

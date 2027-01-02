@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { type ReactNode, useSyncExternalStore } from 'react'
 import { hasNoUnits } from '../api/words'
 import * as layout from '../Layout.css'
 import { momentOf } from '../teams/queries'
@@ -10,6 +10,7 @@ import * as page from '../ui/Page.css'
 import { openMouth, type VoiceChoice } from '../voice/choice'
 import { Setup } from '../voice/Setup'
 import type { Interview } from './calls'
+import { WIDE } from './coding/wide'
 import type { Guest } from './guest'
 import type { RoomNow, SendToRoom } from './machine'
 import * as css from './Room.css'
@@ -87,11 +88,12 @@ type BeforeProps = Props & {
   guest?: Guest | undefined
 }
 
-const names: Record<Interview['type'], string> = {
+export const names: Record<Interview['type'], string> = {
   concepts: 'Concepts interview',
   cv: 'CV and project interview',
   behavioural: 'Behavioural interview',
   guide: 'Test run',
+  coding: 'Coding interview',
 }
 
 export function Before({ now, send, interview, choice, guest }: BeforeProps) {
@@ -116,6 +118,7 @@ export function Before({ now, send, interview, choice, guest }: BeforeProps) {
               it is not in the list of candidates.
             </li>
           )}
+          {type === 'coding' && <AboutCode />}
           {isOwnWork && (
             <li>
               The questions are about your own work. They are written from your facts when you press
@@ -132,8 +135,8 @@ export function Before({ now, send, interview, choice, guest }: BeforeProps) {
             </li>
           ) : (
             <li>
-              One question uses at most 5 minutes of your time. Then the clock waits. You can close
-              this page and go on within 7 days.
+              One question uses at most {type === 'coding' ? 20 : 5} minutes of your time. Then the
+              clock waits. You can close this page and go on within 7 days.
             </li>
           )}
           {interview.own_account && !guest && (
@@ -187,6 +190,37 @@ export function Before({ now, send, interview, choice, guest }: BeforeProps) {
       </Setup>
       {guest?.wayOut}
     </Plain>
+  )
+}
+
+/** What is different when the person writes code. */
+function AboutCode() {
+  const isWide = useIsWide()
+  return (
+    <>
+      {!isWide && (
+        <li role="alert" className={page.strong}>
+          This window is too narrow to write code. Open this page on a computer, or make the window
+          at least 768 pixels wide, before you press 'Start'.
+        </li>
+      )}
+      <li>
+        You get one problem with five steps: understand it, choose an approach, write the code, test
+        it, and say what it costs. You write in C++, Python or JavaScript.
+      </li>
+      <li>Your code runs in your own browser. The interviewer reads it with each answer.</li>
+    </>
+  )
+}
+
+function useIsWide(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = window.matchMedia(WIDE)
+      query.addEventListener('change', changed)
+      return () => query.removeEventListener('change', changed)
+    },
+    () => window.matchMedia(WIDE).matches,
   )
 }
 

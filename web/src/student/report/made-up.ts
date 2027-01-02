@@ -11,8 +11,9 @@ export const asked = (change: Partial<Asked> = {}): Asked => ({
     {
       text: 'It finds a row without reading the table.',
       quote: { turn: 1, sentence: 1, text: 'It finds rows fast.' },
+      by_tests: false,
     },
-    { text: 'Each write must change the index too.', quote: null },
+    { text: 'Each write must change the index too.', quote: null, by_tests: false },
   ],
   harder: null,
   false_claim: null,
@@ -69,10 +70,12 @@ export const spoken = (number: number, change: Partial<Spoken> = {}): Spoken => 
   answered: true,
   judged: true,
   depth: 'partial',
+  code: null,
   ...change,
 })
 
 export const report = (change: Partial<Report> = {}): Report => ({
+  type: 'concepts',
   state: 'scored',
   end_reason: 'all_questions',
   created_at: '2027-01-02T10:00:00Z',
@@ -86,5 +89,6 @@ export const report = (change: Partial<Report> = {}): Report => ({
   own_account_problem: '',
   skills: [skill()],
   turns: [spoken(1)],
+  problem: null,
   ...change,
 })

@@ -57,6 +57,18 @@ export function calculation({ questions, score }: SkillResult): string {
   return `${scores.length} questions: ${list}, mean ${Number(mean.toFixed(2))}${rounded}.${without}`
 }
 
+export type Tests = NonNullable<SkillResult['tests']>
+
+export function testsOf({ visible, visible_passed, hidden, hidden_passed }: Tests): string {
+  const first = `${visible_passed} of ${visible} visible tests passed`
+  return hidden > 0
+    ? `${first}, and ${hidden_passed} of ${hidden} hidden ones.`
+    : `${first}. The hidden ones did not run on this code.`
+}
+
+export const isWrong = ({ visible, visible_passed, hidden, hidden_passed }: Tests): boolean =>
+  visible_passed + hidden_passed < visible + hidden
+
 const rules: Record<Exclude<Asked['basis'], ''>, string> = {
   no_answer: 'You gave no answer.',
   off_topic: 'Your answer was not about the question.',
@@ -64,6 +76,9 @@ const rules: Record<Exclude<Asked['basis'], ''>, string> = {
   less_than_half: 'You showed less than half of the points.',
   half: 'You showed half of the points or more. For a 4 you need three quarters of them, and one must say why.',
   most: 'You showed three quarters of the points or more, and one says why. For a 5 you need all of them and a good answer to the harder question.',
+  most_points:
+    'You showed three quarters of the points or more, and one says why. For a 5 you need all of them.',
+  all_points: 'You showed every point.',
   all: 'You showed every point and gave a good answer to the harder question.',
 }
 
@@ -99,11 +114,20 @@ export function summaryOf(report: Report): string {
     .join(' ')
 }
 
+export type Point = Asked['points'][number]
+export type Lines = NonNullable<Point['lines']>
+
+/** A sentence, lines of code or a test result shows it. */
+export const isShown = ({ quote, lines, by_tests }: Point) => Boolean(quote || lines || by_tests)
+
 export const pointsOf = ({ points, harder }: Asked) => [...points, ...(harder?.points ?? [])]
 
 /** The id of a sentence in the transcript, and the end of the address that leads to it. */
 export const placeOf = (turn: number, sentence: number | null) =>
   sentence === null ? `answer-${turn}` : `answer-${turn}-${sentence}`
+
+/** The same for a line of code. */
+export const placeOfLine = (turn: number, line: number) => `code-${turn}-${line}`
 
 /** In a question about the own work the writer leaves open places: `[say here how much faster it was]`.
  * `a[i]` in an answer about code is none. */

@@ -70,6 +70,13 @@ export const score = style({
   fontVariantNumeric: 'tabular-nums',
 })
 
+/** Below the score of the code, also while the card is closed. */
+export const tests = style({
+  ...text('small'),
+  padding: '0 22px 14px',
+  '@media': { [phone]: { paddingInline: 18 } },
+})
+
 export const panel = style({
   height: 'var(--disclosure-panel-height)',
   overflow: 'clip',
@@ -140,6 +147,33 @@ export const falseClaim = style({
   textDecoration: `underline dashed 1.5px ${vars.color.soft}`,
   textUnderlineOffset: 4,
 })
+
+/** The code of an answer. Long lines scroll in their own box. */
+export const code = style({ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 })
+
+export const lines = style({
+  ...text('code'),
+  maxHeight: 420,
+  overflow: 'auto',
+  padding: '10px 0',
+  borderRadius: 6,
+  background: vars.color['page-top'],
+})
+
+export const codeLine = style({ display: 'flex', width: 'max-content', minWidth: '100%' })
+
+export const lineNumber = style({
+  flex: 'none',
+  width: 44,
+  paddingRight: 12,
+  textAlign: 'end',
+  color: vars.color.soft,
+  userSelect: 'none',
+})
+
+export const plainLine = style({ whiteSpace: 'pre', tabSize: 4, paddingRight: 12 })
+
+export const markedLine = style([plainLine, proof, { borderRadius: 0 }])
 
 /** The place where a quote led to. */
 export const here = style({

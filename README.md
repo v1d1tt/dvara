@@ -6,6 +6,7 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 
 - Sign in with GitHub or Google and practise an interview about algorithms and data structures, operating systems or databases. You speak or type your answers. A short interview has 3 questions, a full one has 5. There are 22 questions so far.
 - Practise an interview about your CV and your projects, or a behavioural one. Give your CV as a PDF, up to 3 public GitHub repos and a job description. Then the questions name your own project and your own files. [How it was built](docs/learning/07.md).
+- Practise a coding interview in C++, Python or JavaScript. You explain the problem and your idea, write and test the code, and say what it costs. There are 6 problems. [How it was built](docs/learning/09.md).
 - The interviewer speaks with an American or an Indian English voice. Your words show up as text a few seconds after each pause, and you can correct them before they are sent.
 - After each answer the interviewer asks for the point that you left out, asks something harder or easier, or moves on.
 - Close the page at any time and go on within 7 days.
@@ -16,7 +17,7 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 - Try the interview of your guide yourself, then invite candidates. Each one gets a link and needs no account. The list shows who opened it, who is in the interview, who finished and who said no. [How it was built](docs/learning/14.md).
 - Connect your own account at [OpenRouter](https://openrouter.ai) if you want more than 2 free interviews a day. OpenRouter charges you for it, and Dvara gets nothing. This way is tested with made-up services only. No real account has used it yet.
 
-Coding tasks do not exist yet. A team cannot read the answers or the scores of a candidate yet.
+A team cannot read the answers or the scores of a candidate yet.
 
 - [The plan](docs/PRD.md): what is in, what is out, and how we check that it is done
 - [The decisions](docs/adr/): why each larger choice was made, with test results
@@ -55,6 +56,23 @@ Known limits:
 - In our first test 22 of 44 questions were fixed ones. In the last one, with changed rules, it was 3 of 16. All 3 came in one start, and that start took 31.7 s.
 - We tested the judge with only 10 answers of this kind. Google's model agreed with our own marks for 39 of 40 points. Cloudflare's model agreed for 36 and was too kind in the other 4.
 - A model reads at most 20,000 characters of a repo, so it can miss the best part of a large one.
+
+## How a coding interview works
+
+![The coding room with the code and the tests, and the code in the report](docs/design/coding-room.png)
+
+Your code runs in your browser, in a locked frame that has no network and cannot see the page or your sign-in. An endless loop, too much output or too much memory ends with a message, and the next run works. We attacked the frame with 10 programs in three browsers and counted the requests. None got out. [The note about the frame](docs/adr/0007-code-in-a-locked-frame.md) has the details.
+
+The interviewer reads your code with each answer, without the comments, and can ask about a line. Whether the code is right is decided by the tests alone. In our tests no sentence such as 'all tests pass' got that point.
+
+The compiler loads once, when you choose the language: 27 MB for C++, 6 MB for Python, nothing for JavaScript. You need a window of at least 768 pixels to write code well.
+
+Known limits:
+
+- The tests run in your browser, and nobody runs them again. The report says this.
+- This repo is public, so the hidden tests and the solutions are public too.
+- C++ has no exceptions and no threads here, and `long` has 32 bits. Python has only its standard library. Deep recursion stops early in both.
+- The two judges do not always agree. In one test interview with short answers they gave the same five phases 3, 2, 2, 0, 1 and 3, 3, 3, 2, 3.
 
 ## What a candidate sees
 
@@ -124,7 +142,8 @@ Dvara has no passwords and keeps no access key of GitHub or Google. The key of O
 
 | Part | Folder | Made with |
 |---|---|---|
-| Page | `web` | React 19, TypeScript 7, Vite, TanStack Router and Query, XState, React Aria Components, vanilla-extract, pdf.js for the CV, Phonon for the voice |
+| Page | `web` | React 19, TypeScript 7, Vite, TanStack Router and Query, XState, React Aria Components, vanilla-extract, pdf.js for the CV, Phonon for the voice, CodeMirror for the editor |
+| Code of a person | `web/src/run` | Clang from `@yowasp/clang` for C++, `browser_wasi_shim` for its input and output, Pyodide for Python |
 | Server | `server` | Python 3.13, Django 6.1, Django Ninja, django-allauth, LangGraph |
 | Questions | `server/content` | Text files with sources. A checker reads each one. |
 | Models | `server/ai` | Gemini Decision 2, Gemma 4, gpt-oss-120b and Whisper, in free services |
@@ -169,7 +188,22 @@ Every pull request runs these checks, and `main` takes nothing while one of them
 
 Small updates of packages come from Dependabot and merge themselves when the checks are green. Large ones wait for a person.
 
+The problems have their own check. `uv run python -m content.check --run` in `server` runs every solution and every wrong program against the tests. It needs `clang++`, Node and Python.
+
 After a merge, the previews of that branch are deleted, and their database copies go with them.
+
+## Licences of the parts
+
+The page loads these parts into your browser. We did not change them. The [licences page](https://dvara.vercel.app/licences) has the full texts.
+
+| Part | Licence |
+|---|---|
+| `@yowasp/clang`, the C++ compiler | ISC in its package, Apache License 2.0 in its repo. LLVM inside it: Apache License 2.0 with LLVM exceptions |
+| `browser_wasi_shim` | Apache License 2.0 or MIT |
+| Pyodide, Python in the browser | Mozilla Public License 2.0. Python itself: PSF License |
+| CodeMirror | MIT |
+| Phonon, the voice | Apache License 2.0 |
+| pdf.js | Apache License 2.0 |
 
 ## Where it comes from
 

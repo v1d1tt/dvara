@@ -65,6 +65,11 @@ export function PrivacyPage() {
             opening, the team or your account.
           </li>
           <li>
+            <strong>Your code in a coding interview:</strong> the newest code in each language, the
+            code at each answer and at your last 20 test runs, and which tests passed. It stays
+            until you delete the interview. The program itself runs only in your browser.
+          </li>
+          <li>
             <strong>How you answered:</strong> for each answer, how often and how long you left the
             tab, how many characters you pasted, and when your answer began. In practice nobody else
             sees this.
@@ -181,6 +186,12 @@ export function PrivacyPage() {
             . It counts from your next answer on.
           </li>
           <li>
+            <strong>In a coding interview,</strong> Google Gemini also gets the problem and your
+            code with each answer, without the comments. With Google switched off, only Cloudflare
+            Workers AI gets them. On your own account, OpenRouter gets them. So do not write private
+            things in your code.
+          </li>
+          <li>
             <strong>Cloudflare Workers AI</strong> gets the question and your answer, to write a
             short sentence before the next question. It also finds the points when Google is
             switched off or does not answer. At the end it gets your answers again, to explain your
@@ -250,7 +261,13 @@ export function PrivacyPage() {
           people without an account: visitors who try one question, for 24 hours, and candidates,
           until one day after the last day of their link. The page also keeps an opened invite link
           in the tab until you join, say no or close the tab. An answer that you did not send yet
-          stays in the tab too, until you send it or close the tab.
+          stays in the tab too, until you send it or close the tab. The same is true for code that
+          is not saved yet, and for the output of your last run.
+        </p>
+        <p>
+          If you choose C++ or Python in a coding interview, the compiler stays in your browser: 27
+          MB for C++ and 6 MB for Python. It holds nothing about you. It goes away when you delete
+          the data of this site in the browser.
         </p>
         <p>
           If you choose the voice Delia or Aditya, its files stay in your browser, about 70 MB. They

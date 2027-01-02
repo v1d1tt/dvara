@@ -1,5 +1,6 @@
 import * as room from '../../room/Room.css'
 import { pairOf } from '../../ui/pairs'
+import { CodeOfAnswer } from './CodeOfAnswer'
 import { usePlace } from './QuoteLink'
 import * as css from './Report.css'
 import { placeOf, type Report, type Spoken } from './report'
@@ -43,6 +44,7 @@ export function Answers({ report }: { report: Report }) {
               </p>
               {turn.hint && <p className={css.small}>Hint: {turn.hint}</p>}
               <Said turn={turn} place={place} {...marks} />
+              {turn.code && <CodeOfAnswer turn={turn.number} code={turn.code} place={place} />}
             </li>
           ))}
         </ol>

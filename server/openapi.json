@@ -1741,6 +1741,98 @@
         }
       }
     },
+    "/api/interviews/{interview}/code": {
+      "put": {
+        "operationId": "interviews_api_save_code",
+        "summary": "Save Code",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterviewOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every few seconds while the person writes, and after each run of the tests.",
+        "tags": [
+          "interviews"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CodeIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/interviews/{interview}/hidden-tests": {
+      "get": {
+        "operationId": "interviews_api_show_hidden_tests",
+        "summary": "Show Hidden Tests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The browser runs them when the person sends the answer about the tests. They are no secret:\nthe repo is public.",
+        "tags": [
+          "interviews"
+        ]
+      }
+    },
     "/api/interviews/{interview}/continue": {
       "post": {
         "operationId": "interviews_api_try_again",
@@ -4567,6 +4659,16 @@
             ],
             "title": "Own Account Problem",
             "type": "string"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4587,10 +4689,19 @@
           "can_go_on",
           "seconds_left",
           "clock_runs_for",
-          "own_account_problem"
+          "own_account_problem",
+          "task"
         ],
         "title": "InterviewOut",
         "type": "object"
+      },
+      "Language": {
+        "enum": [
+          "cpp",
+          "python",
+          "javascript"
+        ],
+        "type": "string"
       },
       "Length": {
         "enum": [
@@ -4620,6 +4731,117 @@
           "scored"
         ],
         "type": "string"
+      },
+      "TaskOut": {
+        "description": "The coding problem, and the code that is saved.",
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          },
+          "input": {
+            "title": "Input",
+            "type": "string"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          },
+          "limits": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/TestOut"
+            },
+            "title": "Tests",
+            "type": "array"
+          },
+          "starters": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "title": "Starters",
+            "type": "object"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              },
+              {
+                "const": "",
+                "type": "string"
+              }
+            ],
+            "title": "Language"
+          },
+          "codes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Language"
+            },
+            "title": "Codes",
+            "type": "object"
+          },
+          "passed": {
+            "items": {
+              "type": "boolean"
+            },
+            "title": "Passed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "statement",
+          "input",
+          "output",
+          "limits",
+          "tests",
+          "starters",
+          "version",
+          "language",
+          "codes",
+          "passed"
+        ],
+        "title": "TaskOut",
+        "type": "object"
+      },
+      "TestOut": {
+        "properties": {
+          "input": {
+            "title": "Input",
+            "type": "string"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          }
+        },
+        "required": [
+          "input",
+          "output"
+        ],
+        "title": "TestOut",
+        "type": "object"
       },
       "TurnOut": {
         "description": "Never a point, a level or the reference: the interviewer does not say what is right.",
@@ -4670,6 +4892,18 @@
           "answered": {
             "title": "Answered",
             "type": "boolean"
+          },
+          "phase": {
+            "enum": [
+              "",
+              "understand",
+              "approach",
+              "code",
+              "test",
+              "cost"
+            ],
+            "title": "Phase",
+            "type": "string"
           }
         },
         "required": [
@@ -4683,7 +4917,8 @@
           "heard",
           "answer",
           "skipped",
-          "answered"
+          "answered",
+          "phase"
         ],
         "title": "TurnOut",
         "type": "object"
@@ -4692,7 +4927,8 @@
         "enum": [
           "concepts",
           "cv",
-          "behavioural"
+          "behavioural",
+          "coding"
         ],
         "type": "string"
       },
@@ -5081,6 +5317,53 @@
         "title": "Signals",
         "type": "object"
       },
+      "SavedOut": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "SavedOut",
+        "type": "object"
+      },
+      "CodeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "code": {
+            "maxLength": 6000,
+            "title": "Code",
+            "type": "string"
+          },
+          "passed": {
+            "items": {
+              "type": "boolean"
+            },
+            "maxItems": 100,
+            "title": "Passed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "version",
+          "language",
+          "code"
+        ],
+        "title": "CodeIn",
+        "type": "object"
+      },
       "PayerIn": {
         "additionalProperties": false,
         "properties": {
@@ -5111,6 +5394,43 @@
         "title": "HintIn",
         "type": "object"
       },
+      "CodeOut": {
+        "description": "The code at the moment of one answer.",
+        "properties": {
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/MarkOut"
+            },
+            "title": "Marks",
+            "type": "array"
+          },
+          "tests": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "language",
+          "code",
+          "marks",
+          "tests"
+        ],
+        "title": "CodeOut",
+        "type": "object"
+      },
       "HarderOut": {
         "properties": {
           "question": {
@@ -5130,6 +5450,59 @@
           "points"
         ],
         "title": "HarderOut",
+        "type": "object"
+      },
+      "LinesOut": {
+        "description": "Lines of the code at the moment of an answer, copied from the snapshot.",
+        "properties": {
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          },
+          "first_line": {
+            "title": "First Line",
+            "type": "integer"
+          },
+          "last_line": {
+            "title": "Last Line",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn",
+          "first_line",
+          "last_line",
+          "text"
+        ],
+        "title": "LinesOut",
+        "type": "object"
+      },
+      "MarkOut": {
+        "description": "Lines that show a point.",
+        "properties": {
+          "first_line": {
+            "title": "First Line",
+            "type": "integer"
+          },
+          "last_line": {
+            "title": "Last Line",
+            "type": "integer"
+          },
+          "point": {
+            "title": "Point",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_line",
+          "last_line",
+          "point"
+        ],
+        "title": "MarkOut",
         "type": "object"
       },
       "PartOut": {
@@ -5173,6 +5546,21 @@
                 "type": "null"
               }
             ]
+          },
+          "lines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by_tests": {
+            "default": false,
+            "title": "By Tests",
+            "type": "boolean"
           }
         },
         "required": [
@@ -5180,6 +5568,24 @@
           "quote"
         ],
         "title": "PointOut",
+        "type": "object"
+      },
+      "ProblemOut": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "statement"
+        ],
+        "title": "ProblemOut",
         "type": "object"
       },
       "QuestionResultOut": {
@@ -5222,7 +5628,9 @@
               "less_than_half",
               "half",
               "most",
-              "all"
+              "all",
+              "most_points",
+              "all_points"
             ],
             "title": "Basis",
             "type": "string"
@@ -5316,6 +5724,18 @@
       },
       "ReportOut": {
         "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Type"
+              },
+              {
+                "const": "guide",
+                "type": "string"
+              }
+            ],
+            "title": "Type"
+          },
           "state": {
             "$ref": "#/components/schemas/State"
           },
@@ -5393,9 +5813,20 @@
             },
             "title": "Turns",
             "type": "array"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProblemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
+          "type",
           "state",
           "end_reason",
           "created_at",
@@ -5408,7 +5839,8 @@
           "failed",
           "own_account_problem",
           "skills",
-          "turns"
+          "turns",
+          "problem"
         ],
         "title": "ReportOut",
         "type": "object"
@@ -5454,6 +5886,16 @@
             },
             "title": "Questions",
             "type": "array"
+          },
+          "tests": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TestsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5523,6 +5965,16 @@
             "title": "Judged",
             "type": "boolean"
           },
+          "code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CodeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "depth": {
             "enum": [
               "",
@@ -5546,9 +5998,39 @@
           "skipped",
           "answered",
           "judged",
+          "code",
           "depth"
         ],
         "title": "SpokenOut",
+        "type": "object"
+      },
+      "TestsOut": {
+        "description": "What the browser of the person said about the tests.",
+        "properties": {
+          "visible_passed": {
+            "title": "Visible Passed",
+            "type": "integer"
+          },
+          "visible": {
+            "title": "Visible",
+            "type": "integer"
+          },
+          "hidden_passed": {
+            "title": "Hidden Passed",
+            "type": "integer"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "visible_passed",
+          "visible",
+          "hidden_passed",
+          "hidden"
+        ],
+        "title": "TestsOut",
         "type": "object"
       },
       "FactOut": {

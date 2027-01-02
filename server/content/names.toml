@@ -57,6 +57,24 @@ code = "Please write the code now. Tell me when you are done, and explain the pa
 test = "How do you know that your code works? Name the tests that you would run, and what each one should give."
 cost = "How much time and memory does your code need when the input grows, and why?"
 
+# The names of the phases. Each phase is a skill in the report.
+[skills.coding]
+understand = "Understand the problem"
+approach = "Approach"
+code = "Code"
+test = "Tests"
+cost = "Cost"
+
+# The points that the program adds. Only test results decide them. An ask never says that a test
+# failed: it comes also when the tests could not run.
+[facts.visible]
+text = "The program passes all visible tests."
+ask = "Please run the visible tests once more. What do they show, and what do you change, if anything?"
+
+[facts.hidden]
+text = "The program passes all hidden tests."
+ask = "You can still change the code. What does it do with an input that you have not tried yet?"
+
 # A system design interview has these four phases. The question for 'deep_part' stands in each brief.
 [phases.design]
 requirements = "What must this system do, and how much must it handle? Ask me for numbers when you need them."

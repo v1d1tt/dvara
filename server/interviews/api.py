@@ -10,7 +10,7 @@ from django.db.models import Prefetch, Q
 from django.http import HttpRequest, HttpResponse
 from django.utils import timezone
 from ninja import Query, Router, Schema, Status
-from pydantic import Field, model_validator
+from pydantic import AfterValidator, Field, model_validator
 
 from ai.listener import NobodyHeard
 from ai.models import Mode
@@ -29,11 +29,12 @@ from config.access import (
     write,
 )
 from config.problems import Problem
-from config.schemas import Answer, Input
+from config.schemas import Answer, Input, is_visible
 from content.library import cards, field_of, fields
-from interviews import rules, speech, steps, work
+from interviews import coding, rules, speech, steps, work
+from interviews.coding import Language
 from interviews.graph import in_database
-from interviews.models import Interview, Question, Turn
+from interviews.models import CodingTask, Interview, Question, Turn
 from interviews.rules import EndReason, Length, Type
 from limits import budget
 from limits.address import address_of, hidden
@@ -143,6 +144,32 @@ class TurnOut(Schema):
     answer: str
     skipped: bool
     answered: bool
+    # Only for coding. The page shows the problem or the code first.
+    phase: Literal["", "understand", "approach", "code", "test", "cost"]
+
+
+class TestOut(Schema):
+    input: str
+    output: str
+
+
+class TaskOut(Schema):
+    """The coding problem, and the code that is saved."""
+
+    title: str
+    statement: str
+    input: str
+    output: str
+    limits: list[str]
+    # Only the visible ones. The page asks for the hidden ones when it needs them.
+    tests: list[TestOut]
+    starters: dict[Language, str]
+    version: int
+    # Empty until the person chooses one.
+    language: Language | Literal[""]
+    codes: dict[Language, str]
+    # The results for exactly the saved code of the visible tests. Empty: they did not run.
+    passed: list[bool]
 
 
 class InterviewOut(InterviewLine):
@@ -157,10 +184,13 @@ class InterviewOut(InterviewLine):
     # In `thinking`: nobody works on the answer any more, so the person can try again.
     can_go_on: bool
     seconds_left: int
-    # One question uses at most 5 minutes. After this many seconds the clock stands still.
+    # One question uses at most 5 minutes, or 20 for coding. After this many seconds the clock
+    # stands still.
     clock_runs_for: int
     # Why the own account gave no answer. Empty when we do not know it.
     own_account_problem: Literal["", "removed", "refused", "no_money"]
+    # Only for coding, and from the start on.
+    task: TaskOut | None
 
 
 class InterviewCreate(Input):
@@ -206,6 +236,27 @@ class AnswerIn(Input):
         if (self.text is None) != self.skip:
             raise ValueError("either a text or a skip")
         return self
+
+
+def plain_code(code: str) -> str:
+    """Only what an editor shows. The spaces at the start and the end stay: lines must keep their
+    numbers."""
+    code = code.replace("\r\n", "\n").replace("\r", "\n")
+    return "".join(one for one in code if one in "\n\t" or is_visible(one))
+
+
+class CodeIn(Input):
+    # The version that the page began with.
+    version: int = Field(ge=0, le=1_000_000)
+    language: Language
+    code: Annotated[str, Field(max_length=coding.MOST_CHARACTERS), AfterValidator(plain_code)]
+    # What the browser found for exactly this code: for the visible tests, or for all. Empty: no
+    # test ran.
+    passed: list[bool] = Field(default_factory=list, max_length=100)
+
+
+class SavedOut(Schema):
+    version: int
 
 
 class PayerIn(Input):
@@ -260,7 +311,7 @@ def describe(interview_id: UUID) -> InterviewOut:
     open_for = 0
     if fields["state"] == "listening":
         seconds = (timezone.now() - turns[-1].asked_at).total_seconds()
-        open_for = rules.counted(seconds, interview.extra_time)
+        open_for = rules.counted(seconds, interview.extra_time, interview.type)
     left = interview.seconds_limit - interview.seconds_used - open_for
     return InterviewOut(
         **fields,  # type: ignore[arg-type]
@@ -270,8 +321,24 @@ def describe(interview_id: UUID) -> InterviewOut:
         is_preparing=fields["state"] == "ready" and steps.is_writing(interview),
         can_go_on=fields["state"] == "thinking" and steps.can_go_on(turns[-1]),
         seconds_left=max(0, left),
-        clock_runs_for=rules.longer(rules.MAX_SECONDS_FOR_A_TURN, interview.extra_time) - open_for,
+        clock_runs_for=rules.most_seconds(interview.type, interview.extra_time) - open_for,
         own_account_problem=turns[-1].failed_why if turns else "",  # type: ignore[arg-type]
+        # Before the start the time does not run yet, so nobody reads the problem for free.
+        task=describe_task(interview) if interview.type == "coding" and turns else None,
+    )
+
+
+def describe_task(interview: Interview) -> TaskOut:
+    task: CodingTask = interview.task
+    visible = [test for test in task.tests if test["visible"]]
+    return TaskOut(
+        **task.text,
+        tests=[TestOut(input=one["input"], output=one["output"]) for one in visible],
+        starters=task.starters,
+        version=task.version,
+        language=task.language,  # type: ignore[arg-type]
+        codes=task.codes,
+        passed=task.passed[: len(visible)],
     )
 
 
@@ -289,6 +356,7 @@ def describe_turn(turn: Turn) -> TurnOut:
         answer=turn.answer,
         skipped=turn.skipped,
         answered=turn.answered_at is not None,
+        phase=question.phase,  # type: ignore[arg-type]
     )
 
 
@@ -397,6 +465,36 @@ async def answer_question(request: HolderRequest, interview: UUID, body: AnswerI
     answered = work.answer(interview, body.turn, body.text, body.signals.model_dump())
     done = await or_a_day_more(interview, answered)
     return await sync_to_async(result)(interview, done)
+
+
+@router.put(
+    "/{uuid:interview}/code", auth=write(holder), response={200: SavedOut, 409: InterviewOut}
+)
+def save_code(
+    request: HolderRequest, interview: UUID, body: CodeIn
+) -> SavedOut | Status[InterviewOut]:
+    """Every few seconds while the person writes, and after each run of the tests."""
+    if not coding.fits(task_of(interview), body.passed):
+        raise Problem(422, "input")
+    version = steps.save_code(interview, body.version, body.language, body.code, body.passed)
+    if version is None:
+        return Status(409, describe(interview))
+    return SavedOut(version=version)
+
+
+@router.get("/{uuid:interview}/hidden-tests", auth=read(holder), response=list[TestOut])
+def show_hidden_tests(request: HolderRequest, interview: UUID) -> list[TestOut]:
+    """The browser runs them when the person sends the answer about the tests. They are no secret:
+    the repo is public."""
+    hidden = [test for test in task_of(interview).tests if not test["visible"]]
+    return [TestOut(input=one["input"], output=one["output"]) for one in hidden]
+
+
+def task_of(interview: UUID) -> CodingTask:
+    task = CodingTask.objects.filter(interview=interview, interview__turns__number=1).first()
+    if task is None:  # Not a coding interview, or it did not start.
+        raise Problem(409, "no_code_here")
+    return task
 
 
 @router.post("/{uuid:interview}/continue", auth=ai(holder), response=STATES)

@@ -114,3 +114,19 @@ it('explains the difference between 0 and not asked', async () => {
   screen.getByText('The interview ended before this question, so it has no score.')
   screen.getByText(/‘0 of 5’ means that the question came and you showed nothing\./)
 })
+
+it('failed hidden tests stand below the score, also while the card is closed', async () => {
+  const tests = { visible_passed: 3, visible: 3, hidden_passed: 5, hidden: 9 }
+  show({ type: 'coding', skills: [skill(), skill({ skill: 'Code', tests })] })
+  const card = await screen.findByRole('button', { name: 'Code 3 of 5' })
+  expect(card.getAttribute('aria-expanded')).toBe('false')
+  const line = screen.getByText(/3 of 3 visible tests passed, and 5 of 9 hidden ones\./)
+  expect(line.textContent).toMatch(/^Your program is not right yet\. /)
+})
+
+it('a program that passed all tests is not called wrong', async () => {
+  const tests = { visible_passed: 3, visible: 3, hidden_passed: 0, hidden: 0 }
+  show({ type: 'coding', skills: [skill({ skill: 'Code', tests })] })
+  await screen.findByText('3 of 3 visible tests passed. The hidden ones did not run on this code.')
+  expect(screen.queryByText(/not right yet/)).toBeNull()
+})

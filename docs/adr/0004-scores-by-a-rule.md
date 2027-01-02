@@ -36,6 +36,8 @@ The judge finds which sentence shows which point ([0003](0003-depth-check.md)). 
 | A hint | the score does not change, and the report names it | The table has no line for it. |
 | Points of the harder question | only count for 5 | They are other points than those of the main question. |
 | A false claim with a score of 0 | stays 0 | |
+| A phase of a coding interview | 5 needs all points, and no harder question | A phase has no harder question. |
+| A point that the tests decide | counts like the other points | So code that fails a test can reach 4, but never 5. |
 
 ## Who writes what in a report
 
