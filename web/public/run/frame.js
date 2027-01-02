@@ -1,5 +1,6 @@
 // Runs inside the locked frame (ADR 0007). The frame has no origin, no storage and no network, so it
-// makes its workers from text. The page gives it the bytes of the compilers.
+// makes its workers from text. The page gives it the bytes of the compilers. Never cached, see
+// frame.html.
 //
 // In:  { id, type: 'load', language, files }          Out: { id, ready } or { id, crash }
 //      { id, type: 'run', language, source, inputs, limit }    { id, step } for each input, then
