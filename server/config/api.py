@@ -10,6 +10,8 @@ from accounts.api import me, sign_in
 from config.access import closed
 from config.problems import Problem
 from health.api import router as health
+from hiring.api import of_a_team as openings_of_a_team
+from hiring.api import openings
 from interviews.api import router as interviews
 from interviews.api import trial
 from jobs.api import router as jobs
@@ -24,6 +26,8 @@ api.add_router("/me/own-account", mine)
 api.add_router("/me", me)
 api.add_router("/teams", of_a_team)
 api.add_router("/teams", teams)
+api.add_router("/teams", openings_of_a_team)
+api.add_router("/openings", openings)
 api.add_router("/member-invites", invites)
 api.add_router("/budget", budget)
 api.add_router("/trial", trial)

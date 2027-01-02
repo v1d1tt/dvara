@@ -11,6 +11,9 @@ call fail. The words in an answer decide what the judge finds:
 
 The listener always hears 'The first spoken words.'
 
+A draft of a guide has two skills with a question each. A job description with the words 'no job'
+gets the answer that it is no job.
+
 `POST /play` with {"play": "..."} changes what happens to the next calls: `normal`, `slow`, `hang`,
 `json` (a wrong form), `429`, `500` or `cut`. Only the first judge fails with {"only_first": true}.
 """
@@ -24,6 +27,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from ai.models import GEMINI
+from tests.fake_ai import FILLED, PLAN
 
 POINTS = ("first", "second", "third", "fourth")
 SLOW = 1.5  # seconds
@@ -118,7 +122,9 @@ def answer_to(body: dict[str, Any]) -> dict[str, Any]:
             answers[f"where_{point}"] = {"choice": f"s{place:02}" if place else "none"}
         return {"answers": answers}
     system, user = (message["content"] for message in body["messages"])
-    if "calm interviewer" in system:
+    if "write the guide for one job interview" in system:
+        content = json.dumps(draft_for(user))
+    elif "calm interviewer" in system:
         content = "You mentioned something about the topic."
     else:
         count = len(re.findall(r"^\d+\. ", user.partition("\n\nPoints:\n")[2], re.M))
@@ -126,6 +132,12 @@ def answer_to(body: dict[str, Any]) -> dict[str, Any]:
         points = [{"n": n, "sentence": shown.get(n, 0)} for n in range(1, count + 1)]
         content = json.dumps({"points": points, "false_sentence": false_sentence})
     return {"choices": [{"message": {"content": content}}]}
+
+
+def draft_for(asked: str) -> dict[str, Any]:
+    if "<job_description>" not in asked:
+        return FILLED
+    return {"job": False, "skills": []} if "no job" in asked else PLAN
 
 
 if __name__ == "__main__":

@@ -152,13 +152,14 @@ A call that does not fit the state changes nothing. It gets 409 with the current
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
 | GET /api/teams/{team}/openings | member | state | read | 13 |
-| POST /api/teams/{team}/openings | member | title, description, next steps, camera | write | 13 |
+| POST /api/teams/{team}/openings | member | key, title, description, contact line, next steps, camera | write | 13 |
 | GET /api/openings/{opening} | member | - | read | 13 |
-| PATCH /api/openings/{opening} | member | title, next steps, state | write | 13 |
+| PATCH /api/openings/{opening} | member | version, title, description, contact line, next steps, camera, state | write, 409 when somebody else saved | 13 |
 | DELETE /api/openings/{opening} | owner | the title | write | 13 |
-| POST /api/openings/{opening}/draft | member | wishes | ai | 13 |
-| PUT /api/openings/{opening}/guide | member | guide | write, 409 when locked | 13 |
-| POST /api/openings/{opening}/copy | member | - | write | 13 |
+| POST /api/openings/{opening}/draft | member | wishes | ai, and on the free units 5 drafts a day for a team and for a member, 10 for all teams together; on an own account 20 for a team | 13 |
+| PUT /api/openings/{opening}/guide | member | version, guide | write, 409 when somebody else saved or the guide is locked | 13 |
+| POST /api/openings/{opening}/copy | member | key | write | 13 |
+| GET /api/openings/{opening}/cards | member | - | read | 13 |
 | POST /api/openings/{opening}/test-runs | member | - | ai | 14 |
 | GET /api/openings/{opening}/invites | member | - | read | 14 |
 | POST /api/openings/{opening}/invites | member | label, end date, extra time | write | 14 |
@@ -177,6 +178,8 @@ A call that does not fit the state changes nothing. It gets 409 with the current
 | GET /api/openings/{opening}/comparison | member | - | read | 17 |
 | GET /api/openings/{opening}/decisions | member | - | read | 18 |
 | POST /api/openings/{opening}/decisions | member | candidate, outcome, reason | write | 18 |
+
+A member of another team gets 404 on each route of an opening, the same as for an opening that does not exist. The draft route saves no guide: it gives the draft to the page, and the member saves it with `PUT .../guide`. A team with an own account pays the draft there. A team has at most 100 openings: after that, create and copy answer 409.
 
 `GET /api/candidates/{candidate}` never holds the AI scores. They have their own route, which stays closed until the caller has sent a rating.
 

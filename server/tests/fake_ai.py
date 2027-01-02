@@ -13,8 +13,31 @@ from ai.models import GEMINI
 type Play = Callable[[dict[str, Any]], httpx.Response | Exception | float]
 
 
+def a_point(text: str, why: bool = False) -> dict[str, Any]:
+    return {"text": text, "ask": f"What about {text}?", "why": why}
+
+
+# What the made-up drafter answers, until a test sets another.
+PLAN: dict[str, Any] = {
+    "job": True,
+    "skills": [
+        {"name": "Databases", "questions": [{"type": "concepts", "text": "What is an index?"}]},
+        {
+            "name": "Past work",
+            "questions": [{"type": "cv", "text": "Which system did you build?", "minutes": 8}],
+        },
+    ],
+}
+FILLED: dict[str, Any] = {
+    "reference": "A sorted copy of a column, so that a search reads few rows.",
+    "points": [a_point("sorted"), a_point("fewer reads", True), a_point("slower writes", True)],
+    "harder": {"question": "When not?", "reference": "A small table.", "points": ["a", "b"]},
+    "easier": {"question": "What is a list?", "points": [1]},
+}
+
+
 class FakeAI:
-    """`judge` and `bridge` say what happens. A test sets them, or one of `plays` for one model:
+    """`judge`, `bridge` and `draft` say what happens. A test sets them, or `plays` for one model:
     it gives an answer, an error to raise, or the seconds that the service needs."""
 
     def __init__(self) -> None:
@@ -22,6 +45,8 @@ class FakeAI:
         self.false_sentence = 0
         self.sentence = "You mentioned that the threads wait."
         self.words = "Both threads wait."
+        self.plan = PLAN
+        self.filled = FILLED
         self.plays: dict[str, list[Play]] = {}
         self.calls: list[tuple[str, dict[str, Any], httpx.Request]] = []
 
@@ -40,7 +65,7 @@ class FakeAI:
         body = json.loads(sent) if sent.startswith(b"{") else {}
         model = listener or body["model"]
         self.calls.append((model, body, request))
-        kind = "bridge" if is_bridge(request) else model
+        kind = "bridge" if is_bridge(request) else "draft" if is_drafter(request) else model
         plays = self.plays.get(kind, [])
         if plays:
             play = plays.pop(0) if len(plays) > 1 else plays[0]
@@ -56,6 +81,9 @@ class FakeAI:
             return httpx.Response(200, json={"text": self.words})
         if kind == "bridge":
             return text(self.sentence, units=2)
+        if kind == "draft":
+            asked_for_plan = "<job_description>" in body["messages"][-1]["content"]
+            return text(json.dumps(self.plan if asked_for_plan else self.filled), units=20)
         if request.url.host == "openrouter.ai":  # It knows no units.
             return httpx.Response(200, content=self.text_judge().content)
         return self.gemini(body) if model == GEMINI else self.text_judge()
@@ -80,6 +108,10 @@ class FakeAI:
 
 def is_bridge(request: httpx.Request) -> bool:
     return b"You are a calm interviewer" in request.content
+
+
+def is_drafter(request: httpx.Request) -> bool:
+    return b"write the guide for one job interview" in request.content
 
 
 def text(content: str | None, units: float = 0) -> httpx.Response:

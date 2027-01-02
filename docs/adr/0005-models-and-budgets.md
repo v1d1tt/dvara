@@ -77,6 +77,8 @@ In the depth test one call to GLM took 22 s, and one to Gemma 9 s. So the time l
 
 **A day is the UTC day,** because Cloudflare starts again at 00:00 UTC.
 
+**A drafted guide** (slice 13) uses the models of team interviews, Gemma 4 with gpt-oss-120b as the backup, so nothing of a team goes to Google. It takes its units from the part of the candidates and reserves none. In tests one used 114 to 136 units. Instead the server counts drafts under the lock of the pot: 10 a day for the whole site, which is (3,200 - 1,600) / 150, and 5 for a team and for a member. So drafts at the same moment still leave one interview by voice. A team with an own account pays there, at most 20 a day.
+
 **A model that is down.** After 3 failures in a row a model rests for 30 minutes: its backup goes first, and the model itself goes last. One success ends the rest. Calls on an own account do not count, because a wrong key says nothing about the model. Once a day a job asks each model a test question. The status page shows the result.
 
 **The own account is never a silent change.** One payer belongs to each interview. If the key is removed, refused or without money, the answer stays saved and the page asks how to go on. The server does not use the free units by itself, and it does not spend the person's money without a press.

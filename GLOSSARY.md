@@ -78,6 +78,11 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 |---|---|
 | **Opening** | The job that a team wants to fill. Do not call it 'role': a role is what a member has in a team. |
 | **Guide** | The skills, questions and points of an opening. The first invite locks it. |
+| **Lock** | From the first invite on, the guide of an opening cannot change. Every candidate gets the same one. |
+| **Ready** | A guide without a gap. An interview can use it. It is worked out each time and never saved. |
+| **Gap** | One thing that a guide still needs, for example 'a why point'. The page lists each gap. |
+| **Drafted guide** | A guide that a model writes from the job description. The server saves nothing of it. A member reads it and saves it. Not a 'draft': that is text in the browser tab that is not saved. |
+| **Private-life warning** | A note on a question about age, family, religion, health, origin and such. A fixed word rule finds it. It warns and does not stop a save. |
 | **Test run** | A member does the interview of an opening before the guide is locked. |
 | **Invite** | A link for one candidate. It has an end date. |
 | **Consent** | The candidate's agreement, given after the page says what is recorded, who sees it and for how long. |
@@ -93,6 +98,7 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Interviewer** | The side that asks the questions in an interview. The questions are written before the interview. The AI job of the interviewer writes only the bridge. |
 | **Judge** | The AI job that finds the sentence for each point. |
 | **Writer** | The AI job that writes the reason, the better answer and the next step in a report. |
+| **Drafter** | The AI job that writes a drafted guide. |
 | **Listener** | The AI job that turns speech into text. |
 | **Speech piece** | A part of a spoken answer, cut at a pause, at most 20 s long. It has a number, and the number decides its place in the answer. The server saves its text and never its sound. |
 | **Voice** | The computer voice that speaks the questions. It runs in the visitor's browser. The person who answers chooses `delia` (American English), `aditya` (Indian English) or `device` (a voice that is already on the computer or phone). |
@@ -102,7 +108,7 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Day** | For all limits: the UTC day. Cloudflare gives new units at 00:00 UTC. |
 | **Pot** | A part of the units of one day. One pot is for candidates. The other one is for students and visitors, and visitors get only a part of it. |
 | **Reservation** | The units that the server puts aside before an interview starts, so that it cannot stop in the middle. It ends 60 minutes after the last answer. The next answer then needs a new one. |
-| **Start** | One started interview, drill or trial of a person or a network address. It counts for the day, also when the interview is deleted later. |
+| **Start** | One started interview, drill, trial or drafted guide of a person, a team, a network address or, for drafts, of the whole site. It counts for the day, also when the interview is deleted later. |
 | **Payer** | Who pays the AI of one interview: the free units or the own account. Only the person changes it. |
 | **Own account** | The OpenRouter account of a person or a team. The budgets do not apply to it. |
 | **Limit class** | How many calls in one minute a route takes from one caller. Each row of `docs/security/endpoints.md` names one. |

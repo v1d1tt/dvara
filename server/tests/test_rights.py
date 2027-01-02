@@ -11,6 +11,7 @@ from django.test import Client
 from accounts.models import Person
 from config.api import api
 from config.schemas import Input
+from hiring.models import Opening
 from interviews.models import Interview
 from interviews.steps import create
 from teams.models import MemberInvite, Membership, Team
@@ -39,10 +40,12 @@ class World:
     mia: Person
     invite: MemberInvite
     interview: Interview
+    opening: Opening
 
     def address(self, path: str, person: Person) -> str:
         ids = {"team": self.blue.id, "person": person.id, "invite": self.invite.id}
         ids["interview"] = self.interview.id
+        ids["opening"] = self.opening.id
         values = {"way": "github"} | {name: str(value) for name, value in ids.items()}
         return re.sub(r"{(?:\w+:)?(\w+)}", lambda found: values[found[1]], path)
 
@@ -64,7 +67,8 @@ def world(make_person: MakePerson, monkeypatch: pytest.MonkeyPatch) -> World:
     make_team("Red", mia)
     invite = MemberInvite.objects.create(team=blue, token_hash="h", create_key=uuid4())
     interview = create(asha, uuid4(), "short", ["dsa"])
-    return World(blue, asha, ravi, mia, invite, interview)
+    opening = Opening.objects.create(team=blue, title="Developer", create_key=uuid4())
+    return World(blue, asha, ravi, mia, invite, interview, opening)
 
 
 def call(client: Client, method: str, address: str) -> tuple[int, str]:

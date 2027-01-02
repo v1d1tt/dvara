@@ -6,7 +6,7 @@ from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount
 from django.apps import apps
 from django.db import connection
-from django.db.models import CASCADE, ForeignKey
+from django.db.models import CASCADE, SET_NULL, ForeignKey
 from django.test import Client
 from django.utils import timezone
 
@@ -178,13 +178,14 @@ def test_an_owner_hands_over_or_deletes_the_team_first(make_person: MakePerson) 
 
 
 def test_every_table_with_a_person_empties_itself_when_the_person_goes() -> None:
-    """A new table of a later slice must decide this too. PROTECT is only for the team owner."""
+    """A new table of a later slice must decide this too. The row goes with the person, or its link
+    gets empty. PROTECT is only for the team owner."""
     protected = {
         f"{field.model.__name__}.{field.name}"
         for model in apps.get_models()
         for field in model._meta.fields
         if isinstance(field, ForeignKey)
         and field.related_model is Person
-        and field.remote_field.on_delete is not CASCADE
+        and field.remote_field.on_delete not in (CASCADE, SET_NULL)
     }
     assert protected == {"Team.owner"}
