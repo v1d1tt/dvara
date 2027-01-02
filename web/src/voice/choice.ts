@@ -16,7 +16,8 @@ export type VoiceChoice = {
   isOn: boolean
   voice: VoiceName
   onlyIEnd: boolean
-  hasDeviceVoice: boolean
+  /** Empty until the browser gives its list. */
+  hasDeviceVoice?: boolean
   change: (change: Change) => void
   isSaved: boolean
   error: unknown
@@ -47,7 +48,7 @@ export function useTabVoiceChoice(): VoiceChoice {
 export function useVoiceChoice(enabled = true): VoiceChoice {
   const me = useQuery({ ...meQuery, enabled }).data
   const queries = useQueryClient()
-  const [hasDeviceVoice, setDeviceVoice] = useState(false)
+  const [hasDeviceVoice, setDeviceVoice] = useState<boolean>()
   useEffect(() => {
     void deviceVoice().then((voice) => setDeviceVoice(voice !== undefined))
   }, [])

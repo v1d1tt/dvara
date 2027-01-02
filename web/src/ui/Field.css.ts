@@ -43,6 +43,7 @@ export const check = style({
   borderRadius: vars.rounded.button,
   selectors: {
     '&[data-focus-visible]': { outline: `2px solid ${vars.color.main}`, outlineOffset: '3px' },
+    '&[data-disabled]': { color: vars.color.soft, cursor: 'default' },
   },
 })
 

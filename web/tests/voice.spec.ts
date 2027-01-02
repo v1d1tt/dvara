@@ -195,6 +195,35 @@ test('a microphone that goes away in the middle loses nothing', async ({ page, c
   await expect(field(page)).toHaveValue(`${WORDS} ${WORDS}`)
 })
 
+for (const has of [true, false]) {
+  const name = has ? 'that come late' : 'that never come'
+  test(`nothing moves for the voices of the device ${name}`, async ({ page, context }) => {
+    await page.addInitScript((has) => {
+      // The page waits for one second. A slow computer must not miss it.
+      if (has) AbortSignal.timeout = () => new AbortController().signal
+      const voices: object[] = []
+      const speechSynthesis = Object.assign(new EventTarget(), { getVoices: () => voices, voices })
+      Object.defineProperty(window, 'speechSynthesis', { value: speechSynthesis })
+    }, has)
+    await signIn(context, 'Asha')
+    await page.setViewportSize({ width: 320, height: 800 })
+    await page.goto('/settings')
+    const connect = button(page, 'Connect OpenRouter')
+    const place = async () => (await connect.boundingBox())?.y
+    await expect(connect).toBeVisible()
+    const before = await place()
+    if (has) {
+      await page.evaluate(() => {
+        const { voices } = speechSynthesis as unknown as { voices: object[] }
+        voices.push({ localService: true, lang: 'en-US' })
+        speechSynthesis.dispatchEvent(new Event('voiceschanged'))
+      })
+      await expect(page.getByRole('radio', { name: 'The voice of this device' })).toBeEnabled()
+    } else await expect(page.getByText('Not available')).toBeVisible()
+    expect(await place()).toBe(before)
+  })
+}
+
 test('a choice counts also before the page knows the person', async ({ page, context }) => {
   await makeUpSound(context)
   await signIn(context, 'Asha')
