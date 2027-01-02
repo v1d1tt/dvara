@@ -29,8 +29,8 @@ export function LicencesPage() {
             , with the voices Delia and Aditya, by Gradium. Apache License 2.0.
           </li>
           <li>
-            phonon-tts, the program that runs the model in the browser, by Gradium. Apache
-            License 2.0 or MIT.
+            phonon-tts, the program that runs the model in the browser, by Gradium. Apache License
+            2.0 or MIT.
           </li>
         </ul>
         <p>
