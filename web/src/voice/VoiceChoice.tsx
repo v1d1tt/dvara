@@ -23,7 +23,9 @@ type Props = { choice: Choice }
 /** Which voice asks the questions, each with a short sample. */
 export function VoiceChoice({ choice }: Props) {
   const { voice, hasDeviceVoice, change } = choice
-  const shown = voices.filter(({ name }) => name !== 'device' || hasDeviceVoice)
+  // The voice of the device always has its row. Some browsers know it only after a second, and a new
+  // row would move a button away from a finger.
+  const isOff = (name: VoiceName) => name === 'device' && !hasDeviceVoice
   return (
     <RadioGroup
       className={css.voices}
@@ -31,22 +33,27 @@ export function VoiceChoice({ choice }: Props) {
       onChange={(name) => change({ voice: name as VoiceName })}
     >
       <Label className={field.label}>The voice of the interviewer</Label>
-      {shown.map(({ name, label, note }) => (
+      {voices.map(({ name, label, note }) => (
         <div key={name} className={css.voice}>
-          <Radio value={name} className={field.check}>
+          <Radio value={name} className={field.check} isDisabled={isOff(name)}>
             <span className={field.round} />
             <span>
-              {label} <span className={page.small}>{note}</span>
+              {label}{' '}
+              <span className={page.small}>
+                {name === 'device' && hasDeviceVoice === false ? 'Not available' : note}
+              </span>
             </span>
           </Radio>
-          <Sample name={name} label={label} />
+          <Sample name={name} label={label} isOff={isOff(name)} />
         </div>
       ))}
     </RadioGroup>
   )
 }
 
-function Sample({ name, label }: { name: VoiceName; label: string }) {
+type SampleProps = { name: VoiceName; label: string; isOff: boolean }
+
+function Sample({ name, label, isOff }: SampleProps) {
   const [isPlaying, setPlaying] = useState(false)
   const stop = useRef<AbortController>(null)
   useEffect(() => () => stop.current?.abort(), [])
@@ -63,7 +70,12 @@ function Sample({ name, label }: { name: VoiceName; label: string }) {
   }
 
   return (
-    <Button look="light" aria-label={`${isPlaying ? 'Stop' : 'Listen to'} ${label}`} onPress={play}>
+    <Button
+      look="light"
+      isDisabled={isOff}
+      aria-label={`${isPlaying ? 'Stop' : 'Listen to'} ${label}`}
+      onPress={play}
+    >
       {isPlaying ? 'Stop' : 'Listen'}
     </Button>
   )
