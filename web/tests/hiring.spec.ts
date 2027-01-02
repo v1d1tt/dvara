@@ -141,6 +141,8 @@ test('two members never overwrite each other without a word', async ({
   await other.getByRole('button', { name: 'Save the guide' }).click()
   await expect(other.getByText('Saved.')).toBeVisible()
   await page.getByRole('textbox', { name: 'Skill 1' }).fill('Layout and colour')
+  // The news of the first save is old now.
+  await expect(page.getByText('Saved.')).toBeHidden()
   await page.getByRole('button', { name: 'Save the guide' }).click()
   await expect(page.getByRole('alert')).toContainText('Ravi saved this guide')
   await page.getByRole('button', { name: 'Keep mine and save' }).click()
