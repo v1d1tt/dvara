@@ -7,6 +7,7 @@ from ninja import Router, Schema
 from accounts.models import Session
 from ai.check import check_all
 from config.access import job
+from hiring import invites
 from interviews.graph import in_database
 from interviews.graph_tables import delete_lost_threads
 from interviews.steps import delete_old_trials, end_old
@@ -29,6 +30,9 @@ class Deleted(Schema):
     # Not deleted: interviews that ended because their last day has passed.
     ended_interviews: int
     trials: int
+    # 180 days after their interview.
+    candidates: int
+    test_runs: int
     starts: int
     counts: int
 
@@ -41,6 +45,7 @@ def delete_old(request: HttpRequest) -> Deleted:
     member_invites, _ = old_invites.delete()
     ended_interviews = end_old()
     trials = delete_old_trials()
+    candidates, test_runs = invites.delete_old()
     Reservation.objects.filter(lives_until__lt=now - timedelta(days=1)).delete()
     Connecting.objects.filter(began_at__lt=now - LIFE).delete()
     # The hashes of the network addresses are in both.
@@ -52,6 +57,8 @@ def delete_old(request: HttpRequest) -> Deleted:
         graph_rows=delete_lost_threads(),
         ended_interviews=ended_interviews,
         trials=trials,
+        candidates=candidates,
+        test_runs=test_runs,
         starts=starts,
         counts=counts,
     )

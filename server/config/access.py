@@ -13,7 +13,7 @@ from typing import Any
 from uuid import UUID
 
 from django.conf import settings
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 from django.http import HttpRequest
 from django.utils.crypto import constant_time_compare
 from ninja.security import HttpBearer
@@ -98,6 +98,14 @@ class TeamRule:
         return membership
 
 
+class InviteRule(TeamRule):
+    """For a route with `{uuid:invite}` in its address: a rule for the team of the invite."""
+
+    def team(self, request: HttpRequest) -> QuerySet[Team]:
+        invite = id_in_address(request, "invite")
+        return Team.objects.filter(openings__candidates__invites__id=invite)
+
+
 class OpeningRule(TeamRule):
     """For a route with `{uuid:opening}` in its address: a rule for the team of the opening."""
 
@@ -141,10 +149,26 @@ class Holder:
             if by_cookie:
                 raise Problem(404, "not_found")
             return None
-        interview = Interview.objects.filter(person=caller, id=wanted).first()
+        mine = Interview.objects.filter(
+            # A test run shows the guide of a team, so it closes when the person leaves the team.
+            Q(opening=None) | Q(opening__team__memberships__person=caller),
+            person=caller,
+            id=wanted,
+        )
+        interview = mine.first()
         if interview is None:
             raise Problem(404, "not_found")
         return interview
+
+
+class CandidateRule:
+    """For a route without an ID: the cookie says which interview it is."""
+
+    who = "candidate"
+
+    def __call__(self, request: HttpRequest) -> Interview | None:
+        interview = interview_of_cookie(request)
+        return interview if interview and interview.mode == "candidate" else None
 
 
 def id_in_address(request: HttpRequest, name: str) -> UUID:
@@ -228,9 +252,11 @@ owner_or_the_member = TeamRule(
     lambda mine, request: mine.is_owner or id_in_address(request, "person") == mine.person_id,
 )
 member_of_opening = OpeningRule("member", lambda mine, request: True)
+member_of_invite = InviteRule("member", lambda mine, request: True)
 owner_of_opening = OpeningRule("owner", lambda mine, request: mine.is_owner)
 holder = Holder("holder", cookie=True)
 holder_but_no_candidate = Holder("holder, but never a candidate", cookie=True, candidate=False)
 person_who_holds_it = Holder("person who holds it", cookie=False)
+candidate = CandidateRule()
 everybody = Everybody()
 job = JobSecret()

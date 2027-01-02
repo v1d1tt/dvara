@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Plain } from '../../room/Around'
-import { take } from '../../room/calls'
+import { type Interview, take } from '../../room/calls'
 import * as room from '../../room/Room.css'
 import { accountProblems } from '../../room/Ways'
 import { Button } from '../../ui/Button'
@@ -17,15 +17,15 @@ import * as css from './Report.css'
 import { nextOf, pointsOf, type Report, reportQuery, summaryOf } from './report'
 import { SkillCard } from './SkillCard'
 
-type Props = { interview: string; isVisitor: boolean }
+type Props = { interview: Pick<Interview, 'id' | 'mode' | 'opening'> }
 
 /** The report of an interview that is over. */
-export function ReportPage({ interview, isVisitor }: Props) {
-  const query = useQuery(reportQuery(interview))
+export function ReportPage({ interview }: Props) {
+  const query = useQuery(reportQuery(interview.id))
   return (
-    <Plain isVisitor={isVisitor}>
+    <Plain of={interview}>
       {query.data ? (
-        <Body interview={interview} isVisitor={isVisitor} report={query.data} />
+        <Body interview={interview} report={query.data} />
       ) : (
         <>
           <PageTitle>Your report</PageTitle>
@@ -36,7 +36,8 @@ export function ReportPage({ interview, isVisitor }: Props) {
   )
 }
 
-function Body({ interview, isVisitor, report }: Props & { report: Report }) {
+function Body({ interview, report }: Props & { report: Report }) {
+  const isVisitor = interview.mode === 'trial'
   const names = report.skills.map(({ skill }) => skill)
   const all = report.skills.flatMap(({ questions }) => questions)
   const points = all.flatMap(pointsOf)
@@ -46,9 +47,11 @@ function Body({ interview, isVisitor, report }: Props & { report: Report }) {
       <PageTitle note={summaryOf(report)}>
         {isVisitor && points.length > 0
           ? `You explained ${shown} of ${points.length} points`
-          : 'Concepts interview'}
+          : interview.opening
+            ? 'Test run'
+            : 'Concepts interview'}
       </PageTitle>
-      <Progress interview={interview} report={report} />
+      <Progress interview={interview.id} report={report} />
       {names.length > 0 && (
         <>
           <h2 className={css.heading}>Your skills</h2>
@@ -84,10 +87,16 @@ function Body({ interview, isVisitor, report }: Props & { report: Report }) {
           </div>
         </>
       )}
-      {!isVisitor && (
-        <Link to="/practise" className={page.link}>
-          Go to your interviews
+      {interview.opening ? (
+        <Link to="/openings/$opening" params={{ opening: interview.opening }} className={page.link}>
+          Back to the opening
         </Link>
+      ) : (
+        !isVisitor && (
+          <Link to="/practise" className={page.link}>
+            Go to your interviews
+          </Link>
+        )
       )}
     </>
   )

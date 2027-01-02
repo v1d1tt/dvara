@@ -80,6 +80,7 @@ const reasons = {
   all_questions: 'You reached the last question.',
   time: 'The time was over.',
   person: 'You ended it.',
+  stopped: 'The team stopped it.',
   end_date: 'Nobody answered for 7 days, so it ended by itself.',
 }
 

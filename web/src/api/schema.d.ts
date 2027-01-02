@@ -407,6 +407,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/openings/{opening}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Candidates
+         * @description Where each candidate is. No answer and no name that the candidate typed.
+         */
+        get: operations["hiring_invite_api_list_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/openings/{opening}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Invite */
+        post: operations["hiring_invite_api_create_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/openings/{opening}/test-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Test Run */
+        post: operations["hiring_invite_api_start_test_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invites/{invite}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Invite */
+        patch: operations["hiring_invite_api_change_invite"];
+        trace?: never;
+    };
+    "/api/invites/{invite}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Attempt */
+        post: operations["hiring_invite_api_create_attempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/candidate/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Link */
+        post: operations["hiring_candidate_api_open_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/candidate/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say Yes */
+        post: operations["hiring_candidate_api_say_yes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/candidate/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say No */
+        post: operations["hiring_candidate_api_say_no"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/candidate/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Cv */
+        put: operations["hiring_candidate_api_save_cv"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member-invites/open": {
         parameters: {
             query?: never;
@@ -540,7 +696,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start Interview */
+        /**
+         * Start Interview
+         * @description `voice`: if a candidate wants to speak. A person has it in the settings.
+         */
         post: operations["interviews_api_start_interview"];
         delete?: never;
         options?: never;
@@ -1405,6 +1564,208 @@ export interface components {
             title: string;
             question: components["schemas"]["Question"];
         };
+        /** AttemptOut */
+        AttemptOut: {
+            /**
+             * Invite
+             * Format: uuid
+             */
+            invite: string;
+            /** Attempt */
+            attempt: number;
+            /** Reason */
+            reason: string;
+            state: components["schemas"]["CandidateState"];
+            /** Extra Time */
+            extra_time: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Opened At */
+            opened_at: string | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /** CandidateOut */
+        CandidateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            state: components["schemas"]["CandidateState"];
+            /** Declined On */
+            declined_on: string | null;
+            /** Attempts */
+            attempts: components["schemas"]["AttemptOut"][];
+        };
+        /** @enum {string} */
+        CandidateState: "not_opened" | "opened" | "in_the_interview" | "finished" | "declined" | "expired" | "stopped";
+        /**
+         * NewLink
+         * @description The only answer that holds the token. The database has its hash, so nobody can see the link
+         *     a second time.
+         */
+        NewLink: {
+            /**
+             * Invite
+             * Format: uuid
+             */
+            invite: string;
+            /** Token */
+            token: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /** CandidateInviteCreate */
+        CandidateInviteCreate: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /** Label */
+            label: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Extra Time
+             * @default 0
+             * @enum {integer}
+             */
+            extra_time: 0 | 25 | 50 | 100;
+        };
+        /** TestRunOut */
+        TestRunOut: {
+            /**
+             * Interview
+             * Format: uuid
+             */
+            interview: string;
+        };
+        /** TestRunIn */
+        TestRunIn: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+        };
+        /** InviteChange */
+        InviteChange: {
+            /** Ends At */
+            ends_at?: string | null;
+            /** Stop */
+            stop?: true | null;
+        };
+        /** AttemptCreate */
+        AttemptCreate: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Extra Time
+             * @default 0
+             * @enum {integer}
+             */
+            extra_time: 0 | 25 | 50 | 100;
+        };
+        /** Consent */
+        Consent: {
+            /** Version */
+            version: string;
+            /** Parts */
+            parts: components["schemas"]["Part"][];
+            /** Agree */
+            agree: string;
+        };
+        /**
+         * LinkOut
+         * @description What the candidate reads before the interview. No reference, no point and no question.
+         */
+        LinkOut: {
+            /** Team Name */
+            team_name: string;
+            /** Title */
+            title: string;
+            /** Skills */
+            skills: string[];
+            /** Questions */
+            questions: number;
+            /** Minutes */
+            minutes: number;
+            /** Minutes For An Answer */
+            minutes_for_an_answer: number;
+            /** Contact Line */
+            contact_line: string;
+            /** Next Steps */
+            next_steps: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Asks About Cv */
+            asks_about_cv: boolean;
+            /** Has Cv */
+            has_cv: boolean;
+            consent: components["schemas"]["Consent"];
+            /** Interview */
+            interview: string | null;
+        };
+        /** Part */
+        Part: {
+            /** Title */
+            title: string;
+            /** Lines */
+            lines: string[];
+        };
+        /** LinkIn */
+        LinkIn: {
+            /** Token */
+            token: string;
+        };
+        /** ConsentIn */
+        ConsentIn: {
+            /** Token */
+            token: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /**
+             * Agree
+             * @constant
+             */
+            agree: true;
+        };
+        /** CandidateCv */
+        CandidateCv: {
+            /** Text */
+            text: string;
+        };
         /** OpenInvite */
         OpenInvite: {
             /**
@@ -1440,7 +1801,7 @@ export interface components {
             new_at: string;
         };
         /** @enum {string} */
-        EndReason: "all_questions" | "time" | "person" | "end_date";
+        EndReason: "all_questions" | "time" | "person" | "end_date" | "stopped";
         /**
          * HeardOut
          * @description One spoken piece. Without a text, the listener still works on it.
@@ -1458,7 +1819,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            type: components["schemas"]["Type"];
+            /** Type */
+            type: components["schemas"]["Type"] | "guide";
             state: components["schemas"]["State"];
             length: components["schemas"]["Length"];
             /** Skills */
@@ -1478,6 +1840,9 @@ export interface components {
             end_reason: components["schemas"]["EndReason"] | null;
             /** Own Account */
             own_account: boolean;
+            mode: components["schemas"]["Mode"];
+            /** Opening */
+            opening: string | null;
             /** Turns */
             turns: components["schemas"]["TurnOut"][];
             /** Is Preparing */
@@ -1496,6 +1861,8 @@ export interface components {
         };
         /** @enum {string} */
         Length: "short" | "full" | "one";
+        /** @enum {string} */
+        Mode: "practice" | "drill" | "retry" | "candidate" | "test_run" | "trial";
         /** @enum {string} */
         State: "ready" | "listening" | "thinking" | "finishing" | "scored";
         /**
@@ -1997,6 +2364,10 @@ export interface components {
             ended_interviews: number;
             /** Trials */
             trials: number;
+            /** Candidates */
+            candidates: number;
+            /** Test Runs */
+            test_runs: number;
             /** Starts */
             starts: number;
             /** Counts */
@@ -2754,6 +3125,224 @@ export interface operations {
             };
         };
     };
+    hiring_invite_api_list_candidates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOut"][];
+                };
+            };
+        };
+    };
+    hiring_invite_api_create_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateInviteCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewLink"];
+                };
+            };
+        };
+    };
+    hiring_invite_api_start_test_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestRunIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunOut"];
+                };
+            };
+        };
+    };
+    hiring_invite_api_change_invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateOut"];
+                };
+            };
+        };
+    };
+    hiring_invite_api_create_attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewLink"];
+                };
+            };
+        };
+    };
+    hiring_candidate_api_open_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+        };
+    };
+    hiring_candidate_api_say_yes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+        };
+    };
+    hiring_candidate_api_say_no: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hiring_candidate_api_save_cv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateCv"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     teams_api_open_member_invite: {
         parameters: {
             query?: never;
@@ -2956,7 +3545,9 @@ export interface operations {
     };
     interviews_api_start_interview: {
         parameters: {
-            query?: never;
+            query?: {
+                voice?: boolean;
+            };
             header?: never;
             path: {
                 interview: string;

@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import {
   Dialog,
@@ -9,6 +10,7 @@ import {
 } from 'react-aria-components'
 import { hasNoUnits, wordsFor } from '../api/words'
 import { Button } from '../ui/Button'
+import { Wrong } from '../ui/Loaded'
 import { useTitle } from '../ui/Page'
 import * as page from '../ui/Page.css'
 import { pairOf } from '../ui/pairs'
@@ -22,6 +24,7 @@ import { Bar } from './Around'
 import type { Interview, Turn } from './calls'
 import { minutes, secondsLeft } from './clock'
 import { type Draft, signalsOf } from './draft'
+import type { Guest } from './guest'
 import type { RoomNow, SendToRoom } from './machine'
 import * as css from './Room.css'
 import { Said, Transcript } from './Transcript'
@@ -37,10 +40,12 @@ type Props = {
   draft: Draft | null
   change: (next: (draft: Draft) => Draft) => void
   voice: VoiceName
+  guest?: Guest | undefined
 }
 
 /** The stack of cards with the open question, and the buttons below it. */
-export function Question({ now, send, interview, open, draft, change, voice }: Props) {
+export function Question(props: Props) {
+  const { now, send, interview, open, draft, change, voice, guest } = props
   const { skills } = interview
   const place = `Question ${open.position} of ${skills.length}`
   useTitle(place)
@@ -82,13 +87,14 @@ export function Question({ now, send, interview, open, draft, change, voice }: P
   const before = thread.slice(0, -1)
   return (
     <div className={css.page}>
-      <Bar isVisitor={interview.length === 'one'}>
+      <Bar of={interview}>
         <span role="timer" className={css.time}>
           {minutes(left)} left
         </span>
         <End
           isOff={!isListening && !now.matches({ interview: 'failed' })}
           end={() => send({ type: 'END' })}
+          guest={guest}
         />
       </Bar>
       <main className={css.stack}>
@@ -343,10 +349,14 @@ function Done({ interview, position }: { interview: Interview; position: number 
   )
 }
 
-function End({ isOff, end }: { isOff: boolean; end: () => void }) {
+type EndProps = { isOff: boolean; end: () => void; guest?: Guest | undefined }
+
+/** A candidate can also say no here, at any time: two presses, and everything is deleted. */
+function End({ isOff, end, guest }: EndProps) {
+  const no = useMutation({ mutationFn: async () => guest?.sayNo() })
   return (
     <DialogTrigger>
-      <Button look="light" isDisabled={isOff} aria-label="End interview">
+      <Button look="light" isDisabled={isOff && !guest} aria-label="End interview">
         End<span className={css.wide}> interview</span>
       </Button>
       <ModalOverlay className={css.veil} isDismissable>
@@ -358,15 +368,23 @@ function End({ isOff, end }: { isOff: boolean; end: () => void }) {
                   End the interview?
                 </Heading>
                 <p>
-                  Your sent answers stay. You cannot go on with this interview after that, and a
-                  text that is not sent is lost.
+                  {guest ? `${guest.teamName} keeps your sent answers.` : 'Your sent answers stay.'}{' '}
+                  You cannot go on with this interview after that, and a text that is not sent is
+                  lost.
                 </p>
+                {guest && (
+                  <p>
+                    You can also say no to the interview. Then we delete your name and all your
+                    answers at once. Nobody can bring them back.
+                  </p>
+                )}
                 <div className={page.actions}>
                   <Button look="main" autoFocus onPress={close}>
                     Go on
                   </Button>
                   <Button
                     look="light"
+                    isDisabled={isOff}
                     onPress={() => {
                       close()
                       end()
@@ -374,7 +392,13 @@ function End({ isOff, end }: { isOff: boolean; end: () => void }) {
                   >
                     End interview
                   </Button>
+                  {guest && (
+                    <Button look="light" isPending={no.isPending} onPress={() => no.mutate()}>
+                      Say no and delete all
+                    </Button>
+                  )}
                 </div>
+                <Wrong error={no.error} />
               </>
             )}
           </Dialog>

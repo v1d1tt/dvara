@@ -169,11 +169,10 @@ A call that does not fit the state changes nothing. It gets 409 with the current
 | PUT /api/openings/{opening}/guide | member | version, guide | write, 409 when somebody else saved or the guide is locked | 13 |
 | POST /api/openings/{opening}/copy | member | key | write | 13 |
 | GET /api/openings/{opening}/cards | member | - | read | 13 |
-| POST /api/openings/{opening}/test-runs | member | - | ai | 14 |
-| GET /api/openings/{opening}/invites | member | - | read | 14 |
-| POST /api/openings/{opening}/invites | member | label, end date, extra time | write | 14 |
+| POST /api/openings/{opening}/test-runs | member | key | ai, and on the free units 2 a day for a team | 14 |
+| POST /api/openings/{opening}/invites | member | key, label, end date, extra time | write | 14 |
 | PATCH /api/invites/{invite} | member | end date, stop | write | 14 |
-| POST /api/invites/{invite}/attempts | member | reason | write | 14 |
+| POST /api/invites/{invite}/attempts | member | key, reason, end date, extra time | write | 14 |
 | GET /api/openings/{opening}/candidates | member | - | read | 14 |
 | GET /api/candidates/{candidate} | member | - | read | 16 |
 | DELETE /api/candidates/{candidate} | member | the label | write | 16 |
@@ -190,6 +189,8 @@ A call that does not fit the state changes nothing. It gets 409 with the current
 
 A member of another team gets 404 on each route of an opening, the same as for an opening that does not exist. The draft route saves no guide: it gives the draft to the page, and the member saves it with `PUT .../guide`. A team with an own account pays the draft there. A team has at most 100 openings: after that, create and copy answer 409.
 
+The answer to a new invite or a new attempt is the only one that holds the token. The list of candidates holds no answer, no score and no name that a candidate typed. A test run opens only while the person is in the team.
+
 `GET /api/candidates/{candidate}` never holds the AI scores. They have their own route, which stays closed until the caller has sent a rating.
 
 ## Candidate
@@ -197,12 +198,16 @@ A member of another team gets 404 on each route of an opening, the same as for a
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
 | POST /api/candidate/open | all | token | open | 14 |
-| POST /api/candidate/consent | all | token, name, consent text version, camera | open | 14 |
+| POST /api/candidate/consent | all | token, name, consent text version, the tick | open | 14 |
 | POST /api/candidate/decline | all | token | open. Deletes the answers. | 14 |
 | PUT /api/candidate/cv | candidate | CV text | write | 14 |
 | POST /api/candidate/flags | candidate | kind, time, picture | write, 20 pictures for each interview | 15 |
 | GET /api/candidate/pictures | candidate | - | read | 15 |
 | GET /api/candidate/pictures/{flag} | candidate | - | read | 15 |
+
+A candidate also uses the routes of an interview (`holder`) with the cookie, but never the report. On the free units 2 candidates of a team can start each day.
+
+A link that is wrong, stopped, over or used gets 404 `link_closed`, always the same and without a name. Only the browser that did the interview still sees its last page. `decline` always answers 204, so nobody learns from it if a link exists. A newer browser gets a new cookie, and the cookie before it opens nothing any more.
 
 The token stands behind a `#` in the link (`/i#token`). A browser never sends that part to a server, so it does not appear in logs. The page sends it in the body.
 

@@ -11,7 +11,8 @@ from typing import Literal
 
 type Depth = Literal["surface", "partial", "deep"]
 type FollowUp = Literal["harder", "missing_point", "easier"]
-type EndReason = Literal["all_questions", "time", "person", "end_date"]
+# "stopped": a member of the team ended the link of a candidate.
+type EndReason = Literal["all_questions", "time", "person", "end_date", "stopped"]
 type Type = Literal["concepts", "cv", "behavioural"]
 # The questions of these types are about the person's own work, and only the person knows it.
 OWN_WORK: frozenset[str] = frozenset({"cv", "behavioural"})
@@ -126,11 +127,13 @@ class Standing:
     follow_ups: int
     # The points that are not shown and that no follow-up asked for. Why points come first.
     missing: Sequence[int]
-    # The easier question was asked, or it was the hint.
+    # The easier question was asked, or it was the hint, or there is none.
     easier_used: bool
     seconds_left: int
     # Main questions that still come.
     questions_to_come: int
+    # A question of a team can have none.
+    has_harder: bool = True
 
 
 @dataclass(frozen=True)
@@ -159,7 +162,7 @@ def follow_up(now: Standing) -> Ask | None:
     if now.seconds_left < needed:
         return None
     if now.depth == "deep":
-        return Ask("harder")
+        return Ask("harder") if now.has_harder else None
     if now.depth == "partial":
         return Ask("missing_point", now.missing[0]) if now.missing else None
     return None if now.easier_used else Ask("easier")
@@ -211,6 +214,11 @@ def hint(number: int, missing: Collection[int], easier_points: Collection[int], 
 # The time
 
 
-def counted(seconds: float) -> int:
+def longer(seconds: int, extra_time: int) -> int:
+    """A limit with the extra time of a candidate, in percent."""
+    return seconds * (100 + extra_time) // 100
+
+
+def counted(seconds: float, extra_time: int = 0) -> int:
     """How much of the time since the question counts."""
-    return int(min(max(seconds, 0), MAX_SECONDS_FOR_A_TURN))
+    return int(min(max(seconds, 0), longer(MAX_SECONDS_FOR_A_TURN, extra_time)))

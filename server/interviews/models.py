@@ -25,6 +25,16 @@ class Interview(models.Model):
         Person, null=True, on_delete=models.CASCADE, related_name="interviews"
     )
     cookie_hash = models.CharField(max_length=64, null=True, unique=True)  # noqa: DJ001  Two empty ones differ.
+    # Only for an interview of a team: of a candidate, or the test run of a member.
+    opening = models.ForeignKey(
+        "hiring.Opening", null=True, on_delete=models.CASCADE, related_name="interviews"
+    )
+    # Only for a candidate.
+    invite = models.OneToOneField(
+        "hiring.Invite", null=True, on_delete=models.CASCADE, related_name="interview"
+    )
+    # Percent. It is in `seconds_limit` already, and it makes the limits of one answer longer.
+    extra_time = models.PositiveSmallIntegerField(default=0, db_default=0)
     # The page makes it once, so sending 'create' twice makes one interview.
     create_key = models.UUIDField()
     mode = models.CharField(max_length=10)
@@ -33,7 +43,7 @@ class Interview(models.Model):
     # If the person pays for the models at OpenRouter. Else the free units of the day.
     own_account = models.BooleanField(default=False, db_default=False)
     state = models.CharField(max_length=10, choices=State, default=State.READY)
-    # Empty until the end: all_questions, time, person or end_date.
+    # Empty until the end: all_questions, time, person, end_date or stopped.
     end_reason = models.CharField(max_length=13, blank=True)
     # The task that writes the questions of this interview at the start. Only the newest claim may
     # save them. The state stays `ready` until they are there.
@@ -52,6 +62,14 @@ class Interview(models.Model):
                 condition=Q(person=None, cookie_hash__isnull=False)
                 | Q(person__isnull=False, cookie_hash=None),
                 name="interview_has_one_holder",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    mode="candidate", person=None, opening__isnull=False, invite__isnull=False
+                )
+                | Q(mode="test_run", person__isnull=False, opening__isnull=False, invite=None)
+                | ~Q(mode__in=["candidate", "test_run"]) & Q(opening=None, invite=None),
+                name="interview_of_a_team_has_its_opening",
             ),
             models.UniqueConstraint(
                 fields=["person", "create_key"], name="interview_is_made_once_per_key"

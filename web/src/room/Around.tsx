@@ -1,13 +1,16 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { hasNoUnits } from '../api/words'
 import * as layout from '../Layout.css'
+import { momentOf } from '../teams/queries'
 import { Button } from '../ui/Button'
 import { Wrong } from '../ui/Loaded'
 import { PageTitle, Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
-import { openMouth, type useVoiceChoice } from '../voice/choice'
+import { openMouth, type VoiceChoice } from '../voice/choice'
 import { Setup } from '../voice/Setup'
 import type { Interview } from './calls'
+import type { Guest } from './guest'
 import type { RoomNow, SendToRoom } from './machine'
 import * as css from './Room.css'
 import { Ways } from './Ways'
@@ -15,28 +18,33 @@ import { Ways } from './Ways'
 /** The pages around the questions: before the first one, and when the room does not open. */
 
 type Props = { now: RoomNow; send: SendToRoom }
+type BarProps = { of?: Pick<Interview, 'mode' | 'opening'>; children?: ReactNode }
 
-export function Bar({ isVisitor, children }: { isVisitor: boolean; children?: ReactNode }) {
+/** The name leads to where the person came from. A candidate came from a link and has no other
+ * page here. */
+export function Bar({ of, children }: BarProps) {
   return (
     <header className={css.bar}>
-      <Link to={isVisitor ? '/' : '/practise'} className={layout.name}>
-        Dvara
-      </Link>
+      {of?.mode === 'candidate' ? (
+        <span className={layout.name}>Dvara</span>
+      ) : of?.opening ? (
+        <Link to="/openings/$opening" params={{ opening: of.opening }} className={layout.name}>
+          Dvara
+        </Link>
+      ) : (
+        <Link to={of?.mode === 'trial' ? '/' : '/practise'} className={layout.name}>
+          Dvara
+        </Link>
+      )}
       {children}
     </header>
   )
 }
 
-export function Plain({
-  isVisitor = false,
-  children,
-}: {
-  isVisitor?: boolean
-  children: ReactNode
-}) {
+export function Plain({ of, children }: BarProps) {
   return (
     <div className={css.page}>
-      <Bar isVisitor={isVisitor} />
+      <Bar {...(of && { of })} />
       <main className={css.plain}>{children}</main>
     </div>
   )
@@ -73,30 +81,42 @@ export function Closed({ now, send }: Props) {
   )
 }
 
-type BeforeProps = Props & { interview: Interview; choice: ReturnType<typeof useVoiceChoice> }
+type BeforeProps = Props & {
+  interview: Interview
+  choice: VoiceChoice
+  guest?: Guest | undefined
+}
 
 const names: Record<Interview['type'], string> = {
   concepts: 'Concepts interview',
   cv: 'CV and project interview',
   behavioural: 'Behavioural interview',
+  guide: 'Test run',
 }
 
-export function Before({ now, send, interview, choice }: BeforeProps) {
+export function Before({ now, send, interview, choice, guest }: BeforeProps) {
   const { skills, minutes, type } = interview
   const isStarting = now.context.step.do === 'start' && now.matches({ interview: 'sending' })
-  const isWriting = type !== 'concepts' && (isStarting || interview.is_preparing)
+  const isOwnWork = type === 'cv' || type === 'behavioural'
+  const isWriting = isOwnWork && (isStarting || interview.is_preparing)
   const count = skills.length === 1 ? 'One question' : `${skills.length} questions`
   const isOffline = now.matches({ interview: 'offline' })
   const needsMicrophone = choice.isOn && !now.matches({ voice: { on: 'waiting' } })
   return (
-    <Plain>
+    <Plain of={interview}>
       <PageTitle note={`${count}, at most ${minutes} minutes. ${topics(skills)}.`}>
-        {names[type]}
+        {guest?.title ?? names[type]}
       </PageTitle>
       <Sheet title="How it works">
         <ul className={page.list}>
           <li>The interviewer asks again about what you said.</li>
-          {type !== 'concepts' && (
+          {interview.mode === 'test_run' && (
+            <li>
+              A candidate gets the same questions and rules. This run does not lock the guide, and
+              it is not in the list of candidates.
+            </li>
+          )}
+          {isOwnWork && (
             <li>
               The questions are about your own work. They are written from your facts when you press
               'Start', and they do not change after that.
@@ -104,17 +124,32 @@ export function Before({ now, send, interview, choice }: BeforeProps) {
           )}
           <li>Nobody tells you during the interview if an answer is right or wrong.</li>
           <li>You can ask for a hint, skip a question or end the interview at any time.</li>
-          <li>
-            One question uses at most 5 minutes of your time. Then the clock waits. You can close
-            this page and go on within 7 days.
-          </li>
-          {interview.own_account && <li>Your own account at OpenRouter pays for the AI.</li>}
+          {guest ? (
+            <li>
+              One answer uses at most {guest.minutesForAnAnswer} minutes of your time. Then the
+              clock waits. You can close this page and go on with the same link until{' '}
+              {momentOf(guest.endsAt)}, also on another device.
+            </li>
+          ) : (
+            <li>
+              One question uses at most 5 minutes of your time. Then the clock waits. You can close
+              this page and go on within 7 days.
+            </li>
+          )}
+          {interview.own_account && !guest && (
+            <li>
+              {interview.opening ? 'The own account of your team' : 'Your own account'} at
+              OpenRouter pays for the AI.
+            </li>
+          )}
           <li>
             With each answer we save how often and how long you left this tab, how many characters
-            you pasted, and when your answer began. In practice nobody else sees this.
+            you pasted, and when your answer began.
+            {type !== 'guide' && ' In practice nobody else sees this.'}
           </li>
         </ul>
       </Sheet>
+      {guest?.cv}
       <Setup now={now} send={send} choice={choice} ownAccount={interview.own_account}>
         <div className={page.actions}>
           {needsMicrophone ? (
@@ -132,7 +167,9 @@ export function Before({ now, send, interview, choice }: BeforeProps) {
             <Button
               look="main"
               isPending={!now.matches({ interview: 'ready' }) && !isOffline}
-              onPress={() => send({ type: isOffline ? 'TRY_AGAIN' : 'START' })}
+              onPress={() =>
+                send(isOffline ? { type: 'TRY_AGAIN' } : { type: 'START', voice: choice.isOn })
+              }
             >
               {isOffline ? 'Try again' : 'Start'}
             </Button>
@@ -144,7 +181,11 @@ export function Before({ now, send, interview, choice }: BeforeProps) {
             'Your questions are being written. This takes about 15 seconds. You can leave this page and come back.'}
         </p>
         <Wrong error={now.context.error} />
+        {guest && hasNoUnits(now.context.error) && (
+          <p>You lose no time: your link works one day longer.</p>
+        )}
       </Setup>
+      {guest?.wayOut}
     </Plain>
   )
 }

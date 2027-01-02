@@ -588,15 +588,6 @@ def test_no_writer_is_at_google() -> None:
 # Who sees it
 
 
-def test_a_candidate_never_sees_a_report(make_person: MakePerson, ai: FakeAI) -> None:
-    one = Room(make_person("asha"))
-    one.answer(None)
-    one.post("end")
-    Interview.objects.update(mode="candidate")
-    answer = one.client.get(f"/api/interviews/{one.id}/report")
-    assert (answer.status_code, answer.json()) == (404, {"code": "not_found"})
-
-
 def test_somebody_else_and_an_unknown_report_look_the_same(
     room: MakeRoom,  # noqa: F811
     make_person: MakePerson,

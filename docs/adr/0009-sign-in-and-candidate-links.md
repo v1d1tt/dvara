@@ -1,6 +1,6 @@
 # 0009. Own sessions for people, a link for candidates
 
-- Status: accepted
+- Status: accepted. Slice 14 built the link for candidates on 2027-01-02.
 - Date: 2026-12-25
 
 ## Context
@@ -19,6 +19,16 @@ Students and team members need an account. Candidates must not need one. The dat
 **Candidates** open an invite link. The link holds 256 random bits, and the database holds only their hash. The server then sets its own candidate cookie, which works for exactly one interview. The same link works again until the end date, also on another device. The newest device wins. A visitor who tries one question gets the same kind of cookie, without a link. Slice 5 built it: `__Host-interview` holds 256 random bits, and the database holds their hash. It lives for 24 hours and opens no other route.
 
 **Rights** are checked in one place. Each route names who can call it. A route without a rule is closed. Each query for a record starts from the caller ('interviews of this person', 'openings of this team'), so a foreign ID gives 404.
+
+**How the link of a candidate works** (slice 14)
+
+- The token stands behind `#` in the address, so no browser sends it with a request for a page. The page takes it out of the address bar and sends it in the body of a call. The database holds its hash.
+- One link is one attempt. The cookie opens the interview of this attempt and no other route. Whoever opens the link next gets a new cookie, and the one before stops at once. Its page says 'Your interview is open in another browser'.
+- A wrong, stopped, used or ended link gives the same answer: 404 `link_closed`, without a name. Only the browser that did the interview still sees its last page.
+- Nothing about the person is saved before the consent. The database refuses a name or a CV without the version and the time of the consent.
+- A decline works with the token alone, also on a link that is over. It deletes every attempt of the candidate in one database step, and a trigger removes the threads of LangGraph. An unknown token gets the same answer 204.
+- Each write to an invite takes the lock of its team first. So a consent, a stop, a decline and a second device come one after the other.
+- A test run belongs to the person who starts it. It closes when they leave the team.
 
 ## Rules for the code
 

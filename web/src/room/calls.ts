@@ -11,7 +11,9 @@ export const isOver = ({ state }: Pick<Interview, 'state'>) =>
 
 /** One call of the room. */
 export type Step =
-  | { do: 'look' | 'start' | 'continue' | 'end' }
+  | { do: 'look' | 'continue' | 'end' }
+  /** By voice needs more free units. */
+  | { do: 'start'; voice: boolean }
   | { do: 'answer'; body: Answer }
   | { do: 'hint'; turn: number }
   /** Another payer: the own account or the free units. */
@@ -39,8 +41,10 @@ export async function take(id: string, step: Step, signal: AbortSignal): Promise
       const call = api.GET('/api/interviews/{interview}', { params, signal })
       return { interview: await dataOf(call), fits: true }
     }
-    case 'start':
-      return resultOf(api.POST('/api/interviews/{interview}/start', { params, signal }))
+    case 'start': {
+      const byVoice = { ...params, query: { voice: step.voice } }
+      return resultOf(api.POST('/api/interviews/{interview}/start', { params: byVoice, signal }))
+    }
     case 'continue':
       return resultOf(api.POST('/api/interviews/{interview}/continue', { params, signal }))
     case 'end':

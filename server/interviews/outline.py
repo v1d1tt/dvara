@@ -52,6 +52,7 @@ def last_used(person: Person) -> dict[str, int]:
     asked = Question.objects.filter(
         Q(turn__isnull=False) | ~Q(interview__state__in=Interview.OVER),
         interview__person=person,
+        interview__opening=None,
         parent=None,
     )
     return dict(asked.values_list("topic").annotate(latest=Max("id")).order_by())

@@ -22,6 +22,8 @@ from config.access import (
 )
 from config.problems import Problem
 from config.schemas import Input, Line, Name
+from interviews.models import Interview
+from interviews.steps import lock_all
 from own_accounts.models import OwnAccount
 from teams.models import MemberInvite, Membership, Team, invite_end
 
@@ -174,6 +176,7 @@ def delete_team(request: MemberRequest, team: UUID, body: TeamDelete) -> Status[
         caller = owner.locked(request)
         if body.name != caller.team.name:
             raise Problem(422, "wrong_name")
+        lock_all(Interview.objects.filter(opening__team=team))
         caller.team.delete()
     return Status(204, None)
 

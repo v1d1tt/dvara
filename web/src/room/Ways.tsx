@@ -20,11 +20,13 @@ type Props = { now: RoomNow; send: SendToRoom; interview: Interview }
 /** When the payer gives nothing: the other payer. Nothing changes the payer without a press, because
  * one of them costs money. */
 export function Ways({ now, send, interview }: Props) {
-  const isVisitor = interview.length === 'one'
+  // A visitor has no account. In an interview of a team the account of the team pays, and a new
+  // try takes free units when that account does not work.
+  const hasNoChoice = interview.mode === 'trial' || interview.type === 'guide'
   const noUnits = !interview.own_account && hasNoUnits(now.context.error)
   const noAccount = interview.own_account && now.matches({ interview: 'failed' })
-  const me = useQuery({ ...meQuery, enabled: noUnits && !isVisitor })
-  if (isVisitor) return null
+  const me = useQuery({ ...meQuery, enabled: noUnits && !hasNoChoice })
+  if (hasNoChoice) return null
   if (noAccount) {
     return (
       <>

@@ -10,7 +10,7 @@ import { Check, Field } from '../ui/Field'
 import { Loaded, Wrong } from '../ui/Loaded'
 import { PageTitle, Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
-import { openingsQuery } from './queries'
+import { countOf, openingsQuery } from './queries'
 
 type Openings = components['schemas']['Openings']
 
@@ -79,7 +79,7 @@ function List({ openings }: { openings: Openings['openings'] }) {
                 {one.state === 'open' ? 'Open' : 'Closed'}
                 {one.locked && ', guide locked'}
                 {', '}
-                {one.candidates === 0 ? 'no candidates yet' : `${one.candidates} candidates`}
+                {countOf(one.candidates).toLowerCase()}
               </span>
             </li>
           ))}
