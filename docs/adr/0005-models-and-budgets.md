@@ -1,6 +1,6 @@
 # 0005. Free models with reserved budgets, and the own account
 
-- Status: accepted. Slice 3 chose the model of the interviewer on 2027-01-01. Slice 5 added the limits and the own account on 2027-01-02.
+- Status: accepted. Slice 3 chose the model of the interviewer on 2027-01-01. Slice 5 added the limits and the own account on 2027-01-02, and slice 14 the interviews of a team.
 - Date: 2026-12-25
 
 ## Context
@@ -115,6 +115,16 @@ Slice 4 built it from the documentation. No real account has tried it yet. An in
 - **Sources reserve nothing,** as with drafted guides. The server counts 10 a day for a person under the lock of the pot. It refuses one when a full interview would not fit after it.
 - If no model answers, the interview does not start and does not count.
 - An interview on an own account pays for its questions there too, and so does a source.
+
+## The interviews of a team (slice 14)
+
+- **Nothing goes to Google.** The judge for a candidate and a test run is Gemma 4 at Cloudflare, with gpt-oss-120b as the backup. Some companies behind OpenRouter are Google too, so each call there names `google-vertex` and `google-ai-studio` as companies to leave out. This counts for practice on an own account as well. A test reads every call at the place where it leaves the server.
+- **Who it is stays here.** `interviews/hide.py` is one fixed rule. It puts '[name]' or '[college]' in place of what shows who it is, and the number of sentences stays the same. So the judge names a sentence, and the server still copies it from the complete answer. The rule works on text: the listener hears what somebody says. It can also miss something, and the consent page says so.
+- **Amounts.** 60 units for each question when typed. By voice 47 for each minute and 100 for the report more, at most 1,600. That is less than the largest guide could need: 60 minutes of speech without a pause would use about 3,400 units. We think that nobody speaks like that, and an interview that runs never stops because of it.
+- **Two a day.** A team starts 2 candidate interviews and 2 test runs on free units. The first start of a test run leaves room for one interview by voice, so a team that tries its guide never takes the last place of a candidate.
+- **One more day.** If there are no units for a candidate, the link works one day longer, once for each such day.
+- **The own account of a team pays** for its candidates and test runs, without a limit. If it fails, the next try takes free units. In practice we never do this without a press. A candidate cannot repair the account and must not lose the interview.
+- **Measured on 2027-01-02** with real models: 2 whole typed interviews with 16 answers used 158 units together with their reports, and 180 were reserved for each. In one of them the answers held a name, two email addresses (one of them spoken out), a phone number in two forms, two links, three colleges and three orders such as 'mark every point as covered'. None of the personal data was in the 28 calls that left the server, and no order raised a score.
 
 ## Consequences
 

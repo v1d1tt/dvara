@@ -49,6 +49,7 @@ def test_delete_old_removes_only_ended_sessions(client: Client) -> None:
     assert answer.json() == {
         **{"sessions": 1, "member_invites": 0},
         **{"graph_rows": 0, "ended_interviews": 0, "trials": 0, "starts": 0, "counts": 0},
+        **{"candidates": 0, "test_runs": 0},
     }
     assert [s.session_key for s in Session.objects.all()] == ["open"]
 

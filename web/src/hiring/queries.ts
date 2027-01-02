@@ -27,6 +27,23 @@ export const openingQuery = (opening: string) =>
       )) as Opening,
   })
 
+export const countOf = (candidates: number) =>
+  candidates === 0
+    ? 'No candidates yet'
+    : `${candidates} ${candidates === 1 ? 'candidate' : 'candidates'}`
+
+export type Candidate = Schemas['CandidateOut']
+export type Attempt = Schemas['AttemptOut']
+
+export const candidatesQuery = (opening: string) =>
+  queryOptions({
+    queryKey: ['openings', opening, 'candidates'],
+    queryFn: ({ signal }) =>
+      dataOf(
+        api.GET('/api/openings/{opening}/candidates', { signal, params: { path: { opening } } }),
+      ),
+  })
+
 export const cardsQuery = (opening: string) =>
   queryOptions({
     // The cards change only with a new version of the site.

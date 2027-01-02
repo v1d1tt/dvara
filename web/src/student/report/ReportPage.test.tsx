@@ -28,11 +28,14 @@ function show(...reports: Partial<Report>[]) {
       at = Math.min(at + 1, reports.length - 1)
       return Response.json(interview({ state: 'finishing' }))
     }
+    // As the server does for /api/sign-in. Without the cookie a write waits for it.
+    // biome-ignore lint/suspicious/noDocumentCookie: the page reads this cookie the same way.
+    document.cookie = 'csrftoken=made-up'
     return Response.json({})
   })
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const routeTree = createRootRoute({
-    component: () => <ReportPage interview="b1a0" isVisitor={false} />,
+    component: () => <ReportPage interview={interview()} />,
   })
   const router = createRouter({ routeTree, history: createMemoryHistory() })
   render(

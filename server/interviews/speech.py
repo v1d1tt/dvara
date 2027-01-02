@@ -18,6 +18,7 @@ from ai.models import Mode
 from content.library import cards
 from interviews.graph import in_database
 from interviews.models import Interview, SpeechPiece, Turn
+from interviews.rules import longer
 from interviews.steps import key_of, newest_turn
 from interviews.work import finish_anyway
 from limits import budget, model_state
@@ -95,15 +96,17 @@ def claim(
         return piece
     if piece and piece.claimed_at > now - CLAIM_TTL:
         return "busy"
+    extra = turn.interview.extra_time
+    most_seconds, most_pieces = longer(MOST_SECONDS, extra), longer(MOST_PIECES, extra)
     used = turn.pieces.exclude(number=number).aggregate(count=Count("id"), seconds=Sum("seconds"))
-    if used["count"] >= MOST_PIECES or (used["seconds"] or 0) + seconds > MOST_SECONDS:
+    if used["count"] >= most_pieces or (used["seconds"] or 0) + seconds > most_seconds:
         return "full"
     # The units are reserved for the whole interview. So 15 turns cannot use 6 minutes each.
     others = SpeechPiece.objects.filter(turn__interview=turn.interview)
     if piece:
         others = others.exclude(id=piece.id)
     spoken = others.aggregate(seconds=Sum("seconds"))["seconds"] or 0
-    if spoken + seconds > turn.interview.seconds_limit + MOST_SECONDS:
+    if spoken + seconds > turn.interview.seconds_limit + most_seconds:
         return "full"
     if not turn.interview.own_account:
         budget.keep_for_voice(turn.interview)

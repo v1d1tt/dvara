@@ -72,7 +72,8 @@ async function post(
       signal,
     })
     if (data) return { is: 'text', text: data.text ?? '' }
-    if (response.status === 409) return { is: 'late' }
+    // 401: another browser of the candidate has the interview now. The next look says so.
+    if (response.status === 409 || response.status === 401) return { is: 'late' }
     return { is: noWords[problemOf(response.status, error).code] ?? 'lost' }
   } catch {
     return { is: 'lost' }

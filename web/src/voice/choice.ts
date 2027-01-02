@@ -12,8 +12,39 @@ type Change = Pick<components['schemas']['MeChange'], 'voice_on' | 'voice' | 'on
 /** A phone has little memory for the model, and its own voice is good. So it is the first choice. */
 const isPhone = () => window.matchMedia('(pointer: coarse)').matches
 
+export type VoiceChoice = {
+  isOn: boolean
+  voice: VoiceName
+  onlyIEnd: boolean
+  hasDeviceVoice: boolean
+  change: (change: Change) => void
+  isSaved: boolean
+  error: unknown
+}
+
+const PLACE = 'voice-choice'
+
+/** The same for a candidate, who has no settings: the choice stays in this tab. */
+export function useTabVoiceChoice(): VoiceChoice {
+  const { voice: first, hasDeviceVoice } = useVoiceChoice(false)
+  const [mine, setMine] = useState<Change>(() => JSON.parse(sessionStorage.getItem(PLACE) ?? '{}'))
+  return {
+    isOn: mine.voice_on ?? false,
+    voice: mine.voice ?? first,
+    onlyIEnd: mine.only_i_end ?? false,
+    hasDeviceVoice,
+    change: (change) => {
+      const next = { ...mine, ...change }
+      sessionStorage.setItem(PLACE, JSON.stringify(next))
+      setMine(next)
+    },
+    isSaved: false,
+    error: null,
+  }
+}
+
 /** How the person wants to do interviews. The server keeps it for the next one. */
-export function useVoiceChoice(enabled = true) {
+export function useVoiceChoice(enabled = true): VoiceChoice {
   const me = useQuery({ ...meQuery, enabled }).data
   const queries = useQueryClient()
   const [hasDeviceVoice, setDeviceVoice] = useState(false)

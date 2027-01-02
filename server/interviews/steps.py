@@ -8,7 +8,7 @@ nothing and says so. The page then gets the current state.
 import secrets
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -24,6 +24,8 @@ from config.access import token_hash
 from config.problems import Problem
 from content.library import cards
 from interviews import rules
+from interviews.cv import line_about
+from interviews.hide import Seen, as_it_is, hide
 from interviews.models import Interview, Question, Turn
 from interviews.outline import choose, choose_skills, last_used, main_question, topics_of
 from interviews.rules import Ask, EndReason, Length, Type
@@ -32,6 +34,7 @@ from limits.address import hidden
 from own_accounts.models import OwnAccount
 from reports import numbers, words
 from reports.models import Report, SkillResult
+from teams.models import Team
 
 State = Interview.State
 
@@ -141,16 +144,27 @@ def _ask(interview: Interview, number: int, question: Question, bridge: str = ""
 
 
 def key_of(interview: Interview) -> str | None:
-    """The key of the own account, read again for each call: a removed one stops at once."""
-    account = OwnAccount.objects.filter(person=interview.person_id).first()
-    return account.key() if interview.person_id and account else None
+    """The key of the own account, read again for each call: a removed one stops at once. An
+    interview of a team runs on the account of the team, also the test run of a member."""
+    if interview.opening_id:
+        account = OwnAccount.objects.filter(team__openings=interview.opening_id).first()
+    elif interview.person_id:
+        account = OwnAccount.objects.filter(person=interview.person_id).first()
+    else:
+        return None
+    return account.key() if account else None
 
 
-def _get_units(interview: Interview) -> None:
-    """Before the first question, and when an own account does not go on."""
-    assert interview.person  # noqa: S101  A visitor gets the units in `create_trial`.
+def _get_units(interview: Interview, by_voice: bool = False) -> None:
+    """Before the first question, and when an own account does not go on. `by_voice` is the wish
+    of a candidate. A person has it in the settings."""
     person = interview.person
-    budget.reserve(interview, hidden("person", person.email), by_voice=person.voice_on)
+    if interview.opening:
+        who = hidden("team", str(interview.opening.team_id))
+    else:
+        assert person  # noqa: S101  A visitor gets the units in `create_trial`.
+        who = hidden("person", person.email)
+    budget.reserve(interview, who, by_voice=person.voice_on if person else by_voice)
 
 
 # Steps of the person
@@ -215,6 +229,53 @@ def create_trial(address: str) -> tuple[Interview, str]:
     return interview, token
 
 
+@transaction.atomic
+def create_for_team(
+    opening_id: UUID,
+    questions: Sequence[Mapping[str, Any]],
+    minutes: int,
+    *,
+    invite_id: UUID | None = None,
+    extra_time: int = 0,
+    ends_at: datetime | None = None,
+    person: Person | None = None,
+    key: UUID | None = None,
+) -> tuple[Interview, str]:
+    """An interview from the guide of a team: of a candidate with an invite, or the test run of a
+    person. The questions are copied, so the draft of a guide can change after a test run. Also
+    the secret for the cookie of a candidate. It is empty for a person."""
+    token = "" if person else secrets.token_urlsafe(32)
+    interview = Interview.objects.create(
+        person=person,
+        cookie_hash=token_hash(token) if token else None,
+        opening_id=opening_id,
+        invite_id=invite_id,
+        create_key=key or uuid4(),
+        mode="test_run" if person else "candidate",
+        type="guide",
+        length="full",
+        extra_time=extra_time,
+        seconds_limit=rules.longer(minutes * 60, extra_time),
+        ends_at=ends_at or timezone.now() + KEEP_OPEN,
+    )
+    # The page says who hears the voice. The start looks again.
+    interview.own_account = key_of(interview) is not None
+    interview.save(update_fields=["own_account"])
+    Question.objects.bulk_create(
+        Question(interview=interview, position=position, **one)
+        for position, one in enumerate(questions, 1)
+    )
+    return interview, token
+
+
+@transaction.atomic
+def new_cookie(interview_id: UUID) -> str:
+    """The secret for another browser. The cookie of the browser before stops at once."""
+    token = secrets.token_urlsafe(32)
+    Interview.objects.filter(id=interview_id).update(cookie_hash=token_hash(token))
+    return token
+
+
 def delete_old_trials() -> int:
     old = Interview.objects.filter(mode="trial", created_at__lte=timezone.now() - KEEP_TRIAL)
     return old.delete()[1].get("interviews.Interview", 0)
@@ -230,27 +291,101 @@ def is_writing(interview: Interview) -> bool:
     return since is not None and since > timezone.now() - CLAIM_TTL
 
 
-def _get_payer(interview: Interview) -> None:
-    """Only the start knows if there are still units. The page shows the limits before."""
+def _get_payer(interview: Interview, by_voice: bool = False) -> None:
+    """Only the start knows if there are still units. The page shows the limits before. A team
+    that has an own account now pays with it. Nobody asks the candidate."""
+    if interview.opening_id:
+        interview.own_account = key_of(interview) is not None
     if not interview.own_account:
-        _get_units(interview)
+        _get_units(interview, by_voice)
     elif key_of(interview) is None:
         raise Problem(409, "no_own_account")
 
 
+def _leave_own_account(interview: Interview, failed_why: str) -> None:
+    """The own account of the team did not answer, and a candidate cannot repair it. So a new try
+    takes free units: they cost nobody money. Practice never does this without a press."""
+    if interview.opening_id and interview.own_account:
+        if failed_why or key_of(interview) is None:
+            interview.own_account = False
+            interview.save(update_fields=["own_account"])
+
+
+# The reasons why an interview cannot start or go on today.
+NOTHING_LEFT = frozenset({"pot_empty", "voice_pot_empty", "limit_candidate"})
+
+
 @transaction.atomic
-def start(interview_id: UUID) -> bool:
+def give_a_day(interview_id: UUID) -> None:
+    """There were no units for a candidate today, so the link works one day longer. Once for each
+    day. Call it after the step that failed: an error takes back what its own step wrote."""
+    lock_team_of(interview_id)
+    interview = _open(interview_id)
+    if interview is None or interview.invite is None:
+        return
+    invite, today = interview.invite, budget.today()
+    if invite.moved_on != today:
+        invite.moved_on = today
+        invite.ends_at += timedelta(days=1)
+        invite.save(update_fields=["moved_on", "ends_at"])
+        interview.ends_at = invite.ends_at
+        interview.save(update_fields=["ends_at"])
+
+
+def lock_team_of(interview_id: UUID) -> None:
+    """Every write to an invite holds the lock of its team, and takes it before the interview."""
+    team = Team.objects.filter(openings__interviews=interview_id).values_list("id", flat=True)
+    if team_id := team.first():
+        lock_team(team_id)
+
+
+def lock_team(team_id: UUID) -> None:
+    list(Team.objects.select_for_update().filter(id=team_id))
+
+
+def lock_all(interviews: QuerySet[Interview]) -> None:
+    """Before a delete of more than one: the tasks that work on them finish their step first."""
+    list(interviews.order_by("id").select_for_update(of=("self",)))
+
+
+@transaction.atomic
+def move_end(interview_id: UUID, ends_at: datetime) -> None:
+    Interview.objects.filter(id=interview_id).update(ends_at=ends_at)
+
+
+@transaction.atomic
+def start(interview_id: UUID, by_voice: bool = False) -> bool:
     interview = _open(interview_id)
     if interview is None or interview.state != State.READY or _not_written(interview).exists():
         return False
-    _get_payer(interview)
+    _get_payer(interview, by_voice)
     _begin(interview)
     return True
 
 
 def _begin(interview: Interview) -> None:
-    interview.ends_at = timezone.now() + KEEP_OPEN
-    _ask(interview, 1, interview.questions.get(position=1, parent=None))
+    if interview.invite_id is None:  # The team chose the last day of its link.
+        interview.ends_at = timezone.now() + KEEP_OPEN
+    question = interview.questions.get(position=1, parent=None)
+    _ask(interview, 1, question, _from_the_cv(interview, question))
+
+
+def _from_the_cv(interview: Interview, question: Question) -> str:
+    """What the interviewer says before a question about the own work of a candidate. The question
+    itself is the same for everybody."""
+    if interview.invite is None or question.type != "cv":
+        return ""
+    said = interview.turns.exclude(bridge="").values_list("bridge", flat=True)
+    return line_about(question.text, interview.invite.cv_text, list(said))
+
+
+def seen_by_models(interview: Interview, answer: str) -> Seen:
+    """The answer as a model gets it. The judge, the bridge and the writer get nothing else."""
+    if interview.invite:
+        return hide(answer, interview.invite.name)
+    if interview.opening_id and interview.person:  # A test run has the same rules.
+        return hide(answer, interview.person.name)
+    return as_it_is(answer)
 
 
 @dataclass(frozen=True)
@@ -320,7 +455,8 @@ def take_answer(
     turn.answer, turn.skipped, turn.answered_at = answer or "", answer is None, now
     for name, value in signals.items():
         setattr(turn, name, value)
-    interview.seconds_used += rules.counted((now - turn.asked_at).total_seconds())
+    seconds = (now - turn.asked_at).total_seconds()
+    interview.seconds_used += rules.counted(seconds, interview.extra_time)
     if interview.person_id:  # A visitor gets no more than the one day.
         interview.ends_at = now + KEEP_OPEN
     return _claim(interview, turn)
@@ -335,6 +471,7 @@ def take_again(interview_id: UUID) -> tuple[int, UUID] | None:
     turn = newest_turn(interview)
     if not can_go_on(turn):
         return None
+    _leave_own_account(interview, turn.failed_why)
     if not interview.own_account:
         budget.keep(interview)
     return turn.number, _claim(interview, turn)
@@ -345,7 +482,7 @@ def choose_payer(interview_id: UUID, own_account: bool) -> bool:
     """Free units or the own account. Only the person changes it: nothing else may cost money, and
     nothing goes back to the free units in silence."""
     interview = _open(interview_id) or _locked(interview_id)
-    if interview is None or interview.state == State.SCORED:
+    if interview is None or interview.state == State.SCORED or interview.opening_id:
         return False
     if interview.own_account == own_account:
         return True
@@ -389,7 +526,7 @@ def give_hint(interview_id: UUID, number: int) -> bool:
         fits = turn.question.follow_up in ("", "missing_point") and not group.easier_used
         easier = group.main.easier
         turn.hint = rules.hint(
-            number, missing, easier["points"], easier["question"] if fits else ""
+            number, missing, easier.get("points", []), easier["question"] if fits else ""
         )
         turn.save(update_fields=["hint"])
     return True
@@ -405,6 +542,14 @@ def end(interview_id: UUID) -> bool:
         return False
     _finish(interview, "person")
     return True
+
+
+def stop(interview: Interview) -> None:
+    """A member ends the link, and the caller holds the lock of the team. What was answered stays.
+    A task that works on an answer now finds its state gone and writes nothing."""
+    locked = _locked(interview.id)
+    if locked and locked.state not in Interview.OVER:
+        _finish(locked, "stopped")
 
 
 def end_old() -> int:
@@ -469,8 +614,8 @@ class Group:
 
     @property
     def easier_used(self) -> bool:
-        easier = self.main.easier["question"]
-        return any(
+        easier = self.main.easier.get("question")
+        return not easier or any(
             turn.question.follow_up == "easier" or turn.hint == easier for turn in self.turns
         )
 
@@ -527,10 +672,9 @@ def to_judge(interview_id: UUID, number: int, claim: UUID) -> ToJudge | None:
     text = question.text
     if question.parent:
         text = f"{group.main.text}\nFollow-up question: {text}"
+    answer = seen_by_models(interview, turn.answer)
     return ToJudge(
-        Answered(
-            text, reference, points, rules.sentences(turn.answer), group.main.type in rules.OWN_WORK
-        ),
+        Answered(text, reference, points, answer.sentences, group.main.type in rules.OWN_WORK),
         interview.mode,  # type: ignore[arg-type]
         interview.person is not None and interview.person.google_service,
         _key(interview),
@@ -572,8 +716,12 @@ def _standing(interview: Interview, turn: Turn, group: Group) -> rules.Standing:
         follow_ups=len(group.turns) - 1,
         missing=group.missing_and_not_asked,
         easier_used=group.easier_used,
-        seconds_left=interview.seconds_limit - interview.seconds_used,
+        # With extra time the same rules ask the same number of questions.
+        seconds_left=(interview.seconds_limit - interview.seconds_used)
+        * 100
+        // (100 + interview.extra_time),
         questions_to_come=questions - group.main.position,
+        has_harder=bool(group.main.harder),
     )
 
 
@@ -599,7 +747,7 @@ def to_bridge(interview_id: UUID, number: int, claim: UUID) -> ToBridge | None:
         return None
     return ToBridge(
         group.main.text,
-        turn.answer,
+        seen_by_models(interview, turn.answer).text,
         interview.mode,  # type: ignore[arg-type]
         _key(interview),
     )
@@ -624,6 +772,7 @@ def save_next(
     elif step == "next_question":
         question = interview.questions.get(position=group.main.position + 1, parent=None)
         bridge = rules.go_on(number) if now.depth is None else ""
+        bridge = " ".join(filter(None, [bridge, _from_the_cv(interview, question)]))
     else:
         _finish(interview, step)
         return False
@@ -692,6 +841,7 @@ def take_report(interview_id: UUID) -> UUID | None:
         report = Report.objects.get(interview=interview)
         if not report_waits(report):
             return None
+        _leave_own_account(interview, report.failed_why)
         if not interview.own_account:
             budget.keep_for_report(interview)
         report.claim, report.claimed_at = uuid4(), timezone.now()
@@ -732,7 +882,11 @@ def to_write(interview_id: UUID, skill_id: int, claim: UUID) -> ToWrite | None:
     skill = _to_write(interview).filter(id=skill_id).first()
     if skill is None:
         return None
-    return ToWrite(words.about(skill), interview.mode, _key(interview))  # type: ignore[arg-type]
+    return ToWrite(
+        words.about(skill, lambda answer: seen_by_models(interview, answer)),
+        interview.mode,  # type: ignore[arg-type]
+        _key(interview),
+    )
 
 
 @transaction.atomic

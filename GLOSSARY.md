@@ -14,7 +14,7 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Member** | A person in a team. A member is the `owner` or a `recruiter`. A team has exactly one owner. |
 | **Member invite** | A link that lets one person join a team. It works once and for 7 days. |
 | **Hand-over** | The owner of a team makes another member the owner. |
-| **Candidate** | Somebody who does an interview through an invite. A candidate has no account. |
+| **Candidate** | Somebody who does an interview through an invite. A candidate has no account. The team sees a **label** for each one, which it writes itself. |
 | **Visitor** | Somebody who is not signed in. A visitor can try one question and look at the demo workspace. |
 | **Demo workspace** | A team with made-up candidates. Everybody can read it. Nobody can change it. |
 
@@ -96,9 +96,13 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Gap** | One thing that a guide still needs, for example 'a why point'. The page lists each gap. |
 | **Drafted guide** | A guide that a model writes from the job description. The server saves nothing of it. A member reads it and saves it. Not a 'draft': that is text in the browser tab that is not saved. |
 | **Private-life warning** | A note on a question about age, family, religion, health, origin and such. A fixed word rule finds it. It warns and does not stop a save. |
-| **Test run** | A member does the interview of an opening before the guide is locked. |
-| **Invite** | A link for one candidate. It has an end date. |
-| **Consent** | The candidate's agreement, given after the page says what is recorded, who sees it and for how long. |
+| **Test run** | A member does the interview of an opening, with the guide as it is saved now. It does not lock the guide, and it is never in the list of candidates. |
+| **Invite** | A link for one candidate. It has an end date and opens one attempt. |
+| **Attempt** | One invite of a candidate with its interview. A member can give a new attempt with a reason. The earlier ones stay in the list. |
+| **Extra time** | 25, 50 or 100% more time for a candidate. It counts for the whole interview, each answer and the speech. |
+| **Consent** | The candidate's yes, given after the page says what is recorded, who sees it and for how long. Its text has a version, and each version stays in the repo. |
+| **Decline** | The candidate says no, before, during or after the interview. All that they gave is deleted at once. The label and the day stay. Not the decision `decline`, which a member makes. |
+| **Hidden answer** | An answer as a model gets it: a fixed rule put '[name]', '[email]', '[phone]', '[link]' or '[college]' in place of what shows who it is. The saved answer stays complete. |
 | **Flag** | A signal that a recruiter sees. A flag is a fact. It never changes a score. |
 | **Flag picture** | The one still picture of a camera flag. The candidate can see it too. |
 | **Rating** | The scores that one member gives to one interview. Other members see it only after they send their own. |
@@ -124,7 +128,7 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Pot** | A part of the units of one day. One pot is for candidates. The other one is for students and visitors, and visitors get only a part of it. |
 | **Reservation** | The units that the server puts aside before an interview starts, so that it cannot stop in the middle. It ends 60 minutes after the last answer. The next answer then needs a new one. |
 | **Start** | One started interview, drill, trial or drafted guide of a person, a team, a network address or, for drafts, of the whole site. It counts for the day, also when the interview is deleted later. |
-| **Payer** | Who pays the AI of one interview: the free units or the own account. Only the person changes it. |
+| **Payer** | Who pays the AI of one interview: the free units or the own account. In practice only the person changes it. For a candidate or a test run the own account of the team pays, and if it fails, the next try takes free units. |
 | **Own account** | The OpenRouter account of a person or a team. The budgets do not apply to it. |
 | **Limit class** | How many calls in one minute a route takes from one caller. Each row of `docs/security/endpoints.md` names one. |
 | **Resting model** | A model that failed three times in a row. For 30 minutes its backup goes first. |

@@ -9,6 +9,7 @@ import { SettingsPage } from './account/SettingsPage'
 import { SignInPage } from './account/SignInPage'
 import { ownPath } from './account/session'
 import { WelcomePage } from './account/WelcomePage'
+import { keepCandidateToken, keptCandidateToken } from './hiring/candidate/token'
 import { HomePage } from './home/HomePage'
 import { Broken, Layout, NotFound } from './Layout'
 import { PrivacyPage } from './legal/PrivacyPage'
@@ -89,6 +90,19 @@ const routes = [
       if (!location.hash) return
       keepToken(location.hash)
       throw redirect({ to: '/join', hash: '', replace: true })
+    },
+  }),
+  createRoute({
+    ...route,
+    path: '/i',
+    component: lazyRouteComponent(
+      () => import('./hiring/candidate/CandidatePage'),
+      'CandidatePage',
+    ),
+    beforeLoad: ({ location }) => {
+      if (!location.hash) return { token: keptCandidateToken() }
+      keepCandidateToken(location.hash)
+      throw redirect({ to: '/i', hash: '', replace: true })
     },
   }),
   createRoute({ ...route, path: '/status', component: StatusPage }),

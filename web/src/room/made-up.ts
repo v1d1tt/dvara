@@ -19,6 +19,8 @@ export const turn = (number: number, change: Partial<Turn> = {}): Turn => ({
 export const interview = (change: Partial<Interview> = {}): Interview => ({
   id: 'b1a0',
   type: 'concepts',
+  mode: 'practice',
+  opening: null,
   state: 'listening',
   length: 'short',
   skills: ['Databases', 'Operating systems', 'Databases'],

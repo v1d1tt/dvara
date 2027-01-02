@@ -55,6 +55,19 @@ export const words = new Map(
     too_large: 'This piece of sound is too long.',
     voice_pot_empty:
       'The free AI units of today do not reach for an interview by voice. You can type your answers.',
+    limit_candidate: 'The free interviews of this team are used up for today.',
+    limit_test_run: 'Your team had its free test runs for today.',
+    link_closed: 'This link does not open an interview.',
+    consent_changed: 'The text of the consent is new. Reload the page and read it again.',
+    too_late: 'The interview has started, so the CV cannot change any more.',
+    guide_gaps: 'The guide has gaps. Fill them and save the guide first.',
+    opening_closed: 'This opening is closed. Open it again to invite somebody.',
+    wrong_end: 'Choose a day from tomorrow on, at most 90 days away.',
+    too_many_candidates:
+      'This opening has 500 candidates, which is the most. Copy the opening to invite more.',
+    too_many_attempts: 'This candidate has 10 attempts, which is the most.',
+    link_used: 'Somebody has opened this link already. Reload the page to see it in the list.',
+    link_over: 'This link is over. Give the candidate a new attempt.',
     no_own_account: 'No own account is connected. Connect one in the settings.',
   }),
 )
@@ -76,7 +89,9 @@ function waitFor({ code, seconds }: Problem): string {
 /** No free units are left, for this person or for all. Only time or another payer helps. */
 export const hasNoUnits = (error: unknown) =>
   error instanceof Problem &&
-  ['limit_interview', 'pot_empty', 'voice_pot_empty'].includes(error.code)
+  ['limit_interview', 'limit_candidate', 'limit_test_run', 'pot_empty', 'voice_pot_empty'].includes(
+    error.code,
+  )
 
 /** What the sign-in says when it comes back without success (`?error=...`). */
 export const signInWords = new Map(

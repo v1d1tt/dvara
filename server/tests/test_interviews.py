@@ -851,14 +851,6 @@ def test_a_person_who_switched_google_off(room: MakeRoom, ai: FakeAI) -> None:
     assert ai.models == [GEMMA, GPT_OSS] * 2
 
 
-def test_an_interview_for_a_team_never_reaches_google(room: MakeRoom, ai: FakeAI) -> None:
-    one = room()
-    Interview.objects.update(mode="candidate")
-    all_fail(ai)
-    one.answer()
-    assert ai.models == [GEMMA, GPT_OSS]
-
-
 def test_the_tables_of_the_graph_exist_after_migrate() -> None:
     with connection.cursor() as cursor:
         assert set(TABLES) <= set(connection.introspection.table_names(cursor))

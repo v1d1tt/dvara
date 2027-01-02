@@ -1047,6 +1047,330 @@
         ]
       }
     },
+    "/api/openings/{opening}/candidates": {
+      "get": {
+        "operationId": "hiring_invite_api_list_candidates",
+        "summary": "List Candidates",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CandidateOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Where each candidate is. No answer and no name that the candidate typed.",
+        "tags": [
+          "candidates"
+        ]
+      }
+    },
+    "/api/openings/{opening}/invites": {
+      "post": {
+        "operationId": "hiring_invite_api_create_invite",
+        "summary": "Create Invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewLink"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "candidates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateInviteCreate"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/openings/{opening}/test-runs": {
+      "post": {
+        "operationId": "hiring_invite_api_start_test_run",
+        "summary": "Start Test Run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestRunOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "candidates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestRunIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/invites/{invite}": {
+      "patch": {
+        "operationId": "hiring_invite_api_change_invite",
+        "summary": "Change Invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite",
+            "schema": {
+              "format": "uuid",
+              "title": "Invite",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "candidates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteChange"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/invites/{invite}/attempts": {
+      "post": {
+        "operationId": "hiring_invite_api_create_attempt",
+        "summary": "Create Attempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite",
+            "schema": {
+              "format": "uuid",
+              "title": "Invite",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewLink"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "candidates"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptCreate"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/candidate/open": {
+      "post": {
+        "operationId": "hiring_candidate_api_open_link",
+        "summary": "Open Link",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "candidate"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/candidate/consent": {
+      "post": {
+        "operationId": "hiring_candidate_api_say_yes",
+        "summary": "Say Yes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "candidate"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/candidate/decline": {
+      "post": {
+        "operationId": "hiring_candidate_api_say_no",
+        "summary": "Say No",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "candidate"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/candidate/cv": {
+      "put": {
+        "operationId": "hiring_candidate_api_save_cv",
+        "summary": "Save Cv",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "candidate"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateCv"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/member-invites/open": {
       "post": {
         "operationId": "teams_api_open_member_invite",
@@ -1324,6 +1648,16 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "voice",
+            "schema": {
+              "default": false,
+              "title": "Voice",
+              "type": "boolean"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -1348,6 +1682,7 @@
             }
           }
         },
+        "description": "`voice`: if a candidate wants to speak. A person has it in the settings.",
         "tags": [
           "interviews"
         ]
@@ -3544,6 +3879,482 @@
         "title": "Card",
         "type": "object"
       },
+      "AttemptOut": {
+        "properties": {
+          "invite": {
+            "format": "uuid",
+            "title": "Invite",
+            "type": "string"
+          },
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CandidateState"
+          },
+          "extra_time": {
+            "title": "Extra Time",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "opened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invite",
+          "attempt",
+          "reason",
+          "state",
+          "extra_time",
+          "created_at",
+          "opened_at",
+          "ends_at"
+        ],
+        "title": "AttemptOut",
+        "type": "object"
+      },
+      "CandidateOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CandidateState"
+          },
+          "declined_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declined On"
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptOut"
+            },
+            "title": "Attempts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "state",
+          "declined_on",
+          "attempts"
+        ],
+        "title": "CandidateOut",
+        "type": "object"
+      },
+      "CandidateState": {
+        "enum": [
+          "not_opened",
+          "opened",
+          "in_the_interview",
+          "finished",
+          "declined",
+          "expired",
+          "stopped"
+        ],
+        "type": "string"
+      },
+      "NewLink": {
+        "description": "The only answer that holds the token. The database has its hash, so nobody can see the link\na second time.",
+        "properties": {
+          "invite": {
+            "format": "uuid",
+            "title": "Invite",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invite",
+          "token",
+          "ends_at"
+        ],
+        "title": "NewLink",
+        "type": "object"
+      },
+      "CandidateInviteCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "extra_time": {
+            "default": 0,
+            "enum": [
+              0,
+              25,
+              50,
+              100
+            ],
+            "title": "Extra Time",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "ends_at"
+        ],
+        "title": "CandidateInviteCreate",
+        "type": "object"
+      },
+      "TestRunOut": {
+        "properties": {
+          "interview": {
+            "format": "uuid",
+            "title": "Interview",
+            "type": "string"
+          }
+        },
+        "required": [
+          "interview"
+        ],
+        "title": "TestRunOut",
+        "type": "object"
+      },
+      "TestRunIn": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "TestRunIn",
+        "type": "object"
+      },
+      "InviteChange": {
+        "additionalProperties": false,
+        "properties": {
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "stop": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop"
+          }
+        },
+        "title": "InviteChange",
+        "type": "object"
+      },
+      "AttemptCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "extra_time": {
+            "default": 0,
+            "enum": [
+              0,
+              25,
+              50,
+              100
+            ],
+            "title": "Extra Time",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "reason",
+          "ends_at"
+        ],
+        "title": "AttemptCreate",
+        "type": "object"
+      },
+      "Consent": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/Part"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "agree": {
+            "title": "Agree",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "parts",
+          "agree"
+        ],
+        "title": "Consent",
+        "type": "object"
+      },
+      "LinkOut": {
+        "description": "What the candidate reads before the interview. No reference, no point and no question.",
+        "properties": {
+          "team_name": {
+            "title": "Team Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "minutes_for_an_answer": {
+            "title": "Minutes For An Answer",
+            "type": "number"
+          },
+          "contact_line": {
+            "title": "Contact Line",
+            "type": "string"
+          },
+          "next_steps": {
+            "title": "Next Steps",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "asks_about_cv": {
+            "title": "Asks About Cv",
+            "type": "boolean"
+          },
+          "has_cv": {
+            "title": "Has Cv",
+            "type": "boolean"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/Consent"
+          },
+          "interview": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interview"
+          }
+        },
+        "required": [
+          "team_name",
+          "title",
+          "skills",
+          "questions",
+          "minutes",
+          "minutes_for_an_answer",
+          "contact_line",
+          "next_steps",
+          "ends_at",
+          "asks_about_cv",
+          "has_cv",
+          "consent",
+          "interview"
+        ],
+        "title": "LinkOut",
+        "type": "object"
+      },
+      "Part": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "title",
+          "lines"
+        ],
+        "title": "Part",
+        "type": "object"
+      },
+      "LinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "LinkIn",
+        "type": "object"
+      },
+      "ConsentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 10,
+            "title": "Version",
+            "type": "string"
+          },
+          "agree": {
+            "const": true,
+            "title": "Agree",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "token",
+          "name",
+          "version",
+          "agree"
+        ],
+        "title": "ConsentIn",
+        "type": "object"
+      },
+      "CandidateCv": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 20000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "CandidateCv",
+        "type": "object"
+      },
       "OpenInvite": {
         "properties": {
           "team": {
@@ -3618,7 +4429,8 @@
           "all_questions",
           "time",
           "person",
-          "end_date"
+          "end_date",
+          "stopped"
         ],
         "type": "string"
       },
@@ -3656,7 +4468,16 @@
             "type": "string"
           },
           "type": {
-            "$ref": "#/components/schemas/Type"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Type"
+              },
+              {
+                "const": "guide",
+                "type": "string"
+              }
+            ],
+            "title": "Type"
           },
           "state": {
             "$ref": "#/components/schemas/State"
@@ -3698,6 +4519,21 @@
           "own_account": {
             "title": "Own Account",
             "type": "boolean"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening"
           },
           "turns": {
             "items": {
@@ -3744,6 +4580,8 @@
           "ends_at",
           "end_reason",
           "own_account",
+          "mode",
+          "opening",
           "turns",
           "is_preparing",
           "can_go_on",
@@ -3759,6 +4597,17 @@
           "short",
           "full",
           "one"
+        ],
+        "type": "string"
+      },
+      "Mode": {
+        "enum": [
+          "practice",
+          "drill",
+          "retry",
+          "candidate",
+          "test_run",
+          "trial"
         ],
         "type": "string"
       },
@@ -5144,6 +5993,14 @@
             "title": "Trials",
             "type": "integer"
           },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "test_runs": {
+            "title": "Test Runs",
+            "type": "integer"
+          },
           "starts": {
             "title": "Starts",
             "type": "integer"
@@ -5159,6 +6016,8 @@
           "graph_rows",
           "ended_interviews",
           "trials",
+          "candidates",
+          "test_runs",
           "starts",
           "counts"
         ],

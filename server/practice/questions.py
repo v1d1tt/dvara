@@ -95,16 +95,16 @@ def _label(fact: Fact) -> str:
     return f"{about}{fact.text} [{source}]{told}"
 
 
-async def start(interview_id: UUID) -> bool:
+async def start(interview_id: UUID, by_voice: bool = False) -> bool:
     """Starts an interview, and writes its questions first if they are about the person's own work.
     It goes on when the page closes. False: the state does not fit, or another call does it."""
-    return await finish_anyway(_start(interview_id))
+    return await finish_anyway(_start(interview_id, by_voice))
 
 
-async def _start(interview_id: UUID) -> bool:
+async def _start(interview_id: UUID, by_voice: bool) -> bool:
     writing = await in_database(steps.take_writing, interview_id)
     if writing is None:
-        return await in_database(steps.start, interview_id)
+        return await in_database(steps.start, interview_id, by_voice)
     start, made = time.perf_counter(), None
 
     async def count(units: float, failed: tuple[str, ...], worked: str) -> None:

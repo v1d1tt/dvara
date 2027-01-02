@@ -34,6 +34,11 @@ api.use({
     if (request.method === 'GET') return
     // The cookie ends after a year, or somebody deletes it while the page is open.
     if (!csrfToken()) await api.GET('/api/sign-in')
+    // Safari shows a new cookie to the page some milliseconds after the answer. A candidate writes
+    // with the first call of a first visit, so this happens to real people.
+    for (let tries = 0; !csrfToken() && tries < 40; tries++) {
+      await new Promise((seen) => setTimeout(seen, 25))
+    }
     request.headers.set('X-CSRFToken', csrfToken())
     return request
   },

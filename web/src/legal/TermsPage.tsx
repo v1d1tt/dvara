@@ -5,20 +5,23 @@ import * as css from '../ui/Page.css'
 export function TermsPage() {
   return (
     <>
-      <PageTitle note="The rules for using Dvara, in plain words. Last change: 1 January 2027.">
+      <PageTitle note="The rules for using Dvara, in plain words. Last change: 2 January 2027.">
         Terms
       </PageTitle>
       <Sheet title="What Dvara is">
         <p>
-          Dvara is a free student project of one person. It will be an AI interviewer for students
-          who practise and for small teams that hire. It is being built: today you can sign in and
-          make a team.
+          Dvara is a free student project of one person. It is an AI interviewer for students who
+          practise and for small teams that hire. It is still being built, so some parts are
+          missing.
         </p>
       </Sheet>
       <Sheet title="Who can use it">
         <ul className={css.list}>
           <li>You are 18 or older.</li>
-          <li>You sign in with your own GitHub or Google account.</li>
+          <li>
+            You sign in with your own GitHub or Google account. A candidate needs no account, only
+            the link from a team.
+          </li>
         </ul>
       </Sheet>
       <Sheet title="What we ask of you">
@@ -28,6 +31,13 @@ export function TermsPage() {
           <li>Do not write anything that is against the law or that hurts other people.</li>
         </ul>
         <p>We can close an account that breaks these rules.</p>
+      </Sheet>
+      <Sheet title="If your team interviews candidates">
+        <ul className={css.list}>
+          <li>People in your team decide about a candidate. Never let a score decide alone.</li>
+          <li>A no to the interview, or extra time, must not count against a candidate.</li>
+          <li>Use what a candidate says only for this job.</li>
+        </ul>
       </Sheet>
       <Sheet title="What you can expect">
         <ul className={css.list}>
@@ -45,7 +55,8 @@ export function TermsPage() {
           <Link to="/privacy" className={css.link}>
             privacy page
           </Link>{' '}
-          says what we save. You can delete your account in the settings at any time.
+          says what we save. You can delete your account in the settings at any time. A candidate
+          can delete the interview with the same link.
         </p>
       </Sheet>
       <Sheet title="Changes and questions">

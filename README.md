@@ -13,9 +13,10 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 - Try one typed question without an account. At the end you see your score, which points you explained and your sentence for each one. All of it is deleted within 24 hours.
 - Make a team and invite members with a link that works once.
 - Make an opening for a job in your team and write its interview guide: skills, questions and the points of a good answer. A model can draft the guide from the job description, and your team changes it. The free service gives 10 such drafts a day to the whole site. A question about private life gets a warning. Two members who save at the same time see a choice. [How it was built](docs/learning/13.md).
+- Try the interview of your guide yourself, then invite candidates. Each one gets a link and needs no account. The list shows who opened it, who is in the interview, who finished and who said no. [How it was built](docs/learning/14.md).
 - Connect your own account at [OpenRouter](https://openrouter.ai) if you want more than 2 free interviews a day. OpenRouter charges you for it, and Dvara gets nothing. This way is tested with made-up services only. No real account has used it yet.
 
-Coding tasks do not exist yet. Candidates cannot be invited or interviewed yet.
+Coding tasks do not exist yet. A team cannot read the answers or the scores of a candidate yet.
 
 - [The plan](docs/PRD.md): what is in, what is out, and how we check that it is done
 - [The decisions](docs/adr/): why each larger choice was made, with test results
@@ -54,6 +55,20 @@ Known limits:
 - In our first test 22 of 44 questions were fixed ones. In the last one, with changed rules, it was 3 of 16. All 3 came in one start, and that start took 31.7 s.
 - We tested the judge with only 10 answers of this kind. Google's model agreed with our own marks for 39 of 40 points. Cloudflare's model agreed for 36 and was too kind in the other 4.
 - A model reads at most 20,000 characters of a repo, so it can miss the best part of a large one.
+
+## What a candidate sees
+
+![The consent page, the window that ends an interview, and the list of candidates that a team sees](docs/design/candidate.png)
+
+The link opens a page that says which team asks, what the interview covers and how long it takes. The next page says what is saved, who gets it and when it is deleted. It has 251 words, and a computer voice read it aloud in 85 seconds. No tick is set, and no name or answer is saved before the yes.
+
+A candidate can say no at any time, with two clicks. Then the server deletes the name, every answer, the scores and the CV in one step. The team sees its own label, 'declined' and the day.
+
+The same link goes on after a lost connection, also on another device. The newest device gets the interview, and the older one says so. A wrong, stopped or used link shows one page without any name.
+
+Before a model reads an answer, a fixed rule takes out the name, email address, phone number, links and college. We test it with 30 texts, many with Indian names and colleges. It works on text only, so the service that turns speech into text still hears everything. It can also miss something, and the consent page says so.
+
+If somebody needs more time, a member can give 25, 50 or 100% more. It counts for the whole interview and for each answer, and the list shows no reason.
 
 ## Where a score comes from
 
@@ -97,7 +112,9 @@ Every route is closed until it names a rule, and all rules are in one file. Some
 
 Cloudflare reads the text of your CV, the job description and your files, once. Google does not get them. A question can name your project, and the judge gets the question with your answer.
 
-Google Gemini and Cloudflare read your answers to choose the next question. The report is written at Cloudflare. If you speak, Cloudflare also gets the sound. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
+The members of a team see its candidates. A link opens one interview and nothing else. The answers of a candidate never go to Google: Cloudflare reads them, or OpenRouter if the team has its own account there. If that account does not work, Cloudflare does it. After 180 days a daily job deletes them.
+
+In practice, Google Gemini and Cloudflare read your answers to choose the next question. The report is written at Cloudflare. If you speak, Cloudflare also gets the sound. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
 
 With your own account at OpenRouter, only OpenRouter gets all of this. Visitors who try one question are never sent to Google.
 

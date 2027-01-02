@@ -1,3 +1,4 @@
+from collections.abc import Awaitable
 from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
@@ -12,6 +13,7 @@ from ninja import Query, Router, Schema, Status
 from pydantic import Field, model_validator
 
 from ai.listener import NobodyHeard
+from ai.models import Mode
 from config.access import (
     HolderRequest,
     PersonRequest,
@@ -30,6 +32,7 @@ from config.problems import Problem
 from config.schemas import Answer, Input
 from content.library import cards, field_of, fields
 from interviews import rules, speech, steps, work
+from interviews.graph import in_database
 from interviews.models import Interview, Question, Turn
 from interviews.rules import EndReason, Length, Type
 from limits import budget
@@ -91,7 +94,8 @@ class SkillScore(Schema):
 
 class InterviewLine(Schema):
     id: UUID
-    type: Type
+    # 'guide': from the guide of a team. Its questions have types of their own.
+    type: Type | Literal["guide"]
     state: State
     length: Length
     # The name of the field for each main question, for example 'Databases'.
@@ -105,6 +109,7 @@ class InterviewLine(Schema):
 
 
 class InterviewWithScores(InterviewLine):
+    type: Type
     # Empty while the interview runs.
     scores: list[SkillScore]
 
@@ -141,6 +146,10 @@ class TurnOut(Schema):
 
 
 class InterviewOut(InterviewLine):
+    # 'candidate' and 'test_run' belong to a team.
+    mode: Mode
+    # For the way back, and only in a test run.
+    opening: UUID | None
     # All questions so far. The last one waits for an answer when the state is `listening`.
     turns: list[TurnOut]
     # In `ready`: a task writes the questions now. The first one comes by itself.
@@ -250,15 +259,18 @@ def describe(interview_id: UUID) -> InterviewOut:
     fields = line_fields(interview, outline_of(interview))
     open_for = 0
     if fields["state"] == "listening":
-        open_for = rules.counted((timezone.now() - turns[-1].asked_at).total_seconds())
+        seconds = (timezone.now() - turns[-1].asked_at).total_seconds()
+        open_for = rules.counted(seconds, interview.extra_time)
     left = interview.seconds_limit - interview.seconds_used - open_for
     return InterviewOut(
         **fields,  # type: ignore[arg-type]
+        mode=interview.mode,  # type: ignore[arg-type]
+        opening=interview.opening_id if interview.mode == "test_run" else None,
         turns=[describe_turn(turn) for turn in turns],
         is_preparing=fields["state"] == "ready" and steps.is_writing(interview),
         can_go_on=fields["state"] == "thinking" and steps.can_go_on(turns[-1]),
         seconds_left=max(0, left),
-        clock_runs_for=rules.MAX_SECONDS_FOR_A_TURN - open_for,
+        clock_runs_for=rules.longer(rules.MAX_SECONDS_FOR_A_TURN, interview.extra_time) - open_for,
         own_account_problem=turns[-1].failed_why if turns else "",  # type: ignore[arg-type]
     )
 
@@ -334,7 +346,8 @@ def list_interviews(
     outline = Question.objects.filter(parent=None).only(
         "interview", "position", "skill", "follow_up"
     )
-    mine = request.auth.interviews.select_related("report")
+    # A test run stands with its opening.
+    mine = request.auth.interviews.filter(opening=None).select_related("report")
     mine = mine.prefetch_related(Prefetch("questions", outline), "report__skills")
     mine = mine.order_by("-created_at", "id")
     start = (page - 1) * PAGE_SIZE
@@ -371,22 +384,26 @@ def delete_interview(request: HolderRequest, interview: UUID) -> Status[None]:
 
 
 @router.post("/{uuid:interview}/start", auth=ai(holder), response=STATES)
-async def start_interview(request: HolderRequest, interview: UUID) -> Result:
+async def start_interview(request: HolderRequest, interview: UUID, voice: bool = False) -> Result:
+    """`voice`: if a candidate wants to speak. A person has it in the settings."""
     await give_connection_back()
-    return await sync_to_async(result)(interview, await questions.start(interview))
+    done = await or_a_day_more(interview, questions.start(interview, voice))
+    return await sync_to_async(result)(interview, done)
 
 
 @router.post("/{uuid:interview}/answers", auth=ai(holder), response=STATES)
 async def answer_question(request: HolderRequest, interview: UUID, body: AnswerIn) -> Result:
     await give_connection_back()
-    done = await work.answer(interview, body.turn, body.text, body.signals.model_dump())
+    answered = work.answer(interview, body.turn, body.text, body.signals.model_dump())
+    done = await or_a_day_more(interview, answered)
     return await sync_to_async(result)(interview, done)
 
 
 @router.post("/{uuid:interview}/continue", auth=ai(holder), response=STATES)
 async def try_again(request: HolderRequest, interview: UUID) -> Result:
     await give_connection_back()
-    return await sync_to_async(result)(interview, await work.try_again(interview))
+    done = await or_a_day_more(interview, work.try_again(interview))
+    return await sync_to_async(result)(interview, done)
 
 
 @router.put("/{uuid:interview}/payer", auth=write(person_who_holds_it), response=STATES)
@@ -445,6 +462,16 @@ def length_of(wav: bytes) -> float:
 @router.post("/{uuid:interview}/end", auth=write(holder), response=STATES)
 def end_interview(request: HolderRequest, interview: UUID) -> Result:
     return result(interview, steps.end(interview))
+
+
+async def or_a_day_more(interview_id: UUID, step: Awaitable[bool]) -> bool:
+    """A candidate loses no day because others used the units: the link works one day longer."""
+    try:
+        return await step
+    except Problem as error:
+        if error.code in steps.NOTHING_LEFT:
+            await in_database(steps.give_a_day, interview_id)
+        raise
 
 
 async def give_connection_back() -> None:

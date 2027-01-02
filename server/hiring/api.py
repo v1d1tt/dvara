@@ -7,6 +7,7 @@ from uuid import UUID
 
 from asgiref.sync import sync_to_async
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 from ninja import Router, Schema, Status
 from pydantic import AfterValidator, StringConstraints
@@ -27,6 +28,8 @@ from hiring import checks, drafting, scores
 from hiring.guide import Easier, Guide, Harder, Point, Question
 from hiring.models import MOST_OPENINGS, Opening
 from interviews.api import give_connection_back
+from interviews.models import Interview
+from interviews.steps import lock_all
 from interviews.work import finish_anyway
 
 of_a_team = Router(tags=["openings"])
@@ -49,7 +52,6 @@ class OpeningLine(Schema):
     title: str
     state: State
     locked: bool
-    # Invites and candidates come with slice 14.
     candidates: int
 
 
@@ -176,7 +178,7 @@ def describe(opening_id: UUID, role: str) -> OpeningOut:
         camera=opening.camera,
         state=cast(State, opening.state),
         locked=opening.locked_at is not None,
-        candidates=0,
+        candidates=opening.candidates.count(),
         version=opening.version,
         saved_by=opening.saved_by.name if opening.saved_by else None,
         saved_at=opening.saved_at,
@@ -214,9 +216,9 @@ def list_openings(request: MemberRequest, team: UUID, state: State | None = None
                 title=one.title,
                 state=cast(State, one.state),
                 locked=one.locked_at is not None,
-                candidates=0,
+                candidates=one.count,
             )
-            for one in mine.order_by("-created_at", "id")
+            for one in mine.annotate(count=Count("candidates")).order_by("-created_at", "id")
         ],
     )
 
@@ -279,6 +281,7 @@ def delete_opening(request: MemberRequest, opening: UUID, body: OpeningDelete) -
         mine = _mine(opening)
         if body.title != mine.title:
             raise Problem(422, "wrong_name")
+        lock_all(Interview.objects.filter(opening=mine))
         mine.delete()
     return Status(204, None)
 

@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -12,7 +13,7 @@ from django.utils.timezone import now
 from accounts.models import Person
 from config.api import api
 from config.schemas import Input
-from hiring.models import Opening
+from hiring.models import Candidate, Invite, Opening
 from interviews.models import Interview
 from interviews.steps import create
 from practice.models import Fact, Repo
@@ -45,10 +46,13 @@ class World:
     opening: Opening
     repo: Repo
     fact: Fact
+    candidate_invite: Invite
 
     def address(self, path: str, person: Person) -> str:
         ids = {"team": self.blue.id, "person": person.id, "invite": self.invite.id}
         ids["interview"] = self.interview.id
+        if path.startswith("/api/invites/"):
+            ids["invite"] = self.candidate_invite.id
         ids |= {"opening": self.opening.id, "repo": self.repo.id, "fact": self.fact.id}
         values = {"way": "github"} | {name: str(value) for name, value in ids.items()}
         return re.sub(r"{(?:\w+:)?(\w+)}", lambda found: values[found[1]], path)
@@ -74,7 +78,11 @@ def world(make_person: MakePerson, monkeypatch: pytest.MonkeyPatch) -> World:
     opening = Opening.objects.create(team=blue, title="Developer", create_key=uuid4())
     repo = Repo.objects.create(person=asha, name="asha/notes", commit="a" * 40, read_at=now())
     fact = Fact.objects.create(person=asha, source="repo", repo=repo, text="Sorts the notes")
-    return World(blue, asha, ravi, mia, invite, interview, opening, repo, fact)
+    candidate = Candidate.objects.create(opening=opening, label="One", create_key=uuid4())
+    link = Invite.objects.create(
+        candidate=candidate, token_hash="i", create_key=uuid4(), ends_at=now() + timedelta(days=7)
+    )
+    return World(blue, asha, ravi, mia, invite, interview, opening, repo, fact, link)
 
 
 def call(client: Client, method: str, address: str) -> tuple[int, str]:
@@ -102,6 +110,8 @@ EXPECTED: dict[str, tuple[object, ...]] = {
     "holder": (NOBODY, HALF, HIDDEN, HIDDEN, IN),
     "holder, but never a candidate": (NOBODY, HALF, HIDDEN, HIDDEN, IN),
     "person who holds it": (NOBODY, HALF, HIDDEN, HIDDEN, IN),
+    # An account is no cookie of a candidate.
+    "candidate": (NOBODY, NOBODY, NOBODY, NOBODY, NOBODY),
     "job": (NOBODY, NOBODY, NOBODY, NOBODY, NOBODY),
 }
 

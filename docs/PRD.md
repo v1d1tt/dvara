@@ -109,8 +109,8 @@ On 2026-12-25 we read how real products guide a candidate and a recruiter, for e
 1. Create a team. Invite members with a link.
 2. Create an opening: title, job description, a contact line for candidates and what happens next.
 3. The AI drafts the guide. Edit skills, questions, points and minutes. Do a test run. A question about age, family, religion, health or origin gets a warning. The draft model is told not to ask such a question, a word rule throws away what it finds, and a member reads each draft and saves it themselves. Two members who save at the same time see a choice. Nothing is overwritten without a word.
-4. Make an invite for each candidate and send the link yourself. The first invite locks the guide. A copy of the opening can be changed.
-5. The list shows each candidate: not opened, opened, in the interview, finished, declined or expired.
+4. Make an invite for each candidate and send the link yourself. The first invite locks the guide. A copy of the opening can be changed. One link is one attempt. A new attempt needs a reason, and the earlier one stays in the list.
+5. The list shows each candidate: not opened, opened, in the interview, finished, declined, expired or stopped. A member can move the last day of a link or stop it.
 6. Rate the interview from the transcript, code and drawing. After you send your rating you see the AI scores, the other ratings and the differences.
 7. Compare candidates by skill. Write a decision with a reason.
 
@@ -174,7 +174,8 @@ stateDiagram-v2
 - The task that ends the last answer also writes the report. If the person ends the interview, or its last day passes, the report starts when somebody opens its page. Interviews from before slice 8 get their report in the same way.
 - If the AI fails in `thinking` or `finishing`, the state stays. The answer is safe, and the page has a button to try again.
 - The end date of an invite is the last moment to start or to go on. A practice interview ends 7 days after its last answer. What was answered until then is scored, and the report says 'not finished'.
-- A candidate can still decline in the middle. The server then deletes the answers at once, and the team sees only 'declined'.
+- A candidate can decline at any time, also after the interview. The server then deletes all attempts at once, and the team sees only its label, 'declined' and the day.
+- A member can stop a link. An interview that runs then ends, and the sent answers stay.
 
 ### One turn
 
@@ -327,7 +328,7 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Kept for candidates | 3,200 units, about 2 interviews |
 | For students and visitors | 6,800 units, about 4 interviews by voice or 22 typed. Visitors get at most 1,000 of them. |
 | One person | 2 full interviews and 5 drills. 10 sources (CV, job or repo) that the finder reads, or 40 on an own account |
-| One team | 2 candidate interviews and 5 drafted guides |
+| One team | 2 candidate interviews, 2 test runs and 5 drafted guides |
 | One member | 5 drafted guides, also over several teams |
 | All teams together | 10 drafted guides |
 | Visitors | 1 question for each browser, and 3 for each network address, because a college shares one |
@@ -337,6 +338,8 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 - A CV or behavioural interview reserves 340 units (full) or 170 (short), because each written question needs up to 25.
 - Reading a CV used 18 to 19 units in tests, a job description 12 to 13 and a repo 67 to 76. Nothing is reserved for it. It is refused when a full interview would not fit after it.
 - An interview by voice reserves 1,600 units (full) or 800 (short). A typed interview gets this amount with its first spoken piece. If the pot has too little for that, the page says so and the person types.
+- The interview of a candidate or a test run takes its units from the part of the candidates: 60 for each question when typed. By voice it is 47 for each minute and 100 for the report more, and at most 1,600. The first start of a test run leaves room for one interview by voice.
+- If a team has an own account, it pays for its candidates and test runs. If that account fails, the next try takes free units, because a candidate cannot repair it.
 - All speech of one interview together is at most its time limit and 6 minutes more.
 - A visitor types the answers.
 - A reservation ends 60 minutes after the last answer. Else a forgotten interview would block the units for 7 days. The next answer after that reserves again. If the pot is empty then, the text stays on the page.
@@ -355,6 +358,8 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Facts of the setup | Cloudflare Workers AI | when a CV or behavioural interview starts |
 | Questions and answers | Cloudflare Workers AI | after each answer |
 | Question, points and answer | Google Gemini, free service | students only. A question can name the own project. A notice says this, and that Google can use the text. A switch turns it off. |
+| The answers of a candidate or a test run, without name, email, phone, links and college | Cloudflare Workers AI, or OpenRouter if the team has an own account. Never Google. | after each answer and for the report |
+| The CV of a candidate | nobody | the server finds a line of it with a fixed rule |
 | The same data | OpenRouter | only when an interview runs on an own account. We ask for companies that save nothing and train on nothing. |
 | That a person signs in to Dvara | GitHub or Google | at the sign-in |
 | IP address | Hugging Face | when the browser loads the voice, in most cases once |
@@ -364,7 +369,7 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Kept | How long |
 |---|---|
 | Flag pictures | 30 days |
-| All other data of a candidate | 180 days after the interview, or until a member deletes it |
+| All other data of a candidate, and a test run | 180 days after the interview, until the candidate says no, or until the opening or the team is deleted |
 | Data of a student | until the student deletes it. Deleting the account deletes everything at once. |
 | A sign-in | 14 days, or until the person signs out |
 | A member invite | 30 days after its end |

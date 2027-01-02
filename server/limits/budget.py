@@ -27,7 +27,17 @@ from limits.address import hidden
 from limits.models import Reservation, Start
 
 type Group = Literal["candidates", "students", "visitors"]
-type Kind = Literal["interview", "drill", "trial", "draft", "own_draft", "facts", "own_facts"]
+type Kind = Literal[
+    "interview",
+    "drill",
+    "trial",
+    "draft",
+    "own_draft",
+    "facts",
+    "own_facts",
+    "candidate",
+    "test_run",
+]
 
 
 @dataclass(frozen=True)
@@ -55,9 +65,12 @@ KINDS: dict[Mode, Kind] = {
     "drill": "drill",
     "retry": "drill",
     "trial": "trial",
+    "candidate": "candidate",
+    "test_run": "test_run",
 }
-# Starts in one UTC day: for a person, for the network address of visitors, and for drafts of a
-# guide for a team and for a member. An own account has no budget, and still an end for each team.
+# Starts in one UTC day: for a person, for the network address of visitors, for the candidates and
+# the test runs of a team, and for drafts of a guide for a team and for a member. An own account has
+# no budget, and still an end for each team.
 # 'facts' is one source that the finder reads for a person: a CV, a job or a repo.
 STARTS: dict[Kind, int] = {
     "interview": 2,
@@ -67,6 +80,8 @@ STARTS: dict[Kind, int] = {
     "own_draft": 20,
     "facts": 10,
     "own_facts": 40,
+    "candidate": 2,
+    "test_run": 2,
 }
 
 # One typed answer used 6.2 units with the judge Gemma (`docs/learning/03.md`). This leaves room
@@ -79,6 +94,7 @@ ANSWERS_FOR_A_QUESTION = 3  # A main question and two follow-ups.
 UNITS_FOR_A_REPORT = 100
 # 46.6 units for each minute of sound, and the judge.
 UNITS_BY_VOICE: dict[Length, int] = {"full": 1_600, "short": 800, "one": 250}
+UNITS_FOR_A_MINUTE = 47
 
 # One draft of a guide. 10 real job descriptions used 114 to 136 units (`docs/learning/13.md`).
 DRAFT_UNITS = 150
@@ -101,6 +117,22 @@ def amount(length: Length, by_voice: bool = False, type: Type = "concepts") -> i
     if type in OWN_WORK:
         each += UNITS_FOR_A_WRITTEN_QUESTION
     return PLANS[type][length].questions * each
+
+
+def amount_for(interview: Interview, by_voice: bool = False) -> int:
+    """`amount` for this interview. The guide of a team has its own number of questions and
+    minutes. By voice it reserves at most as much as a full practice interview: nobody speaks all
+    the time, and so the 2 interviews of a team always fit into the pot of a new day."""
+    length: Length = interview.length  # type: ignore[assignment]
+    if interview.opening_id is None:
+        return amount(length, by_voice, interview.type)  # type: ignore[arg-type]
+    questions = interview.questions.filter(parent=None).count()
+    typed = questions * ANSWERS_FOR_A_QUESTION * UNITS_FOR_A_TYPED_ANSWER
+    if not by_voice:
+        return typed
+    minutes = interview.seconds_limit // 60
+    spoken = minutes * UNITS_FOR_A_MINUTE + typed + UNITS_FOR_A_REPORT
+    return max(typed, min(spoken, UNITS_BY_VOICE["full"]))
 
 
 def today() -> date:
@@ -163,8 +195,8 @@ def reserve(
     """Puts units aside for the interview, or raises the reason why not. Call it in the
     transaction that starts the interview or goes on with it.
 
-    `who` is the hash that the limits of a person or an address count. Empty for a candidate: the
-    team decides about invites. An interview counts as one start, whatever happens to it later.
+    `who` is the hash that the limits of a person, an address or a team count. An interview counts
+    as one start, whatever happens to it later.
     """
     assert connection.in_atomic_block  # noqa: S101  The lock would end at once.
     mode: Mode = interview.mode  # type: ignore[assignment]
@@ -178,12 +210,12 @@ def reserve(
         Start.objects.create(day=today(), who=who, kind=kind, interview=name)
     old = Reservation.objects.filter(interview=interview).first()
     used = old.used if old else 0
-    length: Length = interview.length  # type: ignore[assignment]
-    type: Type = interview.type  # type: ignore[assignment]
-    wanted = amount(length, by_voice, type) if units is None else units
-    if not has_room(group, max(wanted - used, 0), but=interview.id):
+    wanted = amount_for(interview, by_voice) if units is None else units
+    # The first start of a test run leaves room for one candidate by voice.
+    spare = UNITS_BY_VOICE["full"] if mode == "test_run" and who and not old else 0
+    if not has_room(group, max(wanted - used, 0) + spare, but=interview.id):
         can_type = by_voice and has_room(
-            group, max(amount(length, type=type) - used, 0), but=interview.id
+            group, max(amount_for(interview) - used, 0) + spare, but=interview.id
         )
         raise Problem(429, "voice_pot_empty" if can_type else "pot_empty", until_next_day())
     Reservation.objects.update_or_create(
@@ -276,7 +308,7 @@ def keep_for_voice(interview: Interview) -> None:
     enough = Reservation.objects.filter(
         interview=interview,
         lives_until__gt=timezone.now(),
-        amount__gte=amount(interview.length, by_voice=True),  # type: ignore[arg-type]
+        amount__gte=amount_for(interview, by_voice=True),
     )
     if not enough.exists():
         reserve(interview, by_voice=True)

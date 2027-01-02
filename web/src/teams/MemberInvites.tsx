@@ -4,10 +4,10 @@ import { api, dataOf, done } from '../api/client'
 import type { components } from '../api/schema'
 import { Button } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
-import { Field } from '../ui/Field'
 import { Wrong } from '../ui/Loaded'
 import { Sheet } from '../ui/Page'
 import * as css from '../ui/Page.css'
+import { NewLink } from './NewLink'
 import { dayOf, momentOf, teamQuery } from './queries'
 
 type Team = components['schemas']['TeamOut']
@@ -37,7 +37,9 @@ export function MemberInvites({ team }: { team: Team }) {
         Each link works for one person and for 7 days. That person joins as a recruiter. Send the
         link only to the person that you mean.
       </p>
-      {create.data && isOpen && <NewLink key={create.data.id} token={create.data.token} />}
+      {create.data && isOpen && (
+        <NewLink key={create.data.id} label="The new link" path="/join" token={create.data.token} />
+      )}
       <div>
         <Button look="main" isPending={create.isPending} onPress={() => create.mutate()}>
           {create.data ? 'Make another link' : 'Make a link'}
@@ -59,41 +61,6 @@ export function MemberInvites({ team }: { team: Team }) {
         </ul>
       )}
     </Sheet>
-  )
-}
-
-function NewLink({ token }: { token: string }) {
-  const [said, setSaid] = useState('')
-  // After '#', so that no server log and no other site ever gets it.
-  const link = `${window.location.origin}/join#${token}`
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link)
-      setSaid('Copied.')
-    } catch {
-      setSaid('The browser did not allow it. Select the link and copy it.')
-    }
-  }
-
-  return (
-    <div className={css.form}>
-      <Field
-        label="The new link"
-        help="Copy it now. We do not save it, so we cannot show it again."
-        value={link}
-        isReadOnly
-        onFocus={(event) => {
-          if (event.target instanceof HTMLInputElement) event.target.select()
-        }}
-      />
-      <div className={css.actions}>
-        <Button look="light" onPress={copy}>
-          Copy the link
-        </Button>
-        <span role="status">{said}</span>
-      </div>
-    </div>
   )
 }
 

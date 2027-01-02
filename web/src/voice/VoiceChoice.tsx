@@ -4,7 +4,7 @@ import { Button } from '../ui/Button'
 import { Check } from '../ui/Field'
 import * as field from '../ui/Field.css'
 import * as page from '../ui/Page.css'
-import type { useVoiceChoice } from './choice'
+import type { VoiceChoice as Choice } from './choice'
 import { speakWithDevice } from './deviceVoice'
 import aditya from './samples/aditya.mp3'
 import delia from './samples/delia.mp3'
@@ -18,7 +18,7 @@ const voices: { name: VoiceName; label: string; note: string }[] = [
 ]
 const SAMPLE = 'Hello. I ask the questions in your interview. Take your time to think.'
 
-type Props = { choice: ReturnType<typeof useVoiceChoice> }
+type Props = { choice: Choice }
 
 /** Which voice asks the questions, each with a short sample. */
 export function VoiceChoice({ choice }: Props) {

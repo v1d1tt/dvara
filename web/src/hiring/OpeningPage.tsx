@@ -8,9 +8,10 @@ import { Loaded, Wrong } from '../ui/Loaded'
 import { PageTitle, Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
 import { TypeToDelete } from '../ui/TypeToDelete'
+import { Candidates, TestRun } from './Candidates'
 import { Details } from './Details'
 import { GuideEditor } from './GuideEditor'
-import { type Opening, openingQuery, openingsQuery } from './queries'
+import { countOf, type Opening, openingQuery, openingsQuery } from './queries'
 
 export function OpeningPage() {
   const { opening } = getRouteApi('/openings/$opening').useParams()
@@ -45,7 +46,11 @@ function OneOpening({ id }: { id: string }) {
           <PageTitle
             note={
               <>
-                {data.state === 'open' ? 'Open' : 'Closed'}. No candidates yet.{' '}
+                {data.state === 'open' ? 'Open' : 'Closed'}.{' '}
+                <a href="#candidates" className={page.link}>
+                  {countOf(data.candidates)}
+                </a>
+                {'. '}
                 <Link
                   to="/teams/$team/openings"
                   params={{ team: data.team_id }}
@@ -71,8 +76,10 @@ function Parts({ opening }: { opening: Opening }) {
   const onDetails = useCallback((value: boolean) => {
     dirty.current.details = value
   }, [])
+  const [isGuideSaved, setGuideSaved] = useState(true)
   const onGuide = useCallback((value: boolean) => {
     dirty.current.guide = value
+    setGuideSaved(!value)
   }, [])
   useBlocker({
     shouldBlockFn: () =>
@@ -84,6 +91,8 @@ function Parts({ opening }: { opening: Opening }) {
     <>
       <Details opening={opening} onDirty={onDetails} />
       <GuideEditor opening={opening} onDirty={onGuide} />
+      <TestRun opening={opening} isGuideSaved={isGuideSaved} />
+      <Candidates opening={opening} isGuideSaved={isGuideSaved} />
       <Rest
         opening={opening}
         forget={() => {
@@ -143,7 +152,7 @@ function Rest({ opening, forget }: { opening: Opening; forget: () => void }) {
           <div className={page.actions}>
             <TypeToDelete
               label="Delete the opening"
-              lost="The opening and its guide go away at once, for all members. Nobody can bring them back."
+              lost="The opening, its guide, its candidates and all their answers go away at once, for all members. Nobody can bring them back."
               word={opening.title}
               value={title}
               onChange={setTitle}

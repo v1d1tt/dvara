@@ -19,6 +19,7 @@ from django.utils import timezone
 
 from accounts.models import Person
 from ai.models import LISTENER, LISTENER_BACKUP, OWN_LISTENER
+from ai.service import PRIVATE
 from content.library import cards
 from interviews import speech
 from interviews.models import Interview, SpeechPiece
@@ -342,7 +343,7 @@ def test_an_own_account_hears_its_own_pieces(make_person: MakePerson, ai: FakeAI
     assert str(request.url) == "https://openrouter.ai/api/v1/audio/transcriptions"
     assert request.headers["authorization"] == "Bearer sk-made-up-key"
     assert (body["model"], body["language"]) == (OWN_LISTENER, "en")
-    assert body["provider"] == {"data_collection": "deny", "zdr": True}
+    assert body["provider"] == PRIVATE
     assert body["prompt"].startswith("Interview. Words that can come: ")
     assert base64.b64decode(body["input_audio"]["data"]) == wav()
     assert Used.objects.get().units == budget.STUDENTS.units

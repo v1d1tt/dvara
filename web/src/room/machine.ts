@@ -51,7 +51,8 @@ type Context = {
 }
 
 type Event =
-  | { type: 'START' | 'TRY_AGAIN' | 'END' | 'LOOK' }
+  | { type: 'START'; voice: boolean }
+  | { type: 'TRY_AGAIN' | 'END' | 'LOOK' }
   | { type: 'ANSWER'; body: Answer }
   | { type: 'HINT'; turn: number }
   | { type: 'PAY'; own: boolean }
@@ -237,7 +238,10 @@ export const room = setup({
         },
         ready: {
           on: {
-            START: { target: 'sending', actions: assign({ step: { do: 'start' } }) },
+            START: {
+              target: 'sending',
+              actions: assign({ step: ({ event }) => ({ do: 'start', voice: event.voice }) }),
+            },
             PAY: {
               target: 'sending',
               actions: assign({ step: ({ event }) => ({ do: 'pay', own: event.own }) }),

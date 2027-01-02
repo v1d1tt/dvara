@@ -268,6 +268,16 @@ Slice 13 built them. ![The guide of an opening with one skill open](docs/design/
 - A skill has the colours of its place in the guide. A question opens in place, below its line.
 - A bar with 'Save the guide' stays at the lower edge while the guide is longer than the window.
 
+### The pages of a candidate
+
+Slice 14 built them. ![The consent page, the window that ends an interview, and the list of candidates](docs/design/candidate.png)
+
+- A candidate has no account, so the bar holds only the name 'Dvara' as plain text. There is no menu and no link that leads away.
+- The start page and the consent page are white sheets in the one column. Each part of the consent has its own sheet with one title.
+- One main button on each page: 'Go on', 'I agree', 'Start'. To say no is a light button at the end of each page, and it asks once more in the same place. It is not red, because a no is fine.
+- In the room the window of 'End interview' holds the no as well.
+- The list of candidates has one line of facts under each label. 'Change' opens the fields below the line, in the same sheet.
+
 ### Question card
 
 - At least 356 px high. The head shows the skill at the left and the number of the question at the right.

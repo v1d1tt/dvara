@@ -15,8 +15,13 @@ from django.conf import settings
 GOOGLE = "https://generativelanguage.googleapis.com"
 CLOUDFLARE = "https://api.cloudflare.com"
 OPENROUTER = "https://openrouter.ai"
-# Only providers that save nothing and train on nothing (ADR 0005).
-PRIVATE = {"data_collection": "deny", "zdr": True}
+# Only providers that save nothing and train on nothing (ADR 0005). And never Google: it also runs
+# Gemma there, and the pages promise that it gets no text of a candidate, a CV or a guide.
+PRIVATE = {
+    "data_collection": "deny",
+    "zdr": True,
+    "ignore": ["google-vertex", "google-ai-studio"],
+}
 
 
 class Failed(Exception):

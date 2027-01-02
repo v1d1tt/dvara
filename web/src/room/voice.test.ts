@@ -121,7 +121,7 @@ it('speaks the first question after the start, and listens only after the last w
   const one = await enter(ready, first)
   await one.allow()
   expect([one.voice, one.said]).toEqual(['on.waiting', []])
-  one.send({ type: 'START' })
+  one.send({ type: 'START', voice: false })
   await one.settled()
   expect([one.voice, one.said, one.voices]).toEqual(['speaking', ['Question 1?'], ['delia']])
   expect(one.toEar).toEqual(['open'])

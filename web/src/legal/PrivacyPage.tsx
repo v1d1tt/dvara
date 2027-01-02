@@ -40,8 +40,10 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Openings of your teams:</strong> the title, the job description, the contact
-            line, what happens next, the guide of the interview, and who saved it last. An opening
-            stays until the owner deletes it or the team.
+            line, what happens next, the guide of the interview, and who saved it last. For each
+            candidate also the label that your team writes, the last day of the link, the extra time
+            and the reason for a new attempt. An opening stays until the owner deletes it or the
+            team.
           </li>
           <li>
             <strong>Your setup,</strong> if you fill it in: facts about your work, each with its
@@ -56,6 +58,11 @@ export function PrivacyPage() {
             <strong>Your interviews:</strong> the questions, your answers, the hints, the times, and
             which points each answer shows. Also your report: the scores, the sentences that prove
             them, and the explanations. All of it stays until you delete the interview.
+          </li>
+          <li>
+            <strong>Your test runs</strong> of an opening: the same as an interview. Only you see
+            the report. We delete a test run 180 days after its last day, or earlier with the
+            opening, the team or your account.
           </li>
           <li>
             <strong>How you answered:</strong> for each answer, how often and how long you left the
@@ -73,9 +80,52 @@ export function PrivacyPage() {
           <li>
             <strong>Your starts:</strong> that you started an interview, let us find facts in a text
             or asked for a drafted guide today, with a fingerprint of your email address, to count
-            the free ones of the day. For a drafted guide there is also a fingerprint of the team.
-            When the own account of a team pays, we save only that one. We also count your calls in
-            each minute. Both go away within 24 hours after the end of the day.
+            the free ones of the day. For a drafted guide, a candidate and a test run there is a
+            fingerprint of the team. When the own account of a team pays, we save only that one. We
+            also count your calls in each minute. Both go away within 24 hours after the end of the
+            day.
+          </li>
+        </ul>
+      </Sheet>
+      <Sheet title="If a team invites you to an interview">
+        <ul className={css.list}>
+          <li>
+            You need no account. Until you agree, we save only that somebody opened your link, and
+            when.
+          </li>
+          <li>
+            After your yes we save the name that you type, the version of the text that you agreed
+            to, and the time. Then the questions, your answers, the hints, the times, how you
+            answered, and the text of your words if you speak. Also the points, the scores and the
+            explanations that come from your answers.
+          </li>
+          <li>
+            If you add your CV, we save its text. The file stays on your device. The interviewer can
+            read one line of it to you before a question. No AI service gets it.
+          </li>
+          <li>The members of the team may see all of this. They decide, and Dvara does not.</li>
+          <li>
+            Cloudflare Workers AI gets your answers and, if you speak, the sound. If the team has an
+            own account at OpenRouter, companies there do this work. If that account does not work,
+            Cloudflare does it. Google never gets your answers.
+          </li>
+          <li>
+            Before a model reads an answer, a fixed rule takes out your name, email address, phone
+            number, links and college. It works on text, so it cannot take anything out of the
+            sound. It can also miss something in the text.
+          </li>
+          <li>
+            You can say no at any time, also after the interview, with the same link and two clicks.
+            Then we delete all of this at once, from every attempt. The team sees only its label for
+            you, that you said no, and the day. These go away 180 days later.
+          </li>
+          <li>
+            We delete everything 180 days after the interview. It goes away earlier if the team
+            deletes the opening or itself.
+          </li>
+          <li>
+            We save only a fingerprint of your link. A cookie opens this one interview and nothing
+            else. It ends one day after the last day of your link.
           </li>
         </ul>
       </Sheet>
@@ -105,7 +155,10 @@ export function PrivacyPage() {
         <ul className={css.list}>
           <li>The members of a team see the name and the email address of each other.</li>
           <li>If you open an invite link, you see the name of the team and of its owner.</li>
-          <li>Only the members of a team see its openings.</li>
+          <li>
+            Only the members of a team see its openings and its candidates. A candidate sees the
+            title, the contact line, what happens next, the names of the skills and the questions.
+          </li>
           <li>Nobody in your teams sees your practice interviews.</li>
           <li>
             The person who runs Dvara can read the database, to repair it. No other person can.
@@ -194,9 +247,10 @@ export function PrivacyPage() {
         <p>
           We use three cookies, and the site does not work without them. One keeps you signed in.
           One stops a foreign site from sending orders in your name. The third one is only for
-          visitors who try one question, and it ends after 24 hours. The page also keeps an opened
-          invite link in the tab until you join or close the tab. An answer that you did not send
-          yet stays in the tab too, until you send it or close the tab.
+          people without an account: visitors who try one question, for 24 hours, and candidates,
+          until one day after the last day of their link. The page also keeps an opened invite link
+          in the tab until you join, say no or close the tab. An answer that you did not send yet
+          stays in the tab too, until you send it or close the tab.
         </p>
         <p>
           If you choose the voice Delia or Aditya, its files stay in your browser, about 70 MB. They

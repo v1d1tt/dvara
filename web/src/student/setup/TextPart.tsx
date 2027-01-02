@@ -29,6 +29,27 @@ const troubles: Record<PdfTrouble, string> = {
 type Props = { profile: Profile; text: string; setText: (text: string) => void }
 
 export function CvPart({ profile, text, setText }: Props) {
+  return (
+    <Part
+      part="cv"
+      title="Your CV"
+      name="your CV"
+      readAt={profile.cv_read_at}
+      profile={profile}
+      text={text}
+      setText={setText}
+      label="Text of your CV"
+      help="Read it and delete what you do not want to send. Only this text goes to our server, never the PDF."
+      gone="All facts from your CV go away, also those that you wrote."
+    >
+      <FromPdf text={text} setText={setText} />
+    </Part>
+  )
+}
+
+/** Puts the text of a PDF into the field, and offers to take the contact data out. Candidates use
+ * it too. */
+export function FromPdf({ text, setText }: Pick<Props, 'text' | 'setText'>) {
   const [trouble, setTrouble] = useState<PdfTrouble | null>(null)
   const [isReading, setReading] = useState(false)
   const contacts = contactsIn(text)
@@ -48,18 +69,7 @@ export function CvPart({ profile, text, setText }: Props) {
   }
 
   return (
-    <Part
-      part="cv"
-      title="Your CV"
-      name="your CV"
-      readAt={profile.cv_read_at}
-      profile={profile}
-      text={text}
-      setText={setText}
-      label="Text of your CV"
-      help="Read it and delete what you do not want to send. Only this text goes to our server, never the PDF."
-      gone="All facts from your CV go away, also those that you wrote."
-    >
+    <>
       <p>
         Choose a PDF. Your browser reads it, and the file stays on your computer. You can also paste
         the text.
@@ -90,7 +100,7 @@ export function CvPart({ profile, text, setText }: Props) {
           </div>
         </div>
       )}
-    </Part>
+    </>
   )
 }
 

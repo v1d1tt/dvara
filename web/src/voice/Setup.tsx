@@ -5,7 +5,7 @@ import * as field from '../ui/Field.css'
 import { Wrong } from '../ui/Loaded'
 import { Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
-import type { useVoiceChoice } from './choice'
+import type { VoiceChoice as Choice } from './choice'
 import { Level } from './Level'
 import { devices } from './microphone'
 import { loadVoice, useVoiceState } from './speaker'
@@ -15,7 +15,7 @@ import { troubles } from './words'
 type Props = {
   now: RoomNow
   send: SendToRoom
-  choice: ReturnType<typeof useVoiceChoice>
+  choice: Choice
   ownAccount: boolean
   /** The button that starts. */
   children: ReactNode

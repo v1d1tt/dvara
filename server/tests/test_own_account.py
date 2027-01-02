@@ -18,6 +18,7 @@ from django.utils import timezone
 
 from accounts.models import Person, Session
 from ai.models import GEMMA, OWN_GEMMA, OWN_GPT_OSS
+from ai.service import PRIVATE
 from interviews.models import Interview
 from limits import budget
 from limits.address import hidden
@@ -294,7 +295,7 @@ def test_an_interview_on_the_own_account(asha: Person, ai: FakeAI) -> None:
     for _, body, request in ai.calls:
         assert str(request.url) == "https://openrouter.ai/api/v1/chat/completions"
         assert request.headers["authorization"] == f"Bearer {KEY}"
-        assert body["provider"] == {"data_collection": "deny", "zdr": True}
+        assert body["provider"] == PRIVATE
         assert body["reasoning"] == {"enabled": False}
     assert not Reservation.objects.exists()
     assert not Start.objects.exists()

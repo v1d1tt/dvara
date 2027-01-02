@@ -12,6 +12,9 @@ from config.problems import Problem
 from health.api import router as health
 from hiring.api import of_a_team as openings_of_a_team
 from hiring.api import openings
+from hiring.candidate_api import router as candidate
+from hiring.invite_api import of_an_opening
+from hiring.invite_api import router as candidate_invites
 from interviews.api import router as interviews
 from interviews.api import trial
 from jobs.api import router as jobs
@@ -30,6 +33,9 @@ api.add_router("/teams", of_a_team)
 api.add_router("/teams", teams)
 api.add_router("/teams", openings_of_a_team)
 api.add_router("/openings", openings)
+api.add_router("/openings", of_an_opening)
+api.add_router("/invites", candidate_invites)
+api.add_router("/candidate", candidate)
 api.add_router("/member-invites", invites)
 api.add_router("/budget", budget)
 api.add_router("/trial", trial)

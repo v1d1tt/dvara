@@ -1,0 +1,41 @@
+# The text that a candidate reads before anything is saved. A version never changes after it was on
+# the live site: a new text is a new file, and its name is the version. So we can always show what
+# somebody agreed to. The page reads this text from the server.
+
+agree = "I have read this text. I am 18 or older, and I agree."
+
+[[parts]]
+title = "What happens"
+lines = [
+    "A computer asks you questions. An AI model finds out which points your answers explain, and a fixed rule makes the scores.",
+    "Dvara does not decide about you. The people in the team decide.",
+]
+
+[[parts]]
+title = "What we save"
+lines = [
+    "The name that you type, your answers and the times.",
+    "How often and how long you leave this tab, and how many letters you paste.",
+    "If you speak: the text of your words. We never save the sound.",
+    "If you add your CV: its text. The file stays on your device.",
+]
+
+[[parts]]
+title = "Who gets it"
+lines = [
+    "The members of the team may see all that we save.",
+    "Cloudflare hears your voice and reads your answers with its AI. If the team has its own account at OpenRouter, companies there do this work. If that account does not work, Cloudflare does it.",
+    "Google does not get your answers.",
+    "First we take out your name, email, phone number, links and college. A fixed rule does this in text, and it can miss something. So please do not tell us private things.",
+]
+
+[[parts]]
+title = "How long we keep it"
+lines = ["We delete everything 180 days after the interview."]
+
+[[parts]]
+title = "You can say no"
+lines = [
+    "You can say no now, and also later with two clicks. Then we delete your name and all your answers at once.",
+    "The team then sees only the label that it wrote for you, that you said no, and the day. It sees no reason.",
+]

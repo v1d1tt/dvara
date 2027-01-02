@@ -6,10 +6,16 @@ import { PageTitle, Sheet } from './ui/Page'
 import { link } from './ui/Page.css'
 
 export function Layout() {
-  const who = useSignIn().data?.who
   // The room has its own bar with the time, and nothing else that could take the eye.
   const room = useMatch({ from: '/interviews/$interview', shouldThrow: false })
-  if (room) return <Outlet />
+  const candidate = useMatch({ from: '/i', shouldThrow: false })
+  // Nobody asks here who is signed in. That call and the first one of a candidate would both set the
+  // cookie against forged calls, and the second value makes the first one wrong.
+  return room || candidate ? <Outlet /> : <Frame />
+}
+
+function Frame() {
+  const who = useSignIn().data?.who
   return (
     <div className={css.page}>
       <header className={css.bar}>

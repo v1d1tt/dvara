@@ -68,7 +68,7 @@ it.each([
 
 it('goes through an interview', async () => {
   const one = await enter(ready, listening, listening, next, finished)
-  expect(await one.send({ type: 'START' })).toBe('sending')
+  expect(await one.send({ type: 'START', voice: false })).toBe('sending')
   await one.send({ type: 'HINT', turn: 1 })
   expect([one.state, one.context.isSaved]).toEqual(['listening', false])
   await one.send(answer)
@@ -164,9 +164,9 @@ it('waits while another call writes the questions', async () => {
 
 it('can start again when nobody could write the questions', async () => {
   const now = await enter(ready, new Problem(503, 'questions_failed'), listening)
-  await now.send({ type: 'START' })
+  await now.send({ type: 'START', voice: false })
   expect(now.state).toBe('ready')
   expect(now.context.error).toMatchObject({ code: 'questions_failed' })
-  await now.send({ type: 'START' })
+  await now.send({ type: 'START', voice: false })
   expect(now.state).toBe('listening')
 })
