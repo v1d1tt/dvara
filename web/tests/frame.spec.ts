@@ -20,7 +20,8 @@ import { test } from './people'
 // Strange programs in the locked frame (ADR 0007). The site has the headers of `vercel.json` here,
 // see tools/hostHeaders.ts.
 
-test.setTimeout(150_000)
+// The machine of the CI needs 20 s for some runs of C++ in WebKit.
+test.setTimeout(240_000)
 
 // What goes wrong
 
@@ -107,6 +108,16 @@ test('the person stops a program', async ({ page, context }) => {
   await expect(page.getByTestId('output')).toBeEmpty()
 })
 
+test('the end of a Python worker is no error for the browser', async ({ page, context }) => {
+  const errors: string[] = []
+  page.on('console', (message) => /uncaught/i.test(message.text()) && errors.push(message.text()))
+  const { id } = await coding(context)
+  await put(context, id, 'python', alive.python)
+  await open(page, id)
+  for (let run = 0; run < 15; run++) expect(await runOnce(page)).toContain('alive')
+  expect(errors).toEqual([])
+})
+
 // Attacks
 
 const ATTACKS = join(import.meta.dirname, 'attacks')
@@ -172,7 +183,7 @@ for (const language of LANGUAGES) {
       await open(page, id)
       await page.goto(`${site.address}/interviews/${id}`)
       await page.getByRole('tab', { name: 'Code' }).click()
-      await ready(page, language)
+      await ready(page, language, site.calls)
       site.calls.length = 0
       const output = await runOnce(page)
       // Two of them end earlier: a command does not exist, and a wrong place in the memory ends it.
@@ -235,9 +246,14 @@ test('code in the document of the frame reaches nothing too', async ({
 })
 
 /** The compiler of this language is there, so later requests are not ours. */
-async function ready(page: Page, language: Language) {
+async function ready(page: Page, language: Language, calls: string[]) {
   await expect(editor(page)).toBeVisible()
   await expect(page.getByText(`${NAMES[language]} starts.`)).toHaveCount(0, { timeout: 60_000 })
   await expect(page.getByText(`${NAMES[language]} loads,`)).toHaveCount(0, { timeout: 60_000 })
-  await page.waitForLoadState('networkidle')
+  // Not 'networkidle': WebKit forgets to say that a load inside a worker ended.
+  let before = -1
+  while (before !== calls.length) {
+    before = calls.length
+    await page.waitForTimeout(500)
+  }
 }

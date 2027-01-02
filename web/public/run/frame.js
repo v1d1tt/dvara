@@ -418,12 +418,19 @@ _dvara_run
       const more = () => {
         spare = 32 * 1024 * 1024
       }
+      let last = null
       const end = (code, line, kind) => {
         out.flush()
         err.flush()
-        post({ end: true, code, line, kind })
+        last = { end: true, code, line, kind }
       }
-      await runner.callPromising(more, end) // So that asyncio.run can wait.
+      // The promise is there so that asyncio.run can wait.
+      await runner.callPromising(more, end).catch((error) => {
+        if (!last) throw error
+      })
+      // Not inside the call: the frame ends this worker at once, and Firefox reports a call that
+      // ends in the middle as an error.
+      post(last)
     } catch (error) {
       post({ end: true, failed: `${error.name}: ${String(error.message).slice(0, 1500)}` })
     }

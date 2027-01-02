@@ -72,13 +72,19 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner ..
           "$RUNNER_TEMP/gitleaks" dir --redact --no-banner dist
 
-  # Each browser has its own machine, so all three run at the same time.
+  # Each browser has its own machine, so all of them run at the same time. WebKit has two: it needs
+  # much longer for the compiler of C++ than the others.
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { browser: [chromium, firefox, webkit] }
+      matrix:
+        include:
+          - { browser: chromium, part: all, tests: '' }
+          - { browser: firefox, part: all, tests: '' }
+          - { browser: webkit, part: code, tests: 'coding.spec frame.spec' }
+          - { browser: webkit, part: rest, tests: '--grep-invert=(coding|frame)\.spec' }
     services: { postgres: *postgres }
     env: *env
     defaults: { run: { working-directory: web } }
@@ -101,11 +107,12 @@ jobs:
       - name: Tables for the browser tests
         run: uv run python manage.py migrate
         working-directory: server
-      - run: pnpm e2e --project=${{ matrix.browser }}
+      - run: pnpm e2e --project=${{ matrix.browser }} $TESTS
+        env: { TESTS: '${{ matrix.tests }}' }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-tests-${{ matrix.browser }}
+          name: browser-tests-${{ matrix.browser }}-${{ matrix.part }}
           path: web/test-results
           retention-days: 3
           if-no-files-found: ignore
