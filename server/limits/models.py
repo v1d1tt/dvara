@@ -39,8 +39,9 @@ class Reservation(models.Model):
 
 
 class Start(models.Model):
-    """One started interview of today. It stays when the interview or the account is deleted, so
-    that nobody gets a new day in this way. So it holds no link, only keyed hashes."""
+    """One started interview or draft of a guide of today. It stays when the interview or the
+    account is deleted, so that nobody gets a new day in this way. So it holds no link, only keyed
+    hashes. For a draft, `interview` is the mark of the draft."""
 
     day = models.DateField()
     # Of the email of a person, or of the network address of a visitor.

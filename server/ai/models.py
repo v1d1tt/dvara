@@ -25,6 +25,11 @@ OWN_INTERVIEWER = OWN_GEMMA
 OWN_LISTENER = "openai/whisper-large-v3-turbo"
 
 
+def drafters(own_account: bool) -> tuple[str, str]:
+    """The model that drafts a guide, and its backup: those of team interviews, never Google."""
+    return (OWN_GEMMA, OWN_GPT_OSS) if own_account else (GEMMA, GPT_OSS)
+
+
 def judges(mode: Mode, google_service: bool, own_account: bool = False) -> tuple[str, str]:
     """The judge and its backup. `google_service` is the switch of the person."""
     if own_account:

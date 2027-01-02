@@ -49,10 +49,16 @@ function OneTeam({ id }: { id: string }) {
     <>
       <PageTitle
         note={
-          team.data &&
-          (team.data.role === 'owner'
-            ? 'You are the owner of this team.'
-            : 'You are a recruiter of this team.')
+          team.data && (
+            <>
+              {team.data.role === 'owner'
+                ? 'You are the owner of this team.'
+                : 'You are a recruiter of this team.'}{' '}
+              <Link to="/teams/$team/openings" params={{ team: id }} className={css.link}>
+                Openings of the team
+              </Link>
+            </>
+          )
         }
       >
         {team.data?.name ?? 'Team'}
@@ -66,7 +72,8 @@ function OneTeam({ id }: { id: string }) {
                 <MemberInvites team={data} />
                 <OwnAccount account={data.own_account} team={id} came={own_account}>
                   <p>
-                    A team can have its own account at OpenRouter. Nothing in Dvara uses it yet.
+                    A team can have its own account at OpenRouter. The drafted guides of its
+                    openings then run there, at most 20 a day.
                   </p>
                 </OwnAccount>
                 <TeamDetails team={data} />

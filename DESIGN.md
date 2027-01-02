@@ -251,6 +251,14 @@ Slice 5 built them. ![The first page, the result of one question, and the first 
 - The result says with words which points were explained. 'Explained' is stronger text, 'Not explained' is small text. No colour, because a colour never says good or bad.
 - When a person has to choose how to go on, the choices stand next to 'Try again' at the bottom of the room.
 
+### Openings of a team
+
+Slice 13 built them. ![The guide of an opening with one skill open](docs/design/opening.png)
+
+- The list of openings and each opening stand in the one column of the other pages.
+- A skill has the colours of its place in the guide. A question opens in place, below its line.
+- A bar with 'Save the guide' stays at the lower edge while the guide is longer than the window.
+
 ### Question card
 
 - At least 356 px high. The head shows the skill at the left and the number of the question at the right.
