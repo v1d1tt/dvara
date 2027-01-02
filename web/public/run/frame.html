@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <title>Code runs here</title>
+    <!-- No browser keeps this file and the next one: the site answers 'not changed' without our
+         headers, and WebKit then refuses the frame. -->
     <script src="/run/frame.js"></script>
     <!-- From here on nothing may load, also nothing from our own site. Workers take over this rule.
          Browsers ignore it outside of the head (ADR 0007). -->

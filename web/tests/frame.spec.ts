@@ -98,6 +98,15 @@ for (const language of LANGUAGES) {
   })
 }
 
+test('the frame opens again on the second visit', async ({ page, context }) => {
+  const { id } = await coding(context)
+  await put(context, id, 'javascript', alive.javascript)
+  for (let visit = 0; visit < 3; visit++) {
+    await open(page, id)
+    expect(await runOnce(page)).toContain('alive')
+  }
+})
+
 test('the person stops a program', async ({ page, context }) => {
   const { id } = await coding(context)
   await put(context, id, 'javascript', 'while(true){}')
