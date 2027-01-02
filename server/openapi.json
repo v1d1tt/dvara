@@ -657,6 +657,396 @@
         ]
       }
     },
+    "/api/teams/{team}/openings": {
+      "get": {
+        "operationId": "hiring_api_list_openings",
+        "summary": "List Openings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "closed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Openings"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "openings"
+        ]
+      },
+      "post": {
+        "operationId": "hiring_api_create_opening",
+        "summary": "Create Opening",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "team",
+            "schema": {
+              "format": "uuid",
+              "title": "Team",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "openings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpeningCreate"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/openings/{opening}": {
+      "get": {
+        "operationId": "hiring_api_show_opening",
+        "summary": "Show Opening",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "openings"
+        ]
+      },
+      "patch": {
+        "operationId": "hiring_api_change_opening",
+        "summary": "Change Opening",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Newer"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "openings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpeningChange"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "operationId": "hiring_api_delete_opening",
+        "summary": "Delete Opening",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "openings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpeningDelete"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/openings/{opening}/guide": {
+      "put": {
+        "operationId": "hiring_api_save_guide",
+        "summary": "Save Guide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpeningOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Newer"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "openings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideSave"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/openings/{opening}/draft": {
+      "post": {
+        "operationId": "hiring_api_draft_guide",
+        "summary": "Draft Guide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "openings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/openings/{opening}/copy": {
+      "post": {
+        "operationId": "hiring_api_copy_opening",
+        "summary": "Copy Opening",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Copied"
+                }
+              }
+            }
+          }
+        },
+        "description": "All but the lock. The new one is open, and its guide can be changed.",
+        "tags": [
+          "openings"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/openings/{opening}/cards": {
+      "get": {
+        "operationId": "hiring_api_list_cards",
+        "summary": "List Cards",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "opening",
+            "schema": {
+              "format": "uuid",
+              "title": "Opening",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Card"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Our concept cards. The repo is public, so a candidate can read each of them.",
+        "tags": [
+          "openings"
+        ]
+      }
+    },
     "/api/member-invites/open": {
       "post": {
         "operationId": "teams_api_open_member_invite",
@@ -2014,6 +2404,821 @@
           "key"
         ],
         "title": "InviteCreate",
+        "type": "object"
+      },
+      "OpeningLine": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "state",
+          "locked",
+          "candidates"
+        ],
+        "title": "OpeningLine",
+        "type": "object"
+      },
+      "Openings": {
+        "properties": {
+          "team_name": {
+            "title": "Team Name",
+            "type": "string"
+          },
+          "contact_line": {
+            "title": "Contact Line",
+            "type": "string"
+          },
+          "openings": {
+            "items": {
+              "$ref": "#/components/schemas/OpeningLine"
+            },
+            "title": "Openings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "team_name",
+          "contact_line",
+          "openings"
+        ],
+        "title": "Openings",
+        "type": "object"
+      },
+      "About": {
+        "enum": [
+          "age",
+          "family",
+          "marriage_or_children",
+          "health_or_disability",
+          "religion_or_caste",
+          "origin",
+          "politics",
+          "gender_or_sexuality"
+        ],
+        "type": "string"
+      },
+      "Easier": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Question",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "maximum": 5,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 2,
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "title": "Easier",
+        "type": "object"
+      },
+      "Gap": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/Missing"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "Gap",
+        "type": "object"
+      },
+      "Guide": {
+        "additionalProperties": false,
+        "properties": {
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/Skill"
+            },
+            "maxItems": 10,
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "title": "Guide",
+        "type": "object"
+      },
+      "Harder": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Question",
+            "type": "string"
+          },
+          "reference": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Reference",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "title": "Harder",
+        "type": "object"
+      },
+      "Missing": {
+        "enum": [
+          "no_skill",
+          "skill_name",
+          "skill_question",
+          "question_text",
+          "reference",
+          "few_points",
+          "point_text",
+          "no_why",
+          "harder",
+          "easier",
+          "many_questions",
+          "long"
+        ],
+        "type": "string"
+      },
+      "OpeningOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "team_id": {
+            "format": "uuid",
+            "title": "Team Id",
+            "type": "string"
+          },
+          "team_name": {
+            "title": "Team Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "contact_line": {
+            "title": "Contact Line",
+            "type": "string"
+          },
+          "next_steps": {
+            "title": "Next Steps",
+            "type": "string"
+          },
+          "camera": {
+            "title": "Camera",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "candidates": {
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "saved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved By"
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          },
+          "guide": {
+            "$ref": "#/components/schemas/Guide"
+          },
+          "guide_version": {
+            "title": "Guide Version",
+            "type": "integer"
+          },
+          "guide_saved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guide Saved By"
+          },
+          "guide_saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guide Saved At"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Warning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "minutes_limit": {
+            "title": "Minutes Limit",
+            "type": "integer"
+          },
+          "questions_limit": {
+            "title": "Questions Limit",
+            "type": "integer"
+          },
+          "score_tables": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreTable"
+            },
+            "title": "Score Tables",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "team_id",
+          "team_name",
+          "role",
+          "title",
+          "description",
+          "contact_line",
+          "next_steps",
+          "camera",
+          "state",
+          "locked",
+          "candidates",
+          "version",
+          "saved_by",
+          "saved_at",
+          "guide",
+          "guide_version",
+          "guide_saved_by",
+          "guide_saved_at",
+          "missing",
+          "warnings",
+          "minutes_limit",
+          "questions_limit",
+          "score_tables"
+        ],
+        "title": "OpeningOut",
+        "type": "object"
+      },
+      "Point": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Text",
+            "type": "string"
+          },
+          "ask": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Ask",
+            "type": "string"
+          },
+          "why": {
+            "default": false,
+            "title": "Why",
+            "type": "boolean"
+          }
+        },
+        "title": "Point",
+        "type": "object"
+      },
+      "Question": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "concepts",
+              "cv",
+              "behavioural"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "topic": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9_.-]*$",
+            "title": "Topic",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 600,
+            "title": "Text",
+            "type": "string"
+          },
+          "reference": {
+            "default": "",
+            "maxLength": 3000,
+            "title": "Reference",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            },
+            "maxItems": 5,
+            "title": "Points",
+            "type": "array"
+          },
+          "harder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Harder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "easier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Easier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minutes": {
+            "default": 5,
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "Question",
+        "type": "object"
+      },
+      "ScoreTable": {
+        "properties": {
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "points",
+          "rows"
+        ],
+        "title": "ScoreTable",
+        "type": "object"
+      },
+      "Skill": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "maxItems": 8,
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "title": "Skill",
+        "type": "object"
+      },
+      "Warning": {
+        "properties": {
+          "about": {
+            "$ref": "#/components/schemas/About"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "integer"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "required": [
+          "about",
+          "skill"
+        ],
+        "title": "Warning",
+        "type": "object"
+      },
+      "OpeningCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 10000,
+            "title": "Description",
+            "type": "string"
+          },
+          "contact_line": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Line"
+          },
+          "next_steps": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Next Steps",
+            "type": "string"
+          },
+          "camera": {
+            "default": false,
+            "title": "Camera",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "title"
+        ],
+        "title": "OpeningCreate",
+        "type": "object"
+      },
+      "Newer": {
+        "description": "Somebody else saved after the page began. Nothing was changed.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "opening": {
+            "$ref": "#/components/schemas/OpeningOut"
+          }
+        },
+        "required": [
+          "code",
+          "opening"
+        ],
+        "title": "Newer",
+        "type": "object"
+      },
+      "OpeningChange": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "contact_line": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Line"
+          },
+          "next_steps": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Steps"
+          },
+          "camera": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "closed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "OpeningChange",
+        "type": "object"
+      },
+      "OpeningDelete": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "OpeningDelete",
+        "type": "object"
+      },
+      "GuideSave": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "guide": {
+            "$ref": "#/components/schemas/Guide"
+          }
+        },
+        "required": [
+          "version",
+          "guide"
+        ],
+        "title": "GuideSave",
+        "type": "object"
+      },
+      "DraftOut": {
+        "properties": {
+          "guide": {
+            "$ref": "#/components/schemas/Guide"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          },
+          "unfilled": {
+            "title": "Unfilled",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "guide",
+          "removed",
+          "unfilled"
+        ],
+        "title": "DraftOut",
+        "type": "object"
+      },
+      "DraftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "wishes": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Wishes",
+            "type": "string"
+          }
+        },
+        "title": "DraftIn",
+        "type": "object"
+      },
+      "Copied": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "Copied",
+        "type": "object"
+      },
+      "CopyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "format": "uuid",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "CopyIn",
+        "type": "object"
+      },
+      "Card": {
+        "properties": {
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "question": {
+            "$ref": "#/components/schemas/Question"
+          }
+        },
+        "required": [
+          "topic",
+          "field",
+          "title",
+          "question"
+        ],
+        "title": "Card",
         "type": "object"
       },
       "OpenInvite": {

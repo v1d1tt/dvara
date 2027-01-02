@@ -39,6 +39,11 @@ export function PrivacyPage() {
             save only a fingerprint of a link, and we delete it 30 days after the link ended.
           </li>
           <li>
+            <strong>Openings of your teams:</strong> the title, the job description, the contact
+            line, what happens next, the guide of the interview, and who saved it last. An opening
+            stays until the owner deletes it or the team.
+          </li>
+          <li>
             <strong>Your interviews:</strong> the questions, your answers, the hints, the times, and
             which points each answer shows. Also your report: the scores, the sentences that prove
             them, and the explanations. All of it stays until you delete the interview.
@@ -57,9 +62,11 @@ export function PrivacyPage() {
             OpenRouter gives us, encrypted, and its last 4 characters. A page shows only these 4.
           </li>
           <li>
-            <strong>Your starts:</strong> that you started an interview today, with a fingerprint of
-            your email address, to count the free interviews of the day. We also count your calls in
-            each minute. Both go away within 24 hours after the end of the day.
+            <strong>Your starts:</strong> that you started an interview or asked for a drafted guide
+            today, with a fingerprint of your email address, to count the free ones of the day. For
+            a drafted guide there is also a fingerprint of the team. When the own account of a team
+            pays, we save only that one. We also count your calls in each minute. Both go away
+            within 24 hours after the end of the day.
           </li>
         </ul>
       </Sheet>
@@ -89,6 +96,7 @@ export function PrivacyPage() {
         <ul className={css.list}>
           <li>The members of a team see the name and the email address of each other.</li>
           <li>If you open an invite link, you see the name of the team and of its owner.</li>
+          <li>Only the members of a team see its openings.</li>
           <li>Nobody in your teams sees your practice interviews.</li>
           <li>
             The person who runs Dvara can read the database, to repair it. No other person can.
@@ -134,6 +142,12 @@ export function PrivacyPage() {
             The voice of the interviewer runs in your browser. So no service gets the sentences that
             it speaks.
           </li>
+          <li>
+            <strong>For a drafted guide,</strong> Cloudflare Workers AI gets the title, the job
+            description and the wishes of the opening. With an own account of the team, OpenRouter
+            gets them in its place. Google never gets them. So do not write names of people or
+            private things in them.
+          </li>
           <li>None of them gets your name or your email address from us.</li>
         </ul>
       </Sheet>
@@ -176,12 +190,13 @@ export function PrivacyPage() {
         </p>
         <p>
           If you delete your account, we delete all rows with your data at once. If you own a team,
-          you first choose a new owner or delete the team.
+          you first choose a new owner or delete the team. Texts that you wrote for an opening of
+          another person's team stay with the team, without your name.
         </p>
         <p>
           One thing stays a little longer in both cases: that somebody with this fingerprint started
-          an interview today. Else a new account would start a new day. It goes away within 24 hours
-          after the end of the day.
+          an interview or asked for a drafted guide today. Else a new account would start a new day.
+          It goes away within 24 hours after the end of the day.
         </p>
         <p>
           Two kinds of technical copies can hold it a little longer. The database can go back up to

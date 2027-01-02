@@ -27,7 +27,7 @@ from limits.address import hidden
 from limits.models import Reservation, Start
 
 type Group = Literal["candidates", "students", "visitors"]
-type Kind = Literal["interview", "drill", "trial"]
+type Kind = Literal["interview", "drill", "trial", "draft", "own_draft"]
 
 
 @dataclass(frozen=True)
@@ -56,8 +56,9 @@ KINDS: dict[Mode, Kind] = {
     "retry": "drill",
     "trial": "trial",
 }
-# Starts in one UTC day: for a person, and for the network address of visitors.
-STARTS: dict[Kind, int] = {"interview": 2, "drill": 5, "trial": 3}
+# Starts in one UTC day: for a person, for the network address of visitors, and for drafts of a
+# guide for a team and for a member. An own account has no budget, and still an end for each team.
+STARTS: dict[Kind, int] = {"interview": 2, "drill": 5, "trial": 3, "draft": 5, "own_draft": 20}
 
 # One typed answer used 6.2 units with the judge Gemma (`docs/learning/03.md`). This leaves room
 # for long answers, a second try and the backup.
@@ -67,6 +68,9 @@ ANSWERS_FOR_A_QUESTION = 3  # A main question and two follow-ups.
 UNITS_FOR_A_REPORT = 100
 # 46.6 units for each minute of sound, and the judge.
 UNITS_BY_VOICE: dict[Length, int] = {"full": 1_600, "short": 800, "one": 250}
+
+# One draft of a guide. 10 real job descriptions used 114 to 136 units (`docs/learning/13.md`).
+DRAFT_UNITS = 150
 
 # After the last answer. An interview stays open for 7 days, and a forgotten one must not block
 # the pot for a week.
@@ -166,6 +170,58 @@ def reserve(
         interview=interview,
         defaults={"group": group, "amount": wanted, "lives_until": timezone.now() + LIFE},
     )
+
+
+def drafts_of_a_day() -> int:
+    """For the whole site on the free units: 10 on the live site. So many drafts, also all at the
+    same moment, leave one interview by voice in the pot of the candidates."""
+    spare = CANDIDATES.units * settings.POTS_TIMES - amount("full", by_voice=True)
+    return spare // DRAFT_UNITS
+
+
+def _draft_marks(mark: UUID) -> dict[str, str]:
+    return {name: hidden(name, str(mark)) for name in ("team", "member", "site")}
+
+
+@transaction.atomic
+def start_draft(team_id: UUID, email: str, mark: UUID) -> None:
+    """Counts one draft of a guide that the free units pay, or raises the reason why not.
+
+    The count is for the team, for the member (else somebody could make new teams for more drafts)
+    and for the whole site. A draft reserves no units, so the count of the site is what holds the
+    floor of the candidates when many drafts start together."""
+    _lock(CANDIDATES)
+    callers = {
+        "team": hidden("team", str(team_id)),
+        "member": hidden("drafter", email),
+        "site": hidden("site", "drafts"),
+    }
+    if any(starts_today(callers[name], "draft") >= STARTS["draft"] for name in ("team", "member")):
+        raise Problem(429, "limit_draft", until_next_day())
+    if starts_today(callers["site"], "draft") >= drafts_of_a_day():
+        raise Problem(429, "draft_pot_empty", until_next_day())
+    if not has_room("candidates", DRAFT_UNITS + amount("full", by_voice=True)):
+        raise Problem(429, "draft_pot_empty", until_next_day())
+    marks = _draft_marks(mark)
+    for name, who in callers.items():
+        Start.objects.create(day=today(), who=who, kind="draft", interview=marks[name])
+
+
+@transaction.atomic
+def start_own_draft(team_id: UUID, mark: UUID) -> None:
+    """Counts one draft that the own account of a team pays. So a page that runs wild cannot spend
+    the money of the team without an end."""
+    _lock(CANDIDATES)  # Any lock does: the count and the new row must be one step.
+    who = hidden("team", str(team_id))
+    if starts_today(who, "own_draft") >= STARTS["own_draft"]:
+        raise Problem(429, "limit_own_draft", until_next_day())
+    mine = _draft_marks(mark)["team"]
+    Start.objects.create(day=today(), who=who, kind="own_draft", interview=mine)
+
+
+def forget_draft(mark: UUID) -> None:
+    """A draft that cost nothing does not count."""
+    Start.objects.filter(interview__in=_draft_marks(mark).values()).delete()
 
 
 def keep(interview: Interview) -> None:

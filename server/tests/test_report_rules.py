@@ -6,6 +6,7 @@ from itertools import pairwise
 
 import pytest
 
+from hiring import scores
 from interviews.rules import places, sentences
 from reports.rules import Judged, Scored, mean, score_question
 
@@ -151,3 +152,37 @@ def test_the_sentences_did_not_change() -> None:
     assert sentences(ANSWERS[0]) == ["One.", "Two!", "Three?", "Four"]
     assert [len(one.split()) for one in sentences(ANSWERS[2])] == [40, 40, 15]
     assert len(sentences("Yes. " * 300)) == 200
+
+
+@pytest.mark.parametrize("points", [3, 4, 5])
+def test_the_words_for_recruiters_say_what_the_rule_does(points: int) -> None:
+    """`hiring/scores.py` has the words of the score table. The numbers in them come from there,
+    and the numbers here come from the rule."""
+    why = 1
+
+    def score(shown: set[int], harder: str = "") -> int:
+        answers = [said(*shown)]
+        if harder:
+            answers.append(said(kind=HARD, depth=harder))
+        return score_question(answers, points, [why]).score
+
+    # The numbers of shown points that give each score, with the why point among them.
+    counts: dict[int, list[int]] = {}
+    for count in range(1, points + 1):
+        counts.setdefault(score(set(range(1, count + 1))), []).append(count)
+    assert sorted(counts) == [2, 3, 4]
+
+    numbers = [[int(one) for one in re.findall(r"\d+", row)] for row in scores.table(points)]
+    assert numbers[2] == [*sorted({counts[2][0], counts[2][-1]}), points]
+    assert numbers[3][:2] == [counts[3][0], points]
+    assert numbers[4] == ([points] if counts[4][0] == points else [counts[4][0], points])
+    assert numbers[5] == [points]
+
+    words = scores.table(points)
+    assert "no point" in words[1]
+    assert score(set()) == 1
+    assert "with a why point" in words[4]
+    assert score(set(range(2, points + 1))) == 3  # All but the why point.
+    assert "harder question was at least partly right" in words[5]
+    everything = set(range(1, points + 1))
+    assert [score(everything, depth) for depth in ("surface", "partial", "deep")] == [4, 5, 5]

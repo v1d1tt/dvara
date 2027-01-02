@@ -13,6 +13,7 @@ from typing import Any
 from uuid import UUID
 
 from django.conf import settings
+from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.crypto import constant_time_compare
 from ninja.security import HttpBearer
@@ -75,25 +76,33 @@ class TeamRule:
         caller = person(request)
         if caller is None:
             return None
-        membership = (
-            Membership.objects.select_related("team", "person")
-            .filter(person=caller, team_id=id_in_address(request, "team"))
-            .first()
-        )
+        mine = Membership.objects.select_related("team", "person").filter(person=caller)
+        membership = mine.filter(team__in=self.team(request)).first()
         if membership is None:
             raise Problem(404, "not_found")
         if not self.allows(membership, request):
             raise Problem(403, "owner_only")
         return membership
 
+    def team(self, request: HttpRequest) -> QuerySet[Team]:
+        """The team that the address is about."""
+        return Team.objects.filter(id=id_in_address(request, "team"))
+
     def locked(self, request: HttpRequest) -> Membership:
         """Call this first in the transaction of each write to a team. Only one write to a team
         runs at a time, and the rule is checked again: the caller may have lost the right."""
-        Team.objects.select_for_update().filter(id=id_in_address(request, "team")).first()
+        list(self.team(request).select_for_update(of=("self",)))
         membership = self(request)
         if membership is None:
             raise Problem(401, "sign_in")
         return membership
+
+
+class OpeningRule(TeamRule):
+    """For a route with `{uuid:opening}` in its address: a rule for the team of the opening."""
+
+    def team(self, request: HttpRequest) -> QuerySet[Team]:
+        return Team.objects.filter(openings__id=id_in_address(request, "opening"))
 
 
 def token_hash(token: str) -> str:
@@ -218,6 +227,8 @@ owner_or_the_member = TeamRule(
     "owner, or the member",
     lambda mine, request: mine.is_owner or id_in_address(request, "person") == mine.person_id,
 )
+member_of_opening = OpeningRule("member", lambda mine, request: True)
+owner_of_opening = OpeningRule("owner", lambda mine, request: mine.is_owner)
 holder = Holder("holder", cookie=True)
 holder_but_no_candidate = Holder("holder, but never a candidate", cookie=True, candidate=False)
 person_who_holds_it = Holder("person who holds it", cookie=False)

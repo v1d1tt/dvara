@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "reports",
     "limits",
     "own_accounts",
+    "hiring",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -130,6 +131,7 @@ LOGGING = {
     "loggers": {
         "ai": {"handlers": ["plain"], "level": "INFO"},
         "interviews": {"handlers": ["plain"], "level": "INFO"},
+        "hiring": {"handlers": ["plain"], "level": "INFO"},
     },
 }
 

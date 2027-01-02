@@ -296,6 +296,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/teams/{team}/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Openings */
+        get: operations["hiring_api_list_openings"];
+        put?: never;
+        /** Create Opening */
+        post: operations["hiring_api_create_opening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/openings/{opening}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Opening */
+        get: operations["hiring_api_show_opening"];
+        put?: never;
+        post?: never;
+        /** Delete Opening */
+        delete: operations["hiring_api_delete_opening"];
+        options?: never;
+        head?: never;
+        /** Change Opening */
+        patch: operations["hiring_api_change_opening"];
+        trace?: never;
+    };
+    "/api/openings/{opening}/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Guide */
+        put: operations["hiring_api_save_guide"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/openings/{opening}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft Guide */
+        post: operations["hiring_api_draft_guide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/openings/{opening}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Opening
+         * @description All but the lock. The new one is open, and its guide can be changed.
+         */
+        post: operations["hiring_api_copy_opening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/openings/{opening}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cards
+         * @description Our concept cards. The repo is public, so a candidate can read each of them.
+         */
+        get: operations["hiring_api_list_cards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member-invites/open": {
         parameters: {
             query?: never;
@@ -841,6 +952,316 @@ export interface components {
              * Format: uuid
              */
             key: string;
+        };
+        /** OpeningLine */
+        OpeningLine: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "closed";
+            /** Locked */
+            locked: boolean;
+            /** Candidates */
+            candidates: number;
+        };
+        /** Openings */
+        Openings: {
+            /** Team Name */
+            team_name: string;
+            /** Contact Line */
+            contact_line: string;
+            /** Openings */
+            openings: components["schemas"]["OpeningLine"][];
+        };
+        /** @enum {string} */
+        About: "age" | "family" | "marriage_or_children" | "health_or_disability" | "religion_or_caste" | "origin" | "politics" | "gender_or_sexuality";
+        /** Easier */
+        Easier: {
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /** Points */
+            points?: number[];
+        };
+        /** Gap */
+        Gap: {
+            code: components["schemas"]["Missing"];
+            /** Skill */
+            skill?: number | null;
+            /** Question */
+            question?: number | null;
+        };
+        /** Guide */
+        Guide: {
+            /** Skills */
+            skills?: components["schemas"]["Skill"][];
+        };
+        /** Harder */
+        Harder: {
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /** Points */
+            points?: string[];
+        };
+        /** @enum {string} */
+        Missing: "no_skill" | "skill_name" | "skill_question" | "question_text" | "reference" | "few_points" | "point_text" | "no_why" | "harder" | "easier" | "many_questions" | "long";
+        /** OpeningOut */
+        OpeningOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Team Id
+             * Format: uuid
+             */
+            team_id: string;
+            /** Team Name */
+            team_name: string;
+            /** Role */
+            role: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Contact Line */
+            contact_line: string;
+            /** Next Steps */
+            next_steps: string;
+            /** Camera */
+            camera: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "closed";
+            /** Locked */
+            locked: boolean;
+            /** Candidates */
+            candidates: number;
+            /** Version */
+            version: number;
+            /** Saved By */
+            saved_by: string | null;
+            /** Saved At */
+            saved_at: string | null;
+            guide: components["schemas"]["Guide"];
+            /** Guide Version */
+            guide_version: number;
+            /** Guide Saved By */
+            guide_saved_by: string | null;
+            /** Guide Saved At */
+            guide_saved_at: string | null;
+            /** Missing */
+            missing: components["schemas"]["Gap"][];
+            /** Warnings */
+            warnings: components["schemas"]["Warning"][];
+            /** Minutes Limit */
+            minutes_limit: number;
+            /** Questions Limit */
+            questions_limit: number;
+            /** Score Tables */
+            score_tables: components["schemas"]["ScoreTable"][];
+        };
+        /** Point */
+        Point: {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Ask
+             * @default
+             */
+            ask: string;
+            /**
+             * Why
+             * @default false
+             */
+            why: boolean;
+        };
+        /** Question */
+        Question: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "concepts" | "cv" | "behavioural";
+            /**
+             * Topic
+             * @default
+             */
+            topic: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /** Points */
+            points?: components["schemas"]["Point"][];
+            harder?: components["schemas"]["Harder"] | null;
+            easier?: components["schemas"]["Easier"] | null;
+            /**
+             * Minutes
+             * @default 5
+             */
+            minutes: number;
+        };
+        /** ScoreTable */
+        ScoreTable: {
+            /** Points */
+            points: number;
+            /** Rows */
+            rows: string[];
+        };
+        /** Skill */
+        Skill: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Questions */
+            questions?: components["schemas"]["Question"][];
+        };
+        /** Warning */
+        Warning: {
+            about: components["schemas"]["About"];
+            /** Skill */
+            skill: number;
+            /** Question */
+            question?: number | null;
+        };
+        /** OpeningCreate */
+        OpeningCreate: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Contact Line */
+            contact_line?: string | null;
+            /**
+             * Next Steps
+             * @default
+             */
+            next_steps: string;
+            /**
+             * Camera
+             * @default false
+             */
+            camera: boolean;
+        };
+        /**
+         * Newer
+         * @description Somebody else saved after the page began. Nothing was changed.
+         */
+        Newer: {
+            /** Code */
+            code: string;
+            opening: components["schemas"]["OpeningOut"];
+        };
+        /** OpeningChange */
+        OpeningChange: {
+            /** Version */
+            version: number;
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Contact Line */
+            contact_line?: string | null;
+            /** Next Steps */
+            next_steps?: string | null;
+            /** Camera */
+            camera?: boolean | null;
+            /** State */
+            state?: ("open" | "closed") | null;
+        };
+        /** OpeningDelete */
+        OpeningDelete: {
+            /** Title */
+            title: string;
+        };
+        /** GuideSave */
+        GuideSave: {
+            /** Version */
+            version: number;
+            guide: components["schemas"]["Guide"];
+        };
+        /** DraftOut */
+        DraftOut: {
+            guide: components["schemas"]["Guide"];
+            /** Removed */
+            removed: number;
+            /** Unfilled */
+            unfilled: number;
+        };
+        /** DraftIn */
+        DraftIn: {
+            /**
+             * Wishes
+             * @default
+             */
+            wishes: string;
+        };
+        /** Copied */
+        Copied: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** CopyIn */
+        CopyIn: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+        };
+        /** Card */
+        Card: {
+            /** Topic */
+            topic: string;
+            /** Field */
+            field: string;
+            /** Title */
+            title: string;
+            question: components["schemas"]["Question"];
         };
         /** OpenInvite */
         OpenInvite: {
@@ -1803,6 +2224,246 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    hiring_api_list_openings: {
+        parameters: {
+            query?: {
+                state?: ("open" | "closed") | null;
+            };
+            header?: never;
+            path: {
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Openings"];
+                };
+            };
+        };
+    };
+    hiring_api_create_opening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningOut"];
+                };
+            };
+        };
+    };
+    hiring_api_show_opening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningOut"];
+                };
+            };
+        };
+    };
+    hiring_api_delete_opening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningDelete"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    hiring_api_change_opening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpeningChange"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Newer"];
+                };
+            };
+        };
+    };
+    hiring_api_save_guide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideSave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Newer"];
+                };
+            };
+        };
+    };
+    hiring_api_draft_guide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+        };
+    };
+    hiring_api_copy_opening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Copied"];
+                };
+            };
+        };
+    };
+    hiring_api_list_cards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                opening: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Card"][];
+                };
             };
         };
     };

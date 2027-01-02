@@ -39,7 +39,7 @@ function Teams() {
               <ul className={css.rows}>
                 {list.map(({ id, name, role }) => (
                   <li key={id} className={css.row}>
-                    <Link to="/teams/$team" params={{ team: id }} className={css.rowLink}>
+                    <Link to="/teams/$team/openings" params={{ team: id }} className={css.rowLink}>
                       {name}
                     </Link>
                     <span className={css.small}>{roleNames[role]}</span>

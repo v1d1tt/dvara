@@ -11,9 +11,10 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 - At the end you get a report: a score from 0 to 5 for each skill, the sentences of yours that it comes from, what you left out, a better answer and one exercise for today.
 - Try one typed question without an account. At the end you see your score, which points you explained and your sentence for each one. All of it is deleted within 24 hours.
 - Make a team and invite members with a link that works once.
+- Make an opening for a job in your team and write its interview guide: skills, questions and the points of a good answer. A model can draft the guide from the job description, and your team changes it. The free service gives 10 such drafts a day to the whole site. A question about private life gets a warning. Two members who save at the same time see a choice. [How it was built](docs/learning/13.md).
 - Connect your own account at [OpenRouter](https://openrouter.ai) if you want more than 2 free interviews a day. OpenRouter charges you for it, and Dvara gets nothing. This way is tested with made-up services only. No real account has used it yet.
 
-Coding tasks and interviews for teams do not exist yet.
+Coding tasks do not exist yet. Candidates cannot be invited or interviewed yet.
 
 - [The plan](docs/PRD.md): what is in, what is out, and how we check that it is done
 - [The decisions](docs/adr/): why each larger choice was made, with test results

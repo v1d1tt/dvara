@@ -14,7 +14,20 @@ export const words = new Map(
     owns_a_team: 'You still own a team. Make another member the owner, or delete the team.',
     owner_stays: 'The owner cannot leave. Make another member the owner first.',
     last_way: 'This is your only way to sign in. Add the other one first.',
-    wrong_name: 'This is not the name of the team.',
+    wrong_name: 'This is not the exact name. Reload the page and try again.',
+    locked: 'The guide is locked since the first invite. To change it, copy the opening.',
+    no_description: 'Write a job description and save it first.',
+    not_a_job: 'This does not look like a job description. Change it, save it and try again.',
+    draft_failed: 'No draft came back. Try again in a minute.',
+    limit_draft: 'The free drafts of your team, or your own, are used up for today.',
+    limit_own_draft: 'Your team wrote its drafts on the own account for today.',
+    draft_pot_empty: 'No free drafts are left today for anybody. You can write the guide yourself.',
+    too_many_openings:
+      'Your team has 100 openings, which is the most. The owner can delete an old one.',
+    own_account_refused:
+      'OpenRouter refused the own account of this team. The owner can connect it again.',
+    own_account_no_money:
+      'The own account of this team has no money for this. The owner can add money at OpenRouter.',
     speech_full: 'The microphone takes no more speech here. Type the rest.',
     typing_only: 'This question takes only typed answers.',
     invite_unknown: 'This link does not work. Ask the owner of the team for a new one.',

@@ -68,6 +68,16 @@ const routes = [
   }),
   createRoute({
     ...route,
+    path: '/teams/$team/openings',
+    component: lazyRouteComponent(() => import('./hiring/OpeningsPage'), 'OpeningsPage'),
+  }),
+  createRoute({
+    ...route,
+    path: '/openings/$opening',
+    component: lazyRouteComponent(() => import('./hiring/OpeningPage'), 'OpeningPage'),
+  }),
+  createRoute({
+    ...route,
     path: '/join',
     component: JoinPage,
     beforeLoad: ({ location }) => {

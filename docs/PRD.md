@@ -55,7 +55,7 @@ Two short pages are open to everybody: the privacy page and the page with the te
 ### Must have, recruiter side
 
 14. A workspace for a small team, with roles.
-15. A guide that the AI drafts from the job description and a person edits. The first invite locks it.
+15. A guide that the AI drafts from the job description and a person edits. The first invite locks it. The draft writes its own questions. A member can also add our concept cards, and the editor marks each one 'Public: a candidate can read this question and its answer', because our cards are files in a public repo.
 16. A test run: a member does the interview before the guide is locked.
 17. Invites with an end date, a consent page and a microphone test. The candidate can decline.
 18. A report with quotes, transcript, code, drawing and flags.
@@ -108,7 +108,7 @@ On 2026-12-25 we read how real products guide a candidate and a recruiter, for e
 
 1. Create a team. Invite members with a link.
 2. Create an opening: title, job description, a contact line for candidates and what happens next.
-3. The AI drafts the guide. Edit skills, questions, points and minutes. Do a test run.
+3. The AI drafts the guide. Edit skills, questions, points and minutes. Do a test run. A question about age, family, religion, health or origin gets a warning. The draft model is told not to ask such a question, a word rule throws away what it finds, and a member reads each draft and saves it themselves. Two members who save at the same time see a choice. Nothing is overwritten without a word.
 4. Make an invite for each candidate and send the link yourself. The first invite locks the guide. A copy of the opening can be changed.
 5. The list shows each candidate: not opened, opened, in the interview, finished, declined or expired.
 6. Rate the interview from the transcript, code and drawing. After you send your rating you see the AI scores, the other ratings and the differences.
@@ -246,7 +246,7 @@ Evidence for coding is a test result or lines of code. Evidence for system desig
 | Coding | 1 problem, 40 minutes | understand, approach, code, test, cost |
 | System design | 1 brief, 40 minutes | requirements, big picture, deep part, bottlenecks |
 
-A short interview has about half of the questions. For coding and system design it uses a smaller task. A guide can mix all types, with at most 8 main questions and 60 minutes.
+A short interview has about half of the questions. For coding and system design it uses a smaller task. A guide can mix all types, with at most 8 main questions and 60 minutes. Coding and system design can go into a guide when their content exists.
 
 ### Time targets
 
@@ -302,7 +302,7 @@ First draft. The slices can refine it. Every table with personal data has an own
 | interviews | CodeSnapshot, Drawing | code with test results and who checked them; drawing with its text |
 | reports | Report, SkillResult, QuestionResult, Evidence | claim and last failure; score or reason for no score, words of the writer; the line of the rule, the false claim that stays, better answer; the exact place and text of each quote |
 | practice | Profile, Repo, TopicState | CV facts, job facts, date, minutes; files read; box and due day of each topic |
-| hiring | Opening | title, description, guide (checked JSON), lock time, state |
+| hiring | Opening | title, description, contact line, next steps, camera check, state, guide (checked JSON), lock time, a version for the texts and one for the guide with who saved them |
 | hiring | Invite, Candidate | hashed link, end date, extra time, state; name, consent, camera choice, delete date |
 | hiring | Flag, FlagPicture | kind, time, turn; picture and its delete date |
 | hiring | Rating, Decision | scores and reasons, sent time; outcome and reason (rows are only added) |
@@ -323,7 +323,9 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Kept for candidates | 3,200 units, about 2 interviews |
 | For students and visitors | 6,800 units, about 4 interviews by voice or 22 typed. Visitors get at most 1,000 of them. |
 | One person | 2 full interviews and 5 drills |
-| One team | 2 candidate interviews |
+| One team | 2 candidate interviews and 5 drafted guides |
+| One member | 5 drafted guides, also over several teams |
+| All teams together | 10 drafted guides |
 | Visitors | 1 question for each browser, and 3 for each network address, because a college shares one |
 
 - The server reserves the units before an interview starts. A running interview never stops because of a budget.
@@ -334,6 +336,8 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 - A reservation ends 60 minutes after the last answer. Else a forgotten interview would block the units for 7 days. The next answer after that reserves again. If the pot is empty then, the text stays on the page.
 - When the budget is used up, the page says so, names the time of the next start, and offers the own account or a drill without AI.
 - With an own OpenRouter account the interview uses a fixed list of models that we tested.
+- A drafted guide takes its units from the part of the candidates. In tests one used 114 to 136 units. The whole site gets 10 a day, so that drafts, also many at the same moment, leave room for one interview by voice. A team with an own account pays there, at most 20 a day.
+- A team has at most 100 openings.
 - A daily job asks each model one test question. If a model is gone, its backup takes over and the health page shows it.
 
 ## 11. Privacy and security
