@@ -89,6 +89,10 @@ STARTS: dict[Kind, int] = {
 UNITS_FOR_A_TYPED_ANSWER = 20
 # 20 for one try of the model, and one in four needs a second one (`docs/learning/07.md`).
 UNITS_FOR_A_WRITTEN_QUESTION = 25
+# The judge of a coding interview also reads the problem and the code: 8 to 18 units for normal
+# programs, and 48 for the longest one that fits (`docs/learning/09.md`). Two of the five phases
+# come before the code. So 15 answers with 35 also hold the worst case.
+UNITS_FOR_AN_ANSWER_WITH_CODE = 35
 ANSWERS_FOR_A_QUESTION = 3  # A main question and two follow-ups.
 # The writer makes one call for each skill, and an interview has at most 5 skills.
 UNITS_FOR_A_REPORT = 100
@@ -113,7 +117,8 @@ GRACE = timedelta(seconds=60)
 def amount(length: Length, by_voice: bool = False, type: Type = "concepts") -> int:
     if by_voice:
         return UNITS_BY_VOICE[length]
-    each = ANSWERS_FOR_A_QUESTION * UNITS_FOR_A_TYPED_ANSWER
+    answer = UNITS_FOR_AN_ANSWER_WITH_CODE if type == "coding" else UNITS_FOR_A_TYPED_ANSWER
+    each = ANSWERS_FOR_A_QUESTION * answer
     if type in OWN_WORK:
         each += UNITS_FOR_A_WRITTEN_QUESTION
     return PLANS[type][length].questions * each

@@ -68,6 +68,7 @@ export const words = new Map(
     too_many_attempts: 'This candidate has 10 attempts, which is the most.',
     link_used: 'Somebody has opened this link already. Reload the page to see it in the list.',
     link_over: 'This link is over. Give the candidate a new attempt.',
+    no_code_here: 'This interview has no code, or it did not start yet.',
     no_own_account: 'No own account is connected. Connect one in the settings.',
   }),
 )

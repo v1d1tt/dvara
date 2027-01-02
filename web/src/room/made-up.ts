@@ -13,6 +13,7 @@ export const turn = (number: number, change: Partial<Turn> = {}): Turn => ({
   answer: '',
   skipped: false,
   answered: false,
+  phase: '',
   ...change,
 })
 
@@ -35,5 +36,6 @@ export const interview = (change: Partial<Interview> = {}): Interview => ({
   can_go_on: false,
   seconds_left: 720,
   clock_runs_for: 300,
+  task: null,
   ...change,
 })

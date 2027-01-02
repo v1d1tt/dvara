@@ -138,6 +138,12 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | Word | Meaning |
 |---|---|
 | **Locked frame** | The part of the page where code runs. It has no network, no storage and no way to the rest of the page. |
+| **Runner** | The part of the page that loads a compiler, opens the locked frame, sends it a program and checks what comes back. |
+| **Coding task** | The problem of one interview, with the code of the person. It is a copy, so a later change of the problem changes no old interview. |
+| **Visible test** | A test that the person sees, with its input and its right output. |
+| **Hidden test** | A test that the person does not see in the room. It runs when the answer is sent. The repo is public, so it is hidden only from the page. |
+| **Snapshot** | The code at one moment, with its test results and with the browser that ran them. Each answer and each run of the tests makes one. It never changes. |
+| **Block** | Some lines of code that stand together, at most 10 in most programs. The judge names a block, and the server turns it into line numbers. |
 
 ## Pages
 

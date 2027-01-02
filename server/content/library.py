@@ -1,10 +1,11 @@
 """The cards and the written questions that an interview can ask. The server reads the files
 once."""
 
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from content.schema import Card, Names, Pattern, load
+from content.schema import Card, Case, Names, Pattern, Problem, load, load_cases
 
 HERE = Path(__file__).parent
 
@@ -39,3 +40,32 @@ def patterns(type: str) -> dict[str, Pattern]:
     """The written questions about own work, for `cv` or `behavioural`. One of them takes the place
     of a question that no model wrote well."""
     return {path.stem: load(Pattern, path) for path in sorted(HERE.glob(f"patterns/{type}/*.toml"))}
+
+
+@dataclass(frozen=True)
+class WholeProblem:
+    """A coding problem with its tests. `starters` holds the code at the start, for each
+    language."""
+
+    text: Problem
+    cases: list[Case]
+    starters: dict[str, str]
+
+
+ENDINGS = {"cpp": "cpp", "python": "py", "javascript": "js"}
+
+
+@cache
+def problems() -> dict[str, WholeProblem]:
+    """All problems by their name, for example `closed-brackets`."""
+    return {
+        path.parent.name: WholeProblem(
+            load(Problem, path),
+            load_cases(path.parent / "tests.json"),
+            {
+                language: (path.parent / f"starter.{ending}").read_text(encoding="utf-8")
+                for language, ending in ENDINGS.items()
+            },
+        )
+        for path in sorted(HERE.glob("problems/*/problem.toml"))
+    }

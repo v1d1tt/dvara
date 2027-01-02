@@ -99,12 +99,12 @@ function WhereItGoes() {
         <li>
           AI services read each answer, to choose the next question: Google Gemini and Cloudflare.
           At the end Cloudflare reads all answers again, to explain your report. They get the
-          questions and your answers, but not your name or email address. A question about your own
-          work can name your project.
+          questions and your answers, in a coding interview also your code, but not your name or
+          email address. A question about your own work can name your project.
         </li>
         <li>
           Google can use the text to make its products better, and people at Google can read it. Do
-          not write private things in an answer. You can{' '}
+          not write private things in an answer or in code. You can{' '}
           <Link to="/settings" className={css.link}>
             switch Google off in the settings
           </Link>
@@ -167,6 +167,10 @@ const types: Record<Type, { name: string; about: string }> = {
   behavioural: {
     name: 'Behavioural',
     about: 'How you work: hard moments, decisions, other people, and what you learned.',
+  },
+  coding: {
+    name: 'Coding',
+    about: 'One problem in C++, Python or JavaScript, with tests that run in your browser.',
   },
 }
 
@@ -288,7 +292,8 @@ function NewInterview({ choices }: { choices: Choices }) {
               <span>
                 {lengthNames[one.length]}{' '}
                 <span className={css.small}>
-                  {one.questions} questions, {one.minutes} minutes
+                  {type === 'coding' ? 'One problem' : `${one.questions} questions`}, {one.minutes}{' '}
+                  minutes
                 </span>
               </span>
             </Radio>

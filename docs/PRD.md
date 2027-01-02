@@ -133,7 +133,7 @@ Try one question without an account and see its points and quotes. Open the demo
 |---|---|
 | Spoken answer, cut at pauses, 16 kHz mono WAV | 20 s and 700 KB for each piece, 40 pieces and 6 minutes for one answer |
 | Typed or corrected answer | 8,000 characters |
-| Code | 20,000 characters |
+| Code | 6,000 characters. The longest finished program has 1,900 |
 | Drawing | 300 KB |
 | CV text (the PDF stays in the browser) | 20,000 characters |
 | Job description | 10,000 characters |
@@ -227,7 +227,7 @@ The points of a main question and its follow-ups count together. The rule for on
 | 2 | Less than half of the points | partial |
 | 3 | Half of the points or more | partial |
 | 4 | Three quarters or more, with a why point | deep |
-| 5 | All points, and the answer to a harder follow-up was at least partial | deep |
+| 5 | All points, and the answer to a harder follow-up was at least partial. A phase of a coding interview has no harder one, so there all points are enough | deep |
 
 A false claim lowers the score by 1, until a later answer to the same main question shows a point and has no false claim. The score of a skill is the mean of its questions, rounded to the nearest whole number. A half goes up. The report shows this calculation. The writer only explains the number in words.
 
@@ -235,7 +235,7 @@ A hint does not change the score. The report says that there was one.
 
 There are three reasons for no score, and none of them is a 0: the question was not asked, it was open at the end, or no judge read the answer. The report names the reason.
 
-Evidence for coding is a test result or lines of code. Evidence for system design is a sentence or a part of the drawing. Hidden tests run in the recruiter's browser, because a result from the candidate's browser proves nothing.
+Evidence for coding is a test result or lines of code. Evidence for system design is a sentence or a part of the drawing. Hidden tests run in the recruiter's browser, because a result from the candidate's browser proves nothing. In practice they run in the student's own browser, and the report says so.
 
 ### Types
 
@@ -304,7 +304,7 @@ First draft. The slices can refine it. Every table with personal data has an own
 | interviews | Question | position, parent, follow-up kind, type, topic, skill, text, reference, points, source |
 | interviews | Turn | number (unique per interview), bridge, time of the question and the answer, claim, heard text, final text, input, signals, hint, depth, shown points with sentence numbers, on the topic or not, false claim, model and units of the judge |
 | interviews | SpeechPiece | turn, piece number, text as heard, seconds, claim, model and units of the listener |
-| interviews | CodeSnapshot, Drawing | code with test results and who checked them; drawing with its text |
+| interviews | CodingTask, CodeSnapshot, Drawing | a copy of the problem, the newest code in each language with a version; code with test results and who checked them; drawing with its text |
 | reports | Report, SkillResult, QuestionResult, Evidence | claim and last failure; score or reason for no score, words of the writer; the line of the rule, the false claim that stays, better answer; the exact place and text of each quote |
 | practice | Profile, Repo, Fact, TopicState | interview date, level, minutes, fields of the job, when the CV and the job were read; name, commit and file names of a repo; each fact with its source and its short piece; box and due day of each topic |
 | hiring | Opening | title, description, contact line, next steps, camera check, state, guide (checked JSON), lock time, a version for the texts and one for the guide with who saved them |
@@ -335,6 +335,7 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 
 - The server reserves the units before an interview starts. A running interview never stops because of a budget.
 - A typed interview reserves 300 units (full) or 180 (short), and the question of a visitor 60. That is 20 for each possible answer. In tests one typed answer used about 7 units.
+- A coding interview reserves 525 units, 35 for each possible answer, because the judge also reads the code. In tests one answer used 8 to 18 units.
 - A CV or behavioural interview reserves 340 units (full) or 170 (short), because each written question needs up to 25.
 - Reading a CV used 18 to 19 units in tests, a job description 12 to 13 and a repo 67 to 76. Nothing is reserved for it. It is refused when a full interview would not fit after it.
 - An interview by voice reserves 1,600 units (full) or 800 (short). A typed interview gets this amount with its first spoken piece. If the pot has too little for that, the page says so and the person types.

@@ -98,6 +98,9 @@ class FakeAI:
 
     def __init__(self) -> None:
         self.shown: dict[int, int] = {}
+        # The same for blocks of code, and the blocks that deal with a missing point.
+        self.in_code: dict[int, int] = {}
+        self.near: dict[int, int] = {}
         self.false_sentence = 0
         self.sentence = "You mentioned that the threads wait."
         self.words = "Both threads wait."
@@ -172,13 +175,19 @@ class FakeAI:
         for name in body["questions"]:
             kind, _, number = name.partition("_")
             if kind == "point":
-                answers[name] = {"type": "noul", "noul": 0.9 if int(number) in self.shown else 0.1}
+                is_shown = int(number) in self.shown | self.in_code
+                answers[name] = {"type": "noul", "noul": 0.9 if is_shown else 0.1}
             elif kind == "where":
-                place = self.shown.get(int(number), 0)
-                answers[name] = {"type": "choice", "choice": f"s{place:02}" if place else "none"}
+                answers[name] = {"type": "choice", "choice": self.place(int(number)) or "none"}
         answers["false_claim"] = {"type": "noul", "noul": 0.9 if self.false_sentence else 0.1}
         answers["on_topic"] = {"type": "noul", "noul": 0.9 if self.on_topic else 0.1}
         return httpx.Response(200, json={"answers": answers})
+
+    def place(self, point: int) -> str:
+        if point in self.shown:
+            return f"s{self.shown[point]:02}"
+        block = (self.in_code | self.near).get(point)
+        return f"c{block:02}" if block else ""
 
     def writes(self, body: dict[str, Any]) -> str:
         count = body["messages"][-1]["content"].count("\nWhat was said:")
@@ -188,7 +197,12 @@ class FakeAI:
         return json.dumps({"reason": self.reason, **answers, "next_step": NEXT})
 
     def text_judge(self) -> httpx.Response:
-        points = [{"n": n, "sentence": self.shown.get(n, 0)} for n in range(1, 6)]
+        points: list[dict[str, Any]] = [
+            {"n": n, "sentence": self.shown.get(n, 0)} for n in range(1, 6)
+        ]
+        for point in points if self.in_code or self.near else []:
+            point["sentence"] = self.place(point["n"]) or 0
+            point["shown"] = point["n"] not in self.near
         found = {
             "points": points,
             "false_sentence": self.false_sentence,

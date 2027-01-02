@@ -1,6 +1,6 @@
 # 0007. Code runs in a locked frame in the browser
 
-- Status: accepted, tested on 2026-12-26
+- Status: accepted, tested on 2026-12-26. Slice 9 built it on 2027-01-02, see the end.
 - Date: 2026-12-26
 
 ## Context
@@ -74,10 +74,30 @@ The compiler alone, on a normal page, compared with the same programs on the com
 
 ## Consequences
 
-- The first visit to a C++ interview loads about 25 MB. The host sent the largest file as 20.9 MB (ADR 0001), and we estimate 4 MB for the rest. The free plan has 100 GB a month, so this is enough for about 4,000 first visits. Slice 9 checks that the host also compresses the second large file.
+- The first visit to a C++ interview loads 27 MB, and one with Python 6 MB. The free plan has 100 GB a month, so this is enough for about 3,700 first visits with C++.
 - Coding needs a computer or a large tablet, also because of the memory.
-- The licence of `@yowasp/clang` is unclear: the package says ISC, its text says Apache 2.0. Slice 9 checks this and names both in the README.
+- The licence of `@yowasp/clang`: the package says ISC, and the text in its repo is the Apache License 2.0. Both allow our use. The compiler inside is LLVM, under the Apache License 2.0 with LLVM exceptions. The README and the page with the licences name all of them.
 
-## Not tested yet
+## Python, and what slice 9 found
 
-Python in this frame, real Safari and Chrome, phones, Windows, and a slow network. Slice 9 tests Python first, before it builds the room.
+Python is Pyodide 314.0.8, which is Python 3.14. It runs in the same frame in all three browsers.
+
+| Fact | |
+|---|---|
+| Load and start, from this computer | 0.9 s in WebKit, 1.0 s in Chromium, 1.9 s in Firefox |
+| What is there | the standard library. No numpy and no pip, because the frame has no network |
+| Speed | about half of the speed on the computer |
+| Recursion | normal functions reach the usual limit of Python. A function that calls itself inside `sum`, `max` or `sorted` stops after about 200 levels |
+| Memory and output | 256 MB and 1 MB, as for C++ |
+| Threads and commands | none |
+| `hash` of a text | has 32 bits, so the order of a set of texts can differ |
+
+- **The files are compressed once, in the build.** Each one is a gzip file with the ending `.bin` and a name that changes with its content. So nothing depends on what the host compresses, the page knows the size for its progress line, and the browser keeps the small file.
+- **A full memory in JavaScript ends the whole process of the frame in Chrome.** No message comes back. So the page asks the frame every few seconds if it is there, and opens a new one if not. The person then reads 'The program crashed', with the three usual reasons, and one of them is a list that grows without an end.
+- **An empty connection.** In Chromium, code in the page of the frame that makes a child frame to another host opens one network connection. No request goes over it. The code of a person runs in a worker, and a worker cannot make a frame.
+- **The same results.** All solutions and wrong solutions of 30 problems ran on a computer and in the three browsers: 240 programs. One differed: a deep recursion in C++ in WebKit. That problem is not in the product.
+- **Ten attack programs** in three languages are part of the tests. They look for cookies, storage, files, the API and other hosts. The tests count each request at our site and at a second host. There was none in any browser.
+
+## Not tested
+
+Real Safari, phones, Windows, and a slow network.

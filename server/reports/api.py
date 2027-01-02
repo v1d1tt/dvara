@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -7,9 +8,11 @@ from ninja import Router, Schema
 
 from config.access import HolderRequest, holder_but_no_candidate, read
 from config.problems import Problem
+from interviews import coding
 from interviews.api import State, state_now
-from interviews.models import Interview, Turn
-from interviews.rules import EndReason, places
+from interviews.coding import Language
+from interviews.models import CodeSnapshot, CodingTask, Interview, Turn
+from interviews.rules import EndReason, Type, places
 from interviews.steps import report_waits
 from reports.models import Evidence, QuestionResult, Report, SkillResult
 
@@ -25,10 +28,32 @@ class QuoteOut(Schema):
     text: str
 
 
+class LinesOut(Schema):
+    """Lines of the code at the moment of an answer, copied from the snapshot."""
+
+    turn: int
+    first_line: int
+    last_line: int
+    text: str
+
+
+class TestsOut(Schema):
+    """What the browser of the person said about the tests."""
+
+    visible_passed: int
+    visible: int
+    hidden_passed: int
+    # 0: the hidden tests did not run on this code.
+    hidden: int
+
+
 class PointOut(Schema):
     text: str
-    # None: the person did not explain this point.
+    # None: no sentence shows this point.
     quote: QuoteOut | None
+    # Only for coding: lines or a test result can show it too.
+    lines: LinesOut | None = None
+    by_tests: bool = False
 
 
 class HarderOut(Schema):
@@ -43,7 +68,16 @@ class QuestionResultOut(Schema):
     no_score: Literal["", "not_asked", "not_answered", "not_judged"]
     # The line of the rule that gave the number, before a false claim took one point.
     basis: Literal[
-        "", "no_answer", "off_topic", "on_topic", "less_than_half", "half", "most", "all"
+        "",
+        "no_answer",
+        "off_topic",
+        "on_topic",
+        "less_than_half",
+        "half",
+        "most",
+        "all",
+        "most_points",
+        "all_points",
     ]
     points: list[PointOut]
     # Only when the interviewer asked the harder question.
@@ -64,6 +98,8 @@ class SkillResultOut(Schema):
     reason: str
     next_step: str
     questions: list[QuestionResultOut]
+    # Only for the phase 'code': the last tests, so a wrong program stands next to its score.
+    tests: TestsOut | None = None
 
 
 class PartOut(Schema):
@@ -73,6 +109,29 @@ class PartOut(Schema):
     # long answer that no judge read.
     sentence: int | None
     text: str
+
+
+class MarkOut(Schema):
+    """Lines that show a point."""
+
+    first_line: int
+    last_line: int
+    point: str
+
+
+class CodeOut(Schema):
+    """The code at the moment of one answer."""
+
+    language: Language
+    code: str
+    marks: list[MarkOut]
+    # None: no test ran on exactly this code.
+    tests: TestsOut | None
+
+
+class ProblemOut(Schema):
+    title: str
+    statement: str
 
 
 class SpokenOut(Schema):
@@ -89,11 +148,15 @@ class SpokenOut(Schema):
     skipped: bool
     answered: bool
     judged: bool
+    # None: no code yet, or the same code as with the answer before.
+    code: CodeOut | None
     # How deep the answer was. Empty: no answer, or no judge read it.
     depth: Literal["", "surface", "partial", "deep"]
 
 
 class ReportOut(Schema):
+    # 'guide': a test run of a team.
+    type: Type | Literal["guide"]
     state: State
     end_reason: EndReason | None
     created_at: datetime
@@ -110,6 +173,8 @@ class ReportOut(Schema):
     # Empty only in the moment before the numbers are made.
     skills: list[SkillResultOut]
     turns: list[SpokenOut]
+    # Only for coding.
+    problem: ProblemOut | None
 
 
 @router.get("/{uuid:interview}/report", auth=read(holder_but_no_candidate), response=ReportOut)
@@ -121,8 +186,10 @@ def show_report(request: HolderRequest, interview: UUID) -> ReportOut:
     if state not in Interview.OVER:
         raise Problem(409, "not_over")
     report = Report.objects.filter(interview=found).first()
-    turns = list(found.turns.select_related("question").order_by("number"))
+    turns = list(found.turns.select_related("question", "snapshot__task").order_by("number"))
+    task = CodingTask.objects.filter(interview=found).first()
     return ReportOut(
+        type=found.type,  # type: ignore[arg-type]
         state=state,
         end_reason=end_reason,
         created_at=found.created_at,
@@ -135,7 +202,10 @@ def show_report(request: HolderRequest, interview: UUID) -> ReportOut:
         failed=report is not None and report.failed,
         own_account_problem=report.failed_why if report else "",  # type: ignore[arg-type]
         skills=[_skill(one, turns) for one in _skills(report)] if report else [],
-        turns=[_spoken(turn) for turn in turns],
+        turns=[_spoken(turn, code) for turn, code in zip(turns, _codes(turns), strict=True)],
+        problem=ProblemOut(title=task.text["title"], statement=task.text["statement"])
+        if task
+        else None,
     )
 
 
@@ -156,7 +226,20 @@ def _skill(row: SkillResult, turns: list[Turn]) -> SkillResultOut:
         reason=row.reason,
         next_step=row.next_step,
         questions=[_question(one, turns) for one in row.questions.all()],
+        tests=_last_tests(turns)
+        if any(one.question.phase == "code" for one in row.questions.all())
+        else None,
     )
+
+
+def _last_tests(turns: list[Turn]) -> TestsOut | None:
+    """Of the newest tested code. The hidden tests count also when the visible ones ran again."""
+    found = [turn.snapshot for turn in turns if hasattr(turn, "snapshot") and turn.snapshot.passed]
+    if not found:
+        return None
+    newest = found[-1]
+    same = [one for one in found if (one.language, one.code) == (newest.language, newest.code)]
+    return _tests(max(reversed(same), key=lambda one: len(one.passed)))
 
 
 def _question(row: QuestionResult, turns: list[Turn]) -> QuestionResultOut:
@@ -186,12 +269,61 @@ def _question(row: QuestionResult, turns: list[Turn]) -> QuestionResultOut:
 
 
 def _points(row: QuestionResult, points: list[str], of_harder: bool) -> list[PointOut]:
-    quotes = {
-        one.point: QuoteOut(turn=one.turn.number, sentence=one.sentence, text=one.quote)
-        for one in row.evidence.all()
-        if one.of_harder == of_harder
-    }
-    return [PointOut(text=point, quote=quotes.get(n)) for n, point in enumerate(points, 1)]
+    found = {one.point: one for one in row.evidence.all() if one.of_harder == of_harder}
+    return [_point(point, found.get(n)) for n, point in enumerate(points, 1)]
+
+
+def _point(text: str, one: Evidence | None) -> PointOut:
+    if one is None:
+        return PointOut(text=text, quote=None)
+    turn = one.turn.number
+    if one.sentence:
+        return PointOut(text=text, quote=QuoteOut(turn=turn, sentence=one.sentence, text=one.quote))
+    if one.first_line and one.last_line:
+        lines = LinesOut(
+            turn=turn, first_line=one.first_line, last_line=one.last_line, text=one.quote
+        )
+        return PointOut(text=text, quote=None, lines=lines)
+    return PointOut(text=text, quote=None, by_tests=True)
+
+
+def _codes(turns: list[Turn]) -> list[CodeOut | None]:
+    """The code of each answer, when it is new or when its lines prove something."""
+    marks: dict[int, list[MarkOut]] = defaultdict(list)
+    rows = Evidence.objects.filter(turn__in=turns, first_line__isnull=False)
+    for one in rows.select_related("result__question").order_by("first_line", "point"):
+        point = one.result.question.points[one.point - 1]["text"]
+        marks[one.turn_id].append(
+            MarkOut(first_line=one.first_line or 0, last_line=one.last_line or 0, point=point)
+        )
+    found: list[CodeOut | None] = []
+    before: tuple[str, str, list[bool]] = ("", "", [])
+    for turn in turns:
+        snapshot: CodeSnapshot | None = getattr(turn, "snapshot", None)
+        now = (snapshot.language, snapshot.code, snapshot.passed) if snapshot else before
+        is_new = now != before or bool(marks[turn.pk])
+        found.append(_code(snapshot, marks[turn.pk]) if snapshot and is_new else None)
+        before = now
+    return found
+
+
+def _tests(snapshot: CodeSnapshot) -> TestsOut:
+    visible, hidden = (coding.results(snapshot, fact) for fact in ("visible", "hidden"))
+    return TestsOut(
+        visible_passed=sum(visible),
+        visible=len(visible),
+        hidden_passed=sum(hidden),
+        hidden=len(hidden),
+    )
+
+
+def _code(snapshot: CodeSnapshot, marks: list[MarkOut]) -> CodeOut:
+    return CodeOut(
+        language=snapshot.language,  # type: ignore[arg-type]
+        code=snapshot.code,
+        marks=marks,
+        tests=_tests(snapshot) if snapshot.passed else None,
+    )
 
 
 def _false_claim(turn: Turn) -> QuoteOut:
@@ -203,7 +335,7 @@ def _false_claim(turn: Turn) -> QuoteOut:
     return QuoteOut(turn=turn.number, sentence=number, text=text)
 
 
-def _spoken(turn: Turn) -> SpokenOut:
+def _spoken(turn: Turn, code: CodeOut | None) -> SpokenOut:
     question = turn.question
     return SpokenOut(
         number=turn.number,
@@ -217,6 +349,7 @@ def _spoken(turn: Turn) -> SpokenOut:
         skipped=turn.skipped,
         answered=turn.answered_at is not None,
         judged=turn.judged,
+        code=code,
         depth=turn.depth if turn.judge_model else "",  # type: ignore[arg-type]
     )
 

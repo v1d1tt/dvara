@@ -9,6 +9,8 @@ call fail. The words in an answer decide what the judge finds:
     'first', 'second', 'third', 'fourth'   this point of the list is shown
     'wrong claim'                          there is a false claim
 
+In a program, the words 'shows first' do the same for the block where they stand.
+
 The listener always hears 'The first spoken words.'
 
 A draft of a guide has two skills with a question each. A job description with the words 'no job'
@@ -120,18 +122,31 @@ def find(text: str, count: int) -> tuple[dict[int, int], int]:
     return shown, false_sentence
 
 
+def find_lines(text: str, count: int) -> dict[int, str]:
+    """The block of the program for each point that it shows."""
+    shown: dict[int, str] = {}
+    program = text.partition("<program>")[2].partition("</program>")[0].lower()
+    for block in re.split(r"^(?=c\d+:$)", program, flags=re.M):
+        for point, word in enumerate(POINTS[:count], 1):
+            if f"shows {word}" in block:
+                shown.setdefault(point, block.partition(":")[0])
+    return shown
+
+
 def answer_to(body: dict[str, Any]) -> dict[str, Any]:
     if body["model"] == GEMINI:
         count = sum(name.startswith("point_") for name in body["questions"])
         shown, false_sentence = find(body["input"], count)
+        in_code = find_lines(body["input"], count)
         answers: dict[str, Any] = {
             "false_claim": {"noul": 0.9 if false_sentence else 0.1},
             "on_topic": {"noul": 0.9},
         }
         for point in range(1, count + 1):
-            place = shown.get(point, 0)
-            answers[f"point_{point}"] = {"noul": 0.9 if place else 0.1}
-            answers[f"where_{point}"] = {"choice": f"s{place:02}" if place else "none"}
+            sentence = shown.get(point, 0)
+            place = f"s{sentence:02}" if sentence else in_code.get(point, "none")
+            answers[f"point_{point}"] = {"noul": 0.1 if place == "none" else 0.9}
+            answers[f"where_{point}"] = {"choice": place}
         return {"answers": answers}
     system, user = (message["content"] for message in body["messages"])
     if "write the guide for one job interview" in system:
@@ -154,7 +169,10 @@ def answer_to(body: dict[str, Any]) -> dict[str, Any]:
     else:
         count = len(re.findall(r"^\d+\. ", user.partition("\n\nPoints:\n")[2], re.M))
         shown, false_sentence = find(user, count)
-        points = [{"n": n, "sentence": shown.get(n, 0)} for n in range(1, count + 1)]
+        in_code = find_lines(user, count)
+        points = [
+            {"n": n, "sentence": shown.get(n) or in_code.get(n, 0)} for n in range(1, count + 1)
+        ]
         content = json.dumps({"points": points, "false_sentence": false_sentence, "on_topic": True})
     return {"choices": [{"message": {"content": content}}]}
 

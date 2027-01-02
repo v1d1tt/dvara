@@ -7,6 +7,7 @@ import { Problem } from '../api/client'
 import { ReportPage } from '../student/report/ReportPage'
 import { useTabVoiceChoice, useVoiceChoice } from '../voice/choice'
 import { Before, Closed } from './Around'
+import { useDesk } from './coding/useDesk'
 import type { Guest } from './guest'
 import { room } from './machine'
 import { Question } from './Question'
@@ -29,6 +30,7 @@ export function Room({ id, guest }: { id: string; guest?: Guest }) {
   const [now, send] = useMachine(room, { input: { id } })
   const { interview } = now.context
   const [draft, change] = useDraft(id, now.context)
+  const desk = useDesk(interview, send)
 
   // A visitor types and has no settings.
   const ofPerson = useVoiceChoice(!guest && interview !== null && interview.length !== 'one')
@@ -70,5 +72,5 @@ export function Room({ id, guest }: { id: string; guest?: Guest }) {
   }
   const open = interview.turns.at(-1)
   if (!open) return <Before {...{ now, send, interview, choice, guest }} />
-  return <Question {...{ now, send, interview, open, draft, change, voice, guest }} />
+  return <Question {...{ now, send, interview, open, draft, change, voice, guest, desk }} />
 }

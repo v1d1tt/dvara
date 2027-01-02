@@ -1,0 +1,128 @@
+title = "The longest streak of days"
+technique = "hash-map"
+level = "graduate"
+size = "full"
+statement = '''
+A running app stores a record each time a person runs. A record holds only the day, as a count of days since the app started.
+
+The records arrive in any order, because watches and phones send them late. The same day can be recorded more than once, and it still counts as one day.
+
+A streak is a group of days that follow each other with no day missing, for example days 4, 5 and 6. Print the length of the longest streak.
+
+The app has many records, so find a way whose time grows in a straight line with their number, without sorting them.
+'''
+input = "The first line holds n, the number of records. The second line holds n day numbers with spaces between them. It is empty when n is 0."
+output = "One number: how many days the longest streak has. It is 0 when there are no records."
+limits = ["0 <= n <= 20000", "1 <= day number <= 1000000000"]
+mistakes = [
+  "A day that is recorded twice breaks the streak or makes it longer.",
+  "Counting starts at every day, not only at the first day of a streak, which is too slow.",
+]
+terms = ["streak", "hash set", "lookup", "duplicate", "sorting", "n log n", "union find", "O(n)"]
+
+[best]
+time = "O(n)"
+memory = "O(n)"
+
+[phases.understand]
+reference = '''
+I get day numbers in mixed order and must find the longest run of days with no gap between them.
+A day that is recorded several times counts as one day.
+I print only the length of that run, not which days it holds.
+A case that needs care is an empty list, where the answer is 0.
+'''
+[[phases.understand.points]]
+text = "A streak is a run of day numbers that follow each other with no day missing."
+ask = "What exactly counts as a streak here?"
+[[phases.understand.points]]
+text = "A day that is recorded more than once counts only one time."
+ask = "What happens when a person runs twice on one day?"
+[[phases.understand.points]]
+text = "The output is only the length of the longest streak, not the days in it."
+ask = "What exactly should your program print for the runner?"
+[[phases.understand.points]]
+text = "An input that can cause trouble, with its right answer, for example no records gives 0."
+ask = "Which unusual input could cause trouble, and what should come out?"
+why = true
+
+[phases.approach]
+reference = '''
+I put all days into a hash set, so I can ask quickly whether a day is there.
+Then I take each day whose day before is missing, because only such a day can be the first one of a streak.
+From it I count forward as long as the next day is in the set, and I keep the largest count.
+Every streak has exactly one first day, so none is missed.
+No day is walked over twice, so this beats sorting.
+'''
+[[phases.approach.points]]
+text = "The days are kept for a fast check, for example in a hash set or map."
+ask = "How do you hold on to the days while you look for streaks?"
+[[phases.approach.points]]
+text = "Each streak is measured once, for example by starting only where the day before is missing."
+ask = "How do you avoid working through the same streak again and again?"
+[[phases.approach.points]]
+text = "The length comes from following the next days, or from the size of joined groups."
+ask = "How do you find out how long one streak is?"
+[[phases.approach.points]]
+text = "Why every streak is found, for example because each one has exactly one first day."
+ask = "How can you be sure that no streak is missed?"
+why = true
+[[phases.approach.points]]
+text = "Why it is faster than sorting: each day is handled only a fixed number of times."
+ask = "What lets a program do this faster than sorting the records?"
+why = true
+
+[phases.code]
+reference = '''
+I loop over the set and not over the list, so a repeated day is handled only once.
+Inside the loop I first check that the day before is not there, and only then I walk forward.
+This check is the important line, because without it every day would start its own walk and the time would be quadratic.
+'''
+[[phases.code.points]]
+text = "A walk starts only at the first day of a streak, or neighbouring days are joined once."
+ask = "Your code meets a day from the middle of a streak. What does it do with it?"
+[[phases.code.points]]
+text = "Repeated records are handled once, for example by looping over the set and not the list."
+ask = "What exactly does your main loop go through, and why that?"
+[[phases.code.points]]
+text = "Why the speed holds, for example without the start check the walks overlap and become quadratic."
+ask = "Which part of your code keeps it fast, and why?"
+why = true
+
+[phases.test]
+reference = '''
+I test 5 6 6 7, which must give 3, because the second 6 must not break or stretch the run.
+I test an empty list, which gives 0, and a single day, which gives 1.
+I also run one streak of 20000 days.
+That large one shows a program that walks from every day, because it would be far too slow.
+'''
+[[phases.test.points]]
+text = "A test with a repeated day, with its right result, such as 5 6 6 7 gives 3."
+ask = "Which messy data from a watch would you test, and what must come out?"
+[[phases.test.points]]
+text = "A large test, such as one very long streak, to check that the program is fast."
+ask = "Apart from right answers, what else would you test, and with which input?"
+[[phases.test.points]]
+text = "A test at a border, such as no records, one day or all days far apart."
+ask = "Which very small or unusual records would you test, and what must come out?"
+[[phases.test.points]]
+text = "Says which mistake one of the tests would find."
+ask = "Take one test. Which mistake in a program would it catch?"
+why = true
+
+[phases.cost]
+reference = '''
+The time grows in a straight line on average, because building the set and checking the day before cost one step for each day.
+The inner loop does not make it quadratic, since all walks together touch each day only once.
+The memory grows with the number of different days, which the set holds.
+'''
+[[phases.cost.points]]
+text = "The total time is linear on average, with fast lookups in the set."
+ask = "How does the total time grow with the records, and why?"
+why = true
+[[phases.cost.points]]
+text = "The inner loop adds only linear time, because all walks together visit each day once."
+ask = "How often can one day be visited altogether, and why?"
+why = true
+[[phases.cost.points]]
+text = "The memory grows with the number of different days that are stored."
+ask = "How much memory do you need, and what does it depend on?"

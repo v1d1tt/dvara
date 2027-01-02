@@ -1,0 +1,135 @@
+title = "The first wrong bracket"
+technique = "stack"
+level = "internship"
+size = "short"
+statement = '''
+A student types long formulas into a checker. A formula holds small letters and three kinds of brackets: round ( ), square [ ] and curly { }. It is fine when every opening bracket is closed by a bracket of the same kind, and the pairs do not cross. In ([)] the pairs cross.
+
+The checker reads from left to right and reports the first wrong place, counted from 1, with these rules:
+- The first closing bracket that does not fit is the wrong place. It does not fit when no bracket is open, or when the bracket that was opened last is of another kind.
+- When every closing bracket fits but some brackets are never closed, the wrong place is the leftmost of these.
+- When nothing is wrong, the checker prints 0.
+'''
+input = "One line with the formula: small letters and brackets, without spaces. The line can be empty."
+output = "One number: the position of the wrong place, counted from 1, or 0 when the formula is fine."
+limits = [
+  "0 <= length of the formula <= 20000",
+  "only small letters and the six brackets",
+  "never more than 500 brackets are open at the same time",
+]
+mistakes = [
+  "Each kind of bracket is checked on its own, so crossing pairs are accepted.",
+  "A closing bracket with nothing open makes the program crash.",
+  "Brackets that stay open at the end are forgotten.",
+  "The last open bracket is reported instead of the leftmost one.",
+]
+terms = ["stack", "push", "pop", "last in first out", "matching pair", "nested", "O(n)", "linear time"]
+
+[best]
+time = "O(n)"
+memory = "O(n)"
+
+[phases.understand]
+reference = '''
+A closing bracket is wrong when no bracket is open or when the last open one is of another kind, and then I print its position.
+If every closing bracket fits but some stay open, I print the leftmost open one.
+Letters do not matter for the check, but they count for the position, which starts at 1.
+An empty line is a border case and gives 0.
+'''
+[[phases.understand.points]]
+text = "A closing bracket is wrong when it does not fit the bracket that was opened last and is still open."
+ask = "When exactly is a closing bracket in the wrong place?"
+[[phases.understand.points]]
+text = "When brackets stay open at the end, the leftmost of them is the wrong place."
+ask = "What do you print when some brackets are never closed?"
+[[phases.understand.points]]
+text = "Letters are ignored by the check, but they count for the position."
+ask = "What part do the letters play in your answer?"
+[[phases.understand.points]]
+text = "A border case with its answer, for example an empty line or only letters gives 0."
+ask = "Which unusual formula could cause trouble, and what is the right answer?"
+why = true
+
+[phases.approach]
+reference = '''
+I keep the open brackets on a stack, a list where the last thing put in is the first taken out.
+This fits, because the bracket that was opened last must be closed first.
+A closing bracket is compared with the top of the stack, and a match removes it.
+I store positions, so at the end the bottom of the stack names the leftmost open bracket.
+One pass is enough, while removing pairs from the text again and again can take about n squared steps.
+'''
+[[phases.approach.points]]
+text = "The open brackets are remembered until they are closed, for example on a stack."
+ask = "What do you need to remember while you read the formula?"
+[[phases.approach.points]]
+text = "Why the latest one matters: the bracket that was opened last must be closed first."
+ask = "Which open bracket has to be closed first, and why?"
+why = true
+[[phases.approach.points]]
+text = "A closing bracket is compared with the latest open one, and a match removes it."
+ask = "What do you do when you read a closing bracket?"
+[[phases.approach.points]]
+text = "The positions are remembered, so the leftmost bracket that stays open can be named."
+ask = "At the end, how do you know which position to report?"
+[[phases.approach.points]]
+text = "Why it beats removing pairs from the text again and again: one pass is enough."
+ask = "Why not just delete matching pairs from the text again and again?"
+why = true
+
+[phases.code]
+reference = '''
+I push the position of each opening bracket.
+For a closing bracket I first ask whether the stack is empty, and only then compare with the top.
+If the kinds differ, I return that position at once.
+After the loop an empty stack gives 0, and otherwise the bottom of the stack gives the answer.
+The empty check matters, because a closing bracket can come when nothing is open.
+'''
+[[phases.code.points]]
+text = "The first closing bracket that does not fit ends the check at once."
+ask = "When does your code stop reading the formula?"
+[[phases.code.points]]
+text = "After the loop, the leftmost bracket that is still open gives the answer."
+ask = "What happens in your code after the last character is read?"
+[[phases.code.points]]
+text = "Why the empty stack is handled: a closing bracket can come when nothing is open."
+ask = "Before comparing a closing bracket, what must the code check, and why?"
+why = true
+
+[phases.test]
+reference = '''
+I test a single closing bracket, which must give 1.
+I test ([)], which must give 3, so a program that looks at each kind alone fails.
+I test ((a), which must give 1, because the first bracket is never closed.
+A correct formula such as {a[b]} must give 0.
+'''
+[[phases.test.points]]
+text = "A test with crossing pairs, with the right position."
+ask = "Which tricky mix of brackets would you test, and what should it print?"
+[[phases.test.points]]
+text = "A test where brackets stay open, with the position of the leftmost."
+ask = "Which test checks what your program does after the last character?"
+[[phases.test.points]]
+text = "A test with a closing bracket when nothing is open, with its position."
+ask = "Which short formula could make a careless program crash?"
+[[phases.test.points]]
+text = "Says which mistake one of the tests would find."
+ask = "Take one test. Which mistake in a program would it catch?"
+why = true
+
+[phases.cost]
+reference = '''
+The time is linear, so a formula twice as long means twice the work, because each bracket is pushed once and popped at most once.
+The memory grows with the number of brackets that are open at the same time, and at worst with the whole length.
+It cannot be faster, because every character must be read.
+'''
+[[phases.cost.points]]
+text = "The time is linear, because each character is handled a fixed number of times."
+ask = "How does the time grow when the formula gets twice as long, and why?"
+why = true
+[[phases.cost.points]]
+text = "The memory grows with the number of brackets open at once, at worst the whole formula."
+ask = "How much memory do you need, and which formula needs the most?"
+[[phases.cost.points]]
+text = "It cannot be faster, because every character must be read at least once."
+ask = "Could any program solve this faster, and why?"
+why = true

@@ -1,0 +1,132 @@
+title = "Cheapest way to each house"
+technique = "graph"
+level = "graduate"
+size = "full"
+statement = '''
+A bakery delivers bread by cargo bike. The bakery is place 0, and the houses are places 1 to n - 1. Roads join two places and can be used in both directions. Each road has a price, for example a toll or the fee of a small ferry.
+
+For each house, find the smallest total price of a way from the bakery to it. A way can use as many roads as it likes, so a long way with small prices can beat a short way with a high price. Each house is looked at on its own, starting at the bakery.
+'''
+input = "The first line holds n and m. Then m lines follow with three numbers a, b and p: a road between the places a and b with the price p."
+output = "One line with n - 1 numbers: the smallest price for house 1, house 2 and so on, and -1 for a house that cannot be reached."
+limits = [
+  "2 <= n <= 5000",
+  "0 <= m <= 10000",
+  "0 <= p <= 100000",
+  "a and b are two different places from 0 to n - 1",
+  "two places can be joined by several roads with different prices",
+]
+mistakes = [
+  "Only one road is kept between two places, and it is not the cheapest one.",
+  "A place is handled once in the order of arrival, so a later lower price does not travel on.",
+  "The way with the fewest roads is taken, although another one is cheaper.",
+  "A road is used only in the direction in which it is written.",
+]
+terms = ["Dijkstra", "weighted graph", "min heap", "priority queue", "adjacency list", "shortest path", "relax", "Bellman-Ford"]
+
+[best]
+time = "O((n + m) log n)"
+memory = "O(n + m)"
+
+[phases.understand]
+reference = '''
+The places and roads form a weighted graph, which means that each road carries a number, its price.
+For every house I print the smallest total price of a way from place 0.
+Roads work in both directions.
+A house without any way gets -1.
+Things that need care are several roads between the same places, and a long cheap way that beats a short expensive one.
+'''
+[[phases.understand.points]]
+text = "For each house the smallest sum of road prices from the bakery is wanted."
+ask = "What exactly do you want to find for a house?"
+[[phases.understand.points]]
+text = "Roads work in both directions."
+ask = "In which way may the bike travel on a road?"
+[[phases.understand.points]]
+text = "A house that cannot be reached gets -1."
+ask = "What do you print for a house with no way to it?"
+[[phases.understand.points]]
+text = "An input that can cause trouble, for example two roads between the same places or a cheap detour."
+ask = "Which kind of road map could lead a careless program to a wrong price?"
+why = true
+
+[phases.approach]
+reference = '''
+I use Dijkstra's algorithm with a min heap of price and place, starting with price 0 at the bakery.
+I always take the entry with the lowest price.
+From this place I offer a new price to each neighbour, which is its own price plus the road.
+The first price that comes out for a place is final, because prices are never negative, so any other way costs at least as much.
+A search that counts roads would fail, since a way with more roads can be cheaper.
+'''
+[[phases.approach.points]]
+text = "Places are improved from the cheapest one, for example with a min heap, or in repeated rounds."
+ask = "In which order do you work through the places?"
+[[phases.approach.points]]
+text = "From a known place, a better price is offered to each neighbour."
+ask = "What happens to the places around the one that you are working on?"
+[[phases.approach.points]]
+text = "Why the result is right: no price is negative, so a fixed price cannot be beaten later."
+ask = "What makes you sure that no cheaper way is found after you have decided?"
+why = true
+[[phases.approach.points]]
+text = "Why counting roads is not enough: a way with more roads can be cheaper."
+ask = "Why does a search that looks only at the number of roads not solve this?"
+why = true
+
+[phases.code]
+reference = '''
+I add each road to the lists of both its places, and I keep all roads, also two between the same places.
+A place can be in the heap more than once with different prices.
+When an entry comes out for a place that is already done, I skip it.
+I mark a place as done only when it comes out, not when it goes in, because a cheaper way can still appear before that.
+'''
+[[phases.code.points]]
+text = "Each road is stored for both of its places, and double roads do no harm."
+ask = "How does your code store the roads?"
+[[phases.code.points]]
+text = "A worse price never wins: old entries are skipped, or a price is only replaced by a lower one."
+ask = "What do your lines do when one place gets several prices?"
+[[phases.code.points]]
+text = "Why a place is not fixed at its first offer: a cheaper way can still appear later."
+ask = "At which moment is the price of a place final in your code, and why not earlier?"
+why = true
+
+[phases.test]
+reference = '''
+A road of price 10 beside two roads of 3 and 4 must give 7, which finds a search that counts roads.
+A house behind that place with one more road of price 1 must get 8, so the lower price travels on.
+Two roads of 9 and 3 between the same places must give 3.
+A house without a road must give -1.
+'''
+[[phases.test.points]]
+text = "A test where a way with more roads is cheaper than the short one, with the price."
+ask = "Which test shows that the prices matter more than the count of roads?"
+[[phases.test.points]]
+text = "A test with a house that cannot be reached, with -1."
+ask = "What would you test about a house that is cut off, and what must come out?"
+[[phases.test.points]]
+text = "A test with two roads between the same places, or a house behind a detour, with its price."
+ask = "Which harder road map would you build, and which prices must come out?"
+[[phases.test.points]]
+text = "Says which mistake one of the tests would find."
+ask = "Think of one test road map. Which mistake in a program would it catch?"
+why = true
+
+[phases.cost]
+reference = '''
+Each road can put an entry into the heap, and each push or removal costs a logarithm of the heap size.
+All together the time is O((n + m) log n).
+The memory grows with n plus m, for the neighbour lists and the heap.
+Going over all roads again and again, once for every place, would cost n times m, which is much slower.
+'''
+[[phases.cost.points]]
+text = "The time grows with roads and places times a logarithm, because of the heap."
+ask = "How does the running time grow with places and roads, and why?"
+why = true
+[[phases.cost.points]]
+text = "The memory grows with the places and roads that are stored."
+ask = "How much memory does your program need?"
+[[phases.cost.points]]
+text = "Why another way is slower, for example going over all roads once for each place."
+ask = "What would a slower way of finding the prices cost?"
+why = true

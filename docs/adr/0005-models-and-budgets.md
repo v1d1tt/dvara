@@ -116,6 +116,14 @@ Slice 4 built it from the documentation. No real account has tried it yet. An in
 - If no model answers, the interview does not start and does not count.
 - An interview on an own account pays for its questions there too, and so does a source.
 
+### Coding interviews (slice 9)
+
+The judge reads the problem and the code with each answer. So an answer costs more, and it grows with the program.
+
+- **Measured on 2027-01-02** with the judge Gemma: 8 to 18 units for an answer with a program of normal size, and 72.7 for one with 10,000 characters. Two whole short interviews with every follow-up used 98 and 152 units for the answers and 62 for the report.
+- **The code has at most 6,000 characters.** The plan said 20,000. That would cost about 130 units for each answer, and the longest finished program of our 30 problems has 1,900 characters. We calculate about 48 units for 6,000.
+- **Amount:** 525 units, 35 for each of the 15 possible answers. The code comes with at most 9 of them, so the longest programs fit too.
+
 ## The interviews of a team (slice 14)
 
 - **Nothing goes to Google.** The judge for a candidate and a test run is Gemma 4 at Cloudflare, with gpt-oss-120b as the backup. Some companies behind OpenRouter are Google too, so each call there names `google-vertex` and `google-ai-studio` as companies to leave out. This counts for practice on an own account as well. A test reads every call at the place where it leaves the server.

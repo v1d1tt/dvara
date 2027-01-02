@@ -78,6 +78,8 @@ class Asked:
     false_claim: bool = False
     false_sentence: str = ""
     own_work: bool = False
+    # Points that lines of code or the tests show, and no sentence.
+    in_code: Sequence[str] = ()
 
     @property
     def known(self) -> str:
@@ -159,6 +161,8 @@ def _part(number: int, asked: Asked) -> str:
         "The person explained:\n" + _list(asked.explained),
         "The person did not explain:\n" + _list(asked.missing),
     ]
+    if asked.in_code:
+        lines.append("The program shows, without a word of the person:\n" + _list(asked.in_code))
     if asked.false_claim:
         where = f": <answer>{_said(asked.false_sentence)}</answer>" if asked.false_sentence else "."
         lines.append(f"The person said something wrong and did not correct it{where}")
@@ -186,6 +190,11 @@ def prompt(skill: Skill) -> str:
         what = (
             "You explained all points. So never write that something was missing. Say only what "
             "you explained."
+        )
+    if any(one.in_code for one in skill.questions):
+        what += (
+            " About a point that only the program shows, write 'your code', for example 'Your "
+            "code handles an empty list', and never that you explained it."
         )
     better = "Use the reference answer, and put in all points that the person did not explain. The "
     if skill.own_work:

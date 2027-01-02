@@ -1,9 +1,9 @@
 from typing import ClassVar
 
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
-from interviews.models import Interview, Question, Turn
+from interviews.models import CodeSnapshot, Interview, Question, Turn
 
 
 class Report(models.Model):
@@ -85,21 +85,37 @@ class QuestionResult(models.Model):
 
 
 class Evidence(models.Model):
-    """The sentence that shows one point. The quote is a copy of the saved answer, letter by
-    letter. No model writes it."""
+    """What shows one point: a sentence, lines of code or a test result. The quote is a copy of
+    the saved answer or of the saved code, letter by letter. No model writes it."""
 
     result = models.ForeignKey(QuestionResult, on_delete=models.CASCADE, related_name="evidence")
     # The number of the point, from 1: of the main question, or of the harder one.
     point = models.PositiveSmallIntegerField()
     of_harder = models.BooleanField(default=False)
     turn = models.ForeignKey(Turn, on_delete=models.CASCADE, related_name="+")
-    sentence = models.PositiveSmallIntegerField()
-    quote = models.TextField()
+    sentence = models.PositiveSmallIntegerField(null=True)
+    # For lines of code and for a test result: the code at the moment of the answer.
+    snapshot = models.ForeignKey(
+        CodeSnapshot, null=True, on_delete=models.CASCADE, related_name="evidence"
+    )
+    # Empty for a test result.
+    first_line = models.PositiveIntegerField(null=True)
+    last_line = models.PositiveIntegerField(null=True)
+    quote = models.TextField(blank=True)
 
     class Meta:
         constraints: ClassVar = [
             models.UniqueConstraint(
                 fields=["result", "of_harder", "point"], name="one_quote_per_point"
+            ),
+            models.CheckConstraint(
+                condition=Q(sentence__isnull=False, snapshot=None, first_line=None, last_line=None)
+                | Q(sentence=None, snapshot__isnull=False)
+                & (
+                    Q(first_line=None, last_line=None)
+                    | Q(first_line__gte=1, last_line__gte=F("first_line"))
+                ),
+                name="evidence_is_a_sentence_or_code",
             ),
         ]
 

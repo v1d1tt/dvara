@@ -42,8 +42,13 @@ WEAK_SOURCES = (
 
 
 def plain(text: str) -> str:
-    """Simple letters only. Line breaks inside a paragraph do not count, empty lines do."""
-    text = "\n\n".join(" ".join(part.split()) for part in re.split(r"\n\s*\n", text.strip()))
+    """Simple letters only. Line breaks inside a paragraph do not count. Empty lines do, and a
+    line that starts with '- ' stays a line of its own."""
+    parts = re.split(r"(\n\s*\n|\n(?=- ))", text.strip())
+    text = "".join(
+        ("\n" if part == "\n" else "\n\n") if place % 2 else " ".join(part.split())
+        for place, part in enumerate(parts)
+    )
     strange = sorted(set(re.findall(r'[^\x20-\x7e\n]|"', text)))
     if strange:
         raise ValueError(f"has characters that we do not use: {strange}")
@@ -291,6 +296,8 @@ class Names(Strict):
     techniques: dict[str, str]
     skills: dict[str, dict[str, str]]
     phases: dict[str, dict[str, Spoken]]
+    # What the program adds to a phase of a coding problem.
+    facts: dict[str, Point]
 
 
 # Files

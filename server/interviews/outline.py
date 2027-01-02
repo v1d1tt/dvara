@@ -6,9 +6,9 @@ from collections.abc import Collection, Sequence
 from django.db.models import Max, Q
 
 from accounts.models import Person
-from content.library import cards, field_of, fields, names
+from content.library import cards, field_of, fields, names, problems
 from content.schema import Card
-from interviews.models import Interview, Question
+from interviews.models import CodingTask, Interview, Question
 
 
 def topics_of(chosen_fields: Collection[str]) -> list[str]:
@@ -71,3 +71,56 @@ def main_question(interview: Interview, position: int, topic: str) -> Question:
         harder=card.harder.model_dump(),
         easier=card.easier.model_dump(),
     )
+
+
+CODING = "coding."
+
+
+def choose_problem(length: str, last_used: dict[str, int], level: str = "") -> str:
+    """A problem that the person did not have, and of their level if there is one. When all were
+    used, the oldest one."""
+    fits = [name for name, problem in problems().items() if problem.text.size == length]
+    random.shuffle(fits)
+    return min(
+        fits,
+        key=lambda name: (
+            last_used.get(CODING + name, 0),
+            bool(level) and problems()[name].text.level != level,
+        ),
+    )
+
+
+# The phase gets its fact first: a follow-up about a test result goes before all others.
+FACT_OF = {"code": "visible", "test": "hidden"}
+
+
+def phases_of(interview: Interview, name: str) -> tuple[CodingTask, list[Question]]:
+    """A coding problem with its five questions, as copies."""
+    problem = problems()[name]
+    text = problem.text
+    task = CodingTask(
+        interview=interview,
+        text=text.model_dump(include={"title", "statement", "input", "output", "limits"}),
+        tests=[case.model_dump(exclude={"note"}) for case in problem.cases],
+        starters=problem.starters,
+    )
+    questions = []
+    for position, (phase, question) in enumerate(names().phases["coding"].items(), 1):
+        one = getattr(text.phases, phase)
+        points = [point.model_dump() for point in one.points]
+        if fact := FACT_OF.get(phase):
+            points.insert(0, names().facts[fact].model_dump() | {"fact": fact})
+        questions.append(
+            Question(
+                interview=interview,
+                position=position,
+                type="coding",
+                topic=CODING + name,
+                skill=names().skills["coding"][phase],
+                phase=phase,
+                text=question,
+                reference=one.reference,
+                points=points,
+            )
+        )
+    return task, questions

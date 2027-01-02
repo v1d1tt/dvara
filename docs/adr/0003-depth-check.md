@@ -91,6 +91,17 @@ Nobody has a model answer for 'What did you build yourself?'. So three things ar
 
 **Tested** on 2027-01-02 with 10 answers that we wrote, 40 points together. We marked them by hand first. Gemini gave the same mark for 39 of 40 points, and Gemma for 36. All 4 differences of Gemma were too kind. Both were right about a false claim in all 10 answers. An answer with an order in it got no point. 10 answers are a small test, and we wrote both the answers and the marks.
 
+## Questions about code (slice 9)
+
+In a coding interview the judge also gets the problem and the code, with line numbers and in blocks. Four things are different:
+
+- **A test result is a fact, not a judgement.** 'All visible tests pass' is a point, and only the program decides it. The judge never sees this point.
+- **Lines can show a point, but never a why.** In the phase 'code' the judge can name a sentence or a block. The server turns the block into line numbers, so no model can name a line that does not exist. A why point needs words.
+- **Comments never reach a judge.** The server cuts them out first. In a test, Gemma read 'the left edge never moves back' in a comment and believed it. The line next to it did the opposite.
+- The judge can say where a missing point belongs. Then the next question starts with 'Look at lines 5 to 13 of your code.' The server leaves this out when the code changed after the answer.
+
+**Tested** on 2027-01-02 with 19 answers that we wrote for one problem, 53 marks together. After four changes of the text both judges were right in all 53. We changed the text with these same answers, so the number is too good. The other 5 problems were not used for a change: each with its solution, its wrong program and its empty start. Both judges found every point that lines can show in the 5 solutions, and nothing in the 5 empty ones. In the wrong programs Gemini found each mistake that belongs to a point. Gemma accepted the wrong lines in 2 of 5. The test results catch these programs.
+
 ## Consequences
 
 - A person can read why an answer is partial: the page shows the points and the sentence for each one.

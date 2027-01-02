@@ -214,7 +214,7 @@ These are start values. The slice that builds the page shows a picture of it in 
 - **Second follow-up:** a new slip takes the place of the first one. The card shows the sentence that the new question is about.
 - **Long answer:** the card keeps its size and the answer scrolls inside it. The newest sentence is always visible.
 - **Correct a word:** a click on an own sentence opens it as a text field in the same place.
-- **Coding and system design (from 768 px):** the question card moves to the left, about 360 px wide. The editor or the drawing board is a white sheet on the right. The output is below the editor.
+- **System design (from 768 px):** as in the coding room below, with the drawing board in the white sheet.
 - **Recruiter pages:** the same colours, type and buttons, in a column of up to 1,080 px. Lists and tables are white sheets with thin lines, and each row is at least 44 px high. The colour of a skill shows only in the head of its card and in the name cell of a table.
 - **Closed AI scores:** a closed card with the sentence 'The AI scores open after you send your rating.'
 - **Flags:** a plain row with the time and one sentence. No red and no warning sign, because a flag is a fact.
@@ -241,6 +241,17 @@ Slice 3 built it. ![The room on a computer and on a phone](docs/design/room.png)
 - The whole first answer stays visible above the slip, because typed answers are short.
 - The tab of a done question opens its answers below the card.
 - The bar shows the time that is left. It stands still when one question has used 5 minutes.
+
+### The coding room
+
+Slice 9 built it. ![The coding room with the problem's tests, and the report with the code](docs/design/coding-room.png)
+
+- From 768 px the question card stands on the left, 280 to 360 px wide. The white sheet on the right has two tabs, 'Problem' and 'Code'. Below 768 px the sheet stands below the card, and the page says before the start that the window is narrow.
+- The phase chooses the tab that is in front. The person can change it at any time, and can always write and always speak.
+- Order in the sheet: language, editor, one line on what is different, 'Run the visible tests', the results, own input, all differences. 'Run the visible tests' is a light button, because 'Send answer' is the only main one.
+- The code has only the colours of the page: text, the main blue for the words of the language, numbers and texts, and soft text for comments.
+- A result is a sentence, 'Test 2 did not pass', with no red and no green. The first test that did not pass is open.
+- In the report the code stands below its answer, on a soft ground. Lines that show a point have the same colour and line as a sentence.
 
 ### The first page and the question for visitors
 
@@ -292,6 +303,7 @@ Slice 14 built them. ![The consent page, the window that ends an interview, and 
 
 - The head is 54 px high: name, five dots, 'n of 5'. The whole head is one button that opens and closes the card.
 - 'Not asked' has no dots, only the words. A score of 0 has five empty dots and '0 of 5'.
+- In a coding interview the last test results stand below the score of 'Code', in small text, also while the card is closed. When a test failed, the line starts with 'Your program is not right yet.' in medium weight.
 - The open card holds a white sheet with two sides. The front shows the reason, the quotes and the question 'What did you leave out?'. The back shows what was missing, a better answer and one next step. 'Practise this card' comes with the drills.
 - 'Turn the card back' stands at the top of the back side, because that side can be long.
 - **A quote** is a button. It leads to its sentence in the text below, and the back button leads to the quote again.

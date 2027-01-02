@@ -34,7 +34,7 @@ markers = ["limits: uses the real limits of the live site"]
 
 [tool.mypy]
 strict = true
-exclude = ["^tests/examples/"]
+exclude = ["^tests/examples/", "^content/problems/"]
 plugins = ["mypy_django_plugin.main"]
 
 [[tool.mypy.overrides]]
@@ -50,12 +50,13 @@ django_settings_module = "config.settings"
 
 [tool.ruff]
 line-length = 100
-extend-exclude = ["*/migrations/*", "tests/examples"]
+extend-exclude = ["*/migrations/*", "tests/examples", "content/problems"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "DJ", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
+"content/programs.py" = ["S603"] # It runs the programs of our own problems.
 "tests/*" = ["S101", "S105", "S106", "S603"]
 "tests/test_content.py" = ["E501"] # One planted fault is one line.
 "tests/test_interviews.py" = ["S608"] # The names of the tables are ours.

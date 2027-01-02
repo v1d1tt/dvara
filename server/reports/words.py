@@ -3,8 +3,9 @@
 from collections.abc import Callable
 
 from ai.writer import Asked, Skill, Written
+from interviews.coding import problem_text
 from interviews.hide import Seen
-from interviews.models import Turn
+from interviews.models import Question, Turn
 from interviews.rules import OWN_WORK
 from reports.models import QuestionResult, SkillResult
 
@@ -31,15 +32,17 @@ def _with_a_score(skill: SkillResult) -> list[QuestionResult]:
 
 def _asked(result: QuestionResult, seen: Callable[[str], Seen]) -> Asked:
     main = result.question
-    shown = set(result.evidence.filter(of_harder=False).values_list("point", flat=True))
+    evidence = result.evidence.filter(of_harder=False)
+    shown = set(evidence.values_list("point", flat=True))
+    said = set(evidence.filter(sentence__isnull=False).values_list("point", flat=True))
     turns = Turn.objects.filter(
         interview=main.interview_id, question__position=main.position, judged=True
     )
     false = result.false_turn
     return Asked(
         question=main.text,
-        reference=main.reference,
-        explained=[one["text"] for n, one in enumerate(main.points, 1) if n in shown],
+        reference=_reference(main),
+        explained=[one["text"] for n, one in enumerate(main.points, 1) if n in said],
         missing=[one["text"] for n, one in enumerate(main.points, 1) if n not in shown],
         talk=[
             (turn.question.text, seen(turn.answer).text)
@@ -50,4 +53,13 @@ def _asked(result: QuestionResult, seen: Callable[[str], Seen]) -> Asked:
         if false and false.false_sentence
         else "",
         own_work=main.type in OWN_WORK,
+        in_code=[one["text"] for n, one in enumerate(main.points, 1) if n in shown - said],
     )
+
+
+def _reference(main: Question) -> str:
+    """The question of a coding phase is the same for each problem. So the problem comes too."""
+    if main.type != "coding":
+        return main.reference
+    problem = problem_text(main.interview.task)
+    return f"The coding problem: {problem}\n\nAbout this question: {main.reference}"

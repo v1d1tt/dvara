@@ -22,10 +22,13 @@ OUTLINE = ["os.deadlock", "dsa.hash-map", "dsa.big-o", "dsa.recursion", "dsa.bin
 
 
 class Room:
-    def __init__(self, person: Person, length: str = "short", start: bool = True) -> None:
+    def __init__(
+        self, person: Person, length: str = "short", start: bool = True, type: str = "concepts"
+    ) -> None:
         self.person = person
         self.client: Client = browser(person)
-        body = {"key": str(uuid4()), "type": "concepts", "length": length, "fields": ["os", "dsa"]}
+        fields = ["os", "dsa"] if type == "concepts" else []
+        body = {"key": str(uuid4()), "type": type, "length": length, "fields": fields}
         made = self.client.post("/api/interviews", body, "application/json")
         assert made.status_code == 200, made.content
         self.state: dict[str, Any] = made.json()

@@ -3,6 +3,7 @@
 uv run python -m content.check                     the form of all files, about 1 second
 uv run python -m content.check cards/os            only these files or folders
 uv run python -m content.check --links cards/os    also opens each source
+uv run python -m content.check --run problems      also compiles and runs the programs
 """
 
 import argparse
@@ -18,6 +19,7 @@ from pathlib import Path
 import httpx
 from pydantic import ValidationError
 
+from content.programs import faults_of_programs
 from content.schema import (
     Brief,
     Card,
@@ -300,7 +302,9 @@ def open_link(url: str) -> str:
         return type(error).__name__
 
 
-def find_faults(root: Path, paths: Sequence[str] = (), links: bool = False) -> list[str]:
+def find_faults(
+    root: Path, paths: Sequence[str] = (), links: bool = False, run: bool = False
+) -> list[str]:
     """Checks the chosen files, or all files without a choice."""
     check = Check(root)
     chosen = [(root / path).resolve() for path in paths] or [root.resolve()]
@@ -329,6 +333,13 @@ def find_faults(root: Path, paths: Sequence[str] = (), links: bool = False) -> l
     check.no_twins(cards)
     if links:
         check.links(cards)
+    if run:
+        with ThreadPoolExecutor(4) as pool:
+            folders = files["problems"]
+            for path, found in zip(
+                folders, pool.map(lambda path: list(faults_of_programs(path)), folders), strict=True
+            ):
+                check.faults += [f"{path.relative_to(root)}/{line}" for line in found]
     return check.faults
 
 
@@ -339,8 +350,9 @@ def main() -> int:
     parser.add_argument("paths", nargs="*", help="files or folders inside the content folder")
     parser.add_argument("--root", type=Path, default=Path(__file__).parent)
     parser.add_argument("--links", action="store_true", help="open each source")
+    parser.add_argument("--run", action="store_true", help="compile and run the programs")
     args = parser.parse_args()
-    faults = find_faults(args.root, args.paths, args.links)
+    faults = find_faults(args.root, args.paths, args.links, args.run)
     for line in faults:
         print("FAULT", line)
     print(f"{len(faults)} faults" if faults else "no faults")

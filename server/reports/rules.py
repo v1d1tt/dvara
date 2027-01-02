@@ -7,7 +7,17 @@ from typing import Literal
 from interviews.rules import Depth
 
 # Why a question has its number. The page has a sentence for each one.
-type Basis = Literal["no_answer", "off_topic", "on_topic", "less_than_half", "half", "most", "all"]
+type Basis = Literal[
+    "no_answer",
+    "off_topic",
+    "on_topic",
+    "less_than_half",
+    "half",
+    "most",
+    "all",
+    "most_points",
+    "all_points",
+]
 type NoScore = Literal["", "not_asked", "not_answered", "not_judged"]
 
 SCORES: dict[Basis, int] = {
@@ -18,6 +28,9 @@ SCORES: dict[Basis, int] = {
     "half": 3,
     "most": 4,
     "all": 5,
+    # A phase of a coding problem has no harder question.
+    "most_points": 4,
+    "all_points": 5,
 }
 
 
@@ -45,15 +58,17 @@ class Scored:
     false_answer: int | None
 
 
-def score_question(answers: Sequence[Judged], points: int, why: Collection[int]) -> Scored:
+def score_question(
+    answers: Sequence[Judged], points: int, why: Collection[int], has_harder: bool = True
+) -> Scored:
     """The score of a main question. `answers` holds its answer and those to its follow-ups."""
-    basis = _basis(answers, points, why)
+    basis = _basis(answers, points, why, has_harder)
     false_answer = _false_claim_that_stays(answers)
     lost = 0 if false_answer is None else 1
     return Scored(max(0, SCORES[basis] - lost), basis, false_answer)
 
 
-def _basis(answers: Sequence[Judged], points: int, why: Collection[int]) -> Basis:
+def _basis(answers: Sequence[Judged], points: int, why: Collection[int], has_harder: bool) -> Basis:
     shown = {point for one in answers if one.kind != "harder" for point in one.shown}
     if not shown:
         said = [one for one in answers if one.answered]
@@ -64,6 +79,8 @@ def _basis(answers: Sequence[Judged], points: int, why: Collection[int]) -> Basi
         return "less_than_half"
     if 4 * len(shown) < 3 * points or not shown & set(why):
         return "half"
+    if not has_harder:
+        return "all_points" if len(shown) == points else "most_points"
     harder = any(one.kind == "harder" and one.depth in ("partial", "deep") for one in answers)
     return "all" if len(shown) == points and harder else "most"
 

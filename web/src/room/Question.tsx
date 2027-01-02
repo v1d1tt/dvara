@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import {
   Dialog,
   DialogTrigger,
@@ -23,7 +23,10 @@ import { AnswerField, problemWith } from './AnswerField'
 import { Bar } from './Around'
 import type { Interview, Turn } from './calls'
 import { minutes, secondsLeft } from './clock'
-import { type Draft, signalsOf } from './draft'
+import * as coding from './coding/room.css'
+import type { useDesk } from './coding/useDesk'
+import { Workspace } from './coding/Workspace'
+import { type Draft, pasted, signalsOf } from './draft'
 import type { Guest } from './guest'
 import type { RoomNow, SendToRoom } from './machine'
 import * as css from './Room.css'
@@ -41,11 +44,13 @@ type Props = {
   change: (next: (draft: Draft) => Draft) => void
   voice: VoiceName
   guest?: Guest | undefined
+  /** Only in a coding interview. */
+  desk: ReturnType<typeof useDesk>
 }
 
 /** The stack of cards with the open question, and the buttons below it. */
 export function Question(props: Props) {
-  const { now, send, interview, open, draft, change, voice, guest } = props
+  const { now, send, interview, open, draft, change, voice, guest, desk } = props
   const { skills } = interview
   const place = `Question ${open.position} of ${skills.length}`
   useTitle(place)
@@ -57,12 +62,19 @@ export function Question(props: Props) {
   const turn = turnOf(now)
   const isStuck = now.matches({ interview: 'failed' }) || now.matches({ interview: 'offline' })
 
-  function answer(text: string | null) {
-    if (!draft || !isListening) return
+  const isPreparing = desk?.[1].isPreparing === true
+
+  async function answer(text: string | null) {
+    if (!draft || !isListening || isPreparing) return
     if (text !== null && problemWith(text)) {
       setSent(open.number)
       // In an interview by voice, the space key must stay a key of the room.
       if (turn === 'types') field.current?.focus()
+      send({ type: 'GO_ON' })
+      return
+    }
+    // The answer brings the code and its test results with it.
+    if (desk && !(await desk[0].prepare(open.phase, text === null))) {
       send({ type: 'GO_ON' })
       return
     }
@@ -93,60 +105,83 @@ export function Question(props: Props) {
         </span>
         <End
           isOff={!isListening && !now.matches({ interview: 'failed' })}
-          end={() => send({ type: 'END' })}
+          end={async () => {
+            await desk?.[0].save()
+            send({ type: 'END' })
+          }}
           guest={guest}
         />
       </Bar>
-      <main className={css.stack}>
-        <Next interview={interview} position={open.position} />
-        <section
-          ref={card}
-          className={`${css.card} ${pairOf(skills, open.skill)}`}
-          aria-label={`${place}, ${open.skill}`}
-        >
-          {turn === 'speaks' && <div className={css.washFromTop} />}
-          {turn === 'listens' && <div className={css.washFromBelow} />}
-          <div className={css.head}>
-            <h1 className={css.skill}>{open.skill}</h1>
-            <span className={css.place}>{place}</span>
-          </div>
-          {before.length > 0 && <Before key={`before ${open.number}`} turns={before} />}
-          <div key={open.number} className={before.length > 0 ? css.slip : css.ask}>
-            <div id={id}>
-              {open.bridge && <p className={css.bridge}>{open.bridge}</p>}
-              <p className={css.question}>{open.question}</p>
+      <main className={desk ? coding.main : css.stack}>
+        <Beside is={desk !== null}>
+          <Next interview={interview} position={open.position} />
+          <section
+            ref={card}
+            className={`${css.card} ${pairOf(skills, open.skill)}`}
+            aria-label={`${place}, ${open.skill}`}
+          >
+            {turn === 'speaks' && <div className={css.washFromTop} />}
+            {turn === 'listens' && <div className={css.washFromBelow} />}
+            <div className={css.head}>
+              <h1 className={css.skill}>{open.skill}</h1>
+              <span className={css.place}>{place}</span>
             </div>
-            <div role="status">{open.hint && <p className={css.small}>Hint: {open.hint}</p>}</div>
-            {open.answered ? (
-              <Said turn={open} />
-            ) : (
-              draft && (
-                <AnswerField
-                  ref={field}
-                  draft={draft}
-                  change={change}
-                  describedBy={id}
-                  isReadOnly={!isListening && !now.matches({ interview: 'offline' })}
-                  wasSent={wasSent === open.number}
-                  send={end}
-                  isSpoken={turn !== 'types'}
-                  firstOpen={now.context.pieces.find(({ text }) => text === null)?.number}
-                />
-              )
-            )}
-          </div>
-        </section>
-        <Done interview={interview} position={open.position} />
+            {before.length > 0 && <Before key={`before ${open.number}`} turns={before} />}
+            <div key={open.number} className={before.length > 0 ? css.slip : css.ask}>
+              <div id={id}>
+                {open.bridge && <p className={css.bridge}>{open.bridge}</p>}
+                <p className={css.question}>{open.question}</p>
+              </div>
+              <div role="status">{open.hint && <p className={css.small}>Hint: {open.hint}</p>}</div>
+              {open.answered ? (
+                <Said turn={open} />
+              ) : (
+                draft && (
+                  <AnswerField
+                    ref={field}
+                    draft={draft}
+                    change={change}
+                    describedBy={id}
+                    isReadOnly={
+                      isPreparing || (!isListening && !now.matches({ interview: 'offline' }))
+                    }
+                    wasSent={wasSent === open.number}
+                    send={end}
+                    isSpoken={turn !== 'types'}
+                    firstOpen={now.context.pieces.find(({ text }) => text === null)?.number}
+                  />
+                )
+              )}
+            </div>
+          </section>
+          <Done interview={interview} position={open.position} />
+        </Beside>
+        {desk && (
+          <Workspace
+            desk={desk[0]}
+            state={desk[1]}
+            open={open}
+            onPaste={(characters) => change((old) => pasted(old, characters))}
+          />
+        )}
       </main>
       <footer className={css.foot}>
-        <div className={css.footRow}>
+        <div className={desk ? coding.footRow : css.footRow}>
           <div className={css.state}>
-            <p role="status">{stateLine(now, left)}</p>
+            <p role="status">
+              {isPreparing
+                ? 'Your tests run first. Then your answer goes.'
+                : deskLine(desk) || stateLine(now, left)}
+            </p>
             {turn === 'speaks' && <p>The interviewer speaks.</p>}
           </div>
           {isStuck ? (
             <Button look="main" onPress={() => send({ type: 'TRY_AGAIN' })}>
               Try again
+            </Button>
+          ) : isPreparing ? (
+            <Button look="main" onPress={() => desk?.[0].sendWithoutTests()}>
+              Send without the tests
             </Button>
           ) : turn === 'asks' ? (
             <>
@@ -206,6 +241,22 @@ export function Question(props: Props) {
       </footer>
     </div>
   )
+}
+
+/** In a coding interview the cards stand at the left of the code. */
+const Beside = ({ is, children }: { is: boolean; children: ReactNode }) =>
+  is ? <div className={coding.cards}>{children}</div> : children
+
+/** Why an answer cannot go yet. */
+function deskLine(desk: Props['desk']): string {
+  switch (desk?.[1].saved) {
+    case 'other':
+      return 'Choose first which code you want to go on with.'
+    case 'long':
+      return 'Your code is too long to be saved. Make it shorter before you send an answer.'
+    default:
+      return ''
+  }
 }
 
 /** Who does what in an interview by voice. */
