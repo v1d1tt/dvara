@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { api, dataOf } from '../api/client'
+import { Area, Choice } from '../ui/Area'
 import { Button } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
 import { Field } from '../ui/Field'
@@ -9,7 +10,6 @@ import { Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
 import { pairs } from '../ui/pairs.css'
 import { Conflict } from './Conflict'
-import { Area, Choice } from './fields'
 import {
   countOf,
   draftOf,

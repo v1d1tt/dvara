@@ -12,8 +12,8 @@ export function PrivacyPage() {
       <Sheet title="The short form">
         <ul className={css.list}>
           <li>
-            We save your name, your email address, your teams and your practice interviews. We show
-            no ads and sell nothing.
+            We save your name, your email address, your teams, your setup and your practice
+            interviews. We show no ads and sell nothing.
           </li>
           <li>We do not track you. There is no analytics tool on this site.</li>
           <li>You can delete your account in the settings, at any time and without asking.</li>
@@ -28,7 +28,7 @@ export function PrivacyPage() {
           <li>
             <strong>Your ways to sign in:</strong> the number of your GitHub or Google account, and
             its name or email address. We never get your password. We throw away the key that GitHub
-            or Google gives us, and we do not read your repos, contacts or files.
+            or Google gives us, and we do not use it to read your repos, contacts or files.
           </li>
           <li>
             <strong>Your sign-ins:</strong> a random number for each browser. It ends after 14 days
@@ -42,6 +42,15 @@ export function PrivacyPage() {
             <strong>Openings of your teams:</strong> the title, the job description, the contact
             line, what happens next, the guide of the interview, and who saved it last. An opening
             stays until the owner deletes it or the team.
+          </li>
+          <li>
+            <strong>Your setup,</strong> if you fill it in: facts about your work, each with its
+            project, the short piece of your CV, code or job description that it comes from, and for
+            code also the lines around it. Also the name, the commit and the file names of each
+            repo, and your plan: the day of the interview, the level and the minutes for each day.
+            We do not save the text of your CV, the job description or your files. Your browser
+            reads the PDF, and it never comes to us. All of it stays until you delete it on the
+            setup page.
           </li>
           <li>
             <strong>Your interviews:</strong> the questions, your answers, the hints, the times, and
@@ -62,11 +71,11 @@ export function PrivacyPage() {
             OpenRouter gives us, encrypted, and its last 4 characters. A page shows only these 4.
           </li>
           <li>
-            <strong>Your starts:</strong> that you started an interview or asked for a drafted guide
-            today, with a fingerprint of your email address, to count the free ones of the day. For
-            a drafted guide there is also a fingerprint of the team. When the own account of a team
-            pays, we save only that one. We also count your calls in each minute. Both go away
-            within 24 hours after the end of the day.
+            <strong>Your starts:</strong> that you started an interview, let us find facts in a text
+            or asked for a drafted guide today, with a fingerprint of your email address, to count
+            the free ones of the day. For a drafted guide there is also a fingerprint of the team.
+            When the own account of a team pays, we save only that one. We also count your calls in
+            each minute. Both go away within 24 hours after the end of the day.
           </li>
         </ul>
       </Sheet>
@@ -143,6 +152,14 @@ export function PrivacyPage() {
             it speaks.
           </li>
           <li>
+            <strong>For your setup,</strong> Cloudflare Workers AI gets the text of your CV, the job
+            description and the files that you choose, once, to find the facts. Before an interview
+            about your own work it gets some of these facts and lines of your code again, to write
+            the questions. With your own account, OpenRouter gets them in its place. Google never
+            gets them. But a question can name your project or a file, and with Google switched on,
+            Google gets this question with your answer.
+          </li>
+          <li>
             <strong>For a drafted guide,</strong> Cloudflare Workers AI gets the title, the job
             description and the wishes of the opening. With an own account of the team, OpenRouter
             gets them in its place. Google never gets them. So do not write names of people or
@@ -163,6 +180,10 @@ export function PrivacyPage() {
             and of the sign-in.
           </li>
           <li>GitHub or Google know that you signed in to Dvara.</li>
+          <li>
+            If you add a repo, your browser reads it from GitHub, without an account. GitHub sees
+            your IP address and the name of the repo then.
+          </li>
           <li>
             If you choose the voice Delia or Aditya, your browser loads its files from Hugging Face,
             in most cases only once. Hugging Face sees your IP address then.
@@ -185,6 +206,10 @@ export function PrivacyPage() {
       <Sheet title="When you delete something">
         <p>You can delete each interview on the page 'Practise'. It goes away at once.</p>
         <p>
+          You can delete your CV, each repo, the job and each fact on the setup page. They go away
+          at once. Questions that were made from them stay with their interview until you delete it.
+        </p>
+        <p>
           If you remove your own account at OpenRouter in the settings, we delete the key at once.
           At OpenRouter the key stays until you delete it there.
         </p>
@@ -195,8 +220,8 @@ export function PrivacyPage() {
         </p>
         <p>
           One thing stays a little longer in both cases: that somebody with this fingerprint started
-          an interview or asked for a drafted guide today. Else a new account would start a new day.
-          It goes away within 24 hours after the end of the day.
+          an interview, let us find facts or asked for a drafted guide today. Else a new account
+          would start a new day. It goes away within 24 hours after the end of the day.
         </p>
         <p>
           Two kinds of technical copies can hold it a little longer. The database can go back up to

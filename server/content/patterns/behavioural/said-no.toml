@@ -1,0 +1,37 @@
+title = "When you said no"
+skill = "reasons"
+level = "internship"
+question = "Tell me about a time when you said no to an idea or to more work. Why did you say it?"
+about = "Which idea or which extra work did you say no to at that time, and why?"
+reference = '''
+A strong answer names what somebody wanted and why it sounded good to them.
+It gives the reason for the no, with what would have suffered otherwise.
+It describes how the person said it and what they offered in its place, and how the other side took it.
+'''
+[[points]]
+text = "Names what the person said no to."
+ask = "What did somebody want from you?"
+[[points]]
+text = "Gives the reason, and what would have suffered without the no."
+ask = "What would have gone wrong if you had said yes?"
+why = true
+[[points]]
+text = "Describes how the person said it, or what they offered in its place."
+ask = "What exactly did you say to them?"
+[[points]]
+text = "Says what happened after that."
+ask = "How did the other person take it, and what happened then?"
+
+[harder]
+question = "When did you say yes and should have said no? What was different in that situation?"
+reference = '''
+A strong answer tells of a second real case and its price. It compares both situations and names what made the no harder that time, for example the person who asked or the wish to be liked.
+'''
+points = [
+  "Tells of a real case with a yes that was wrong, and its price.",
+  "Explains what made it harder to say no that time.",
+]
+
+[easier]
+question = "When did you last have more to do than you could do? What came on top?"
+points = [1]

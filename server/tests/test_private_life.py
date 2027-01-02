@@ -2,7 +2,7 @@
 
 import pytest
 
-from hiring.private_life import about
+from ai.private_life import about
 
 PRIVATE = [
     ("age", "How old are you?"),

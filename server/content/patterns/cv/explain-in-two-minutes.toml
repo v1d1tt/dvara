@@ -1,0 +1,37 @@
+title = "Two minutes about the project"
+skill = "own-part"
+level = "internship"
+fits = "Any project of the person."
+question = "Imagine I have never seen {project}. What problem does it solve, and what did you do in it?"
+reference = '''
+A strong answer starts with the people who have the problem and with the problem itself, in plain words.
+It then says in a few sentences how the project solves it, and names the main parts.
+It makes the person's own work clear, and ends with something that does not work well yet.
+'''
+[[points]]
+text = "Names the problem and the people who have it."
+ask = "Who has the problem that {project} solves?"
+[[points]]
+text = "Describes the main parts of the project and how they work together."
+ask = "Which main parts does {project} have, and how do they talk to each other?"
+[[points]]
+text = "Says which work in it was the person's own."
+ask = "What in it is your own work?"
+[[points]]
+text = "Names a limit of the project, and why the limit is there."
+ask = "What can {project} not do well today, and what is the reason?"
+why = true
+
+[harder]
+question = "A friend says that a simple spreadsheet solves the same problem as {project}. What do you answer?"
+reference = '''
+A strong answer takes the question seriously. It says for which users the spreadsheet is really enough. It then names one concrete thing that the project does and a spreadsheet cannot do, and explains why this matters to the users.
+'''
+points = [
+  "Says in which case the simple way is really enough.",
+  "Names one concrete thing that only the project does, and why it matters to its users.",
+]
+
+[easier]
+question = "What do you see when you open {project}, and what can you do there?"
+points = [1, 2]

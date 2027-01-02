@@ -4,12 +4,12 @@ import { type FormEvent, useState } from 'react'
 import { PersonOnly } from '../account/Gate'
 import { api, dataOf, Problem } from '../api/client'
 import type { components } from '../api/schema'
+import { Area } from '../ui/Area'
 import { Button } from '../ui/Button'
 import { Check, Field } from '../ui/Field'
 import { Loaded, Wrong } from '../ui/Loaded'
 import { PageTitle, Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
-import { Area } from './fields'
 import { openingsQuery } from './queries'
 
 type Openings = components['schemas']['Openings']

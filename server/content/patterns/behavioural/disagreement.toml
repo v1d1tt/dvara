@@ -1,0 +1,37 @@
+title = "Another opinion in the team"
+skill = "reasons"
+level = "internship"
+question = "Tell me about a time when you and another person wanted to solve a problem in different ways. What happened?"
+reference = '''
+A strong answer describes both ways fairly, so that the other one also sounds reasonable.
+It gives the person's own reasons, and says what they did to understand the other side.
+It tells how the two decided in the end, and what came out of it.
+'''
+[[points]]
+text = "Describes both ways to solve the problem."
+ask = "What did you want to do, and what did the other person want?"
+[[points]]
+text = "Gives the person's own reasons for their way."
+ask = "Why did you believe in your way?"
+why = true
+[[points]]
+text = "Says something good about the way of the other person."
+ask = "What was good about the idea of the other person?"
+why = true
+[[points]]
+text = "Says how they decided, and what came out of it."
+ask = "How did you two decide in the end?"
+
+[harder]
+question = "What would have changed your mind in that discussion?"
+reference = '''
+A strong answer names a concrete fact, a test or a number that would have shown that the other way was better. It says whether the person looked for it at that time, and if not, why.
+'''
+points = [
+  "Names a concrete fact or test that would have changed the person's mind.",
+  "Says honestly whether the person looked for it at that time.",
+]
+
+[easier]
+question = "With whom did you last work on something together, and who decided what to do?"
+points = [1]

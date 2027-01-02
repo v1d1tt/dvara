@@ -11,7 +11,7 @@ const voices = 'https://huggingface.co/gradium/phonon-voices'
 export function LicencesPage() {
   return (
     <>
-      <PageTitle note="Dvara's interviewer speaks with open software. These are its parts and their licences.">
+      <PageTitle note="Dvara uses open software in your browser. These are the parts with their own licences.">
         Licences
       </PageTitle>
       <Sheet title="The voice">
@@ -35,6 +35,11 @@ export function LicencesPage() {
         </ul>
         <p>
           We did not change them. Your browser loads the model and the voices from Hugging Face.
+        </p>
+      </Sheet>
+      <Sheet title="Your CV as a PDF">
+        <p>
+          pdf.js reads a PDF in your browser, by Mozilla. Apache License 2.0. We did not change it.
         </p>
       </Sheet>
       <Sheet title="The full texts">

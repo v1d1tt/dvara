@@ -1,0 +1,38 @@
+title = "When you changed your mind"
+skill = "learned"
+level = "internship"
+question = "Tell me about a technical opinion that you had and do not have any more. What changed it?"
+about = "Which opinion did you have before this work and do not have any more, and what changed it?"
+reference = '''
+A strong answer names the old opinion and why it made sense at that time.
+It tells of the moment or the work that did not fit to it.
+It says what the person thinks today, and for which cases the old opinion is still right.
+'''
+[[points]]
+text = "Names the old opinion and why it made sense to the person."
+ask = "What did you think before, and why?"
+[[points]]
+text = "Tells what happened that did not fit to the old opinion."
+ask = "What did you see or do that changed it?"
+[[points]]
+text = "Says what the person thinks today, with a reason."
+ask = "What do you think today, and why?"
+why = true
+[[points]]
+text = "Names a case in which the old opinion is still right."
+ask = "In which case was your old opinion right after all?"
+why = true
+
+[harder]
+question = "Which opinion of yours about technology could be wrong today, and how would you find out?"
+reference = '''
+A strong answer names a real opinion and takes the doubt seriously. It describes a small test or a person to ask, and says which result would show that the opinion is wrong.
+'''
+points = [
+  "Names a real opinion that the person is not fully sure about.",
+  "Describes how to find out, and which result would show that it is wrong.",
+]
+
+[easier]
+question = "Which tool or language did you not like at first and like now?"
+points = [1, 2]

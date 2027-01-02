@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useEffect, useState } from 'react'
 import { api } from '../api/client'
+import { Area } from '../ui/Area'
 import { Button } from '../ui/Button'
 import { Check, Field } from '../ui/Field'
 import { Wrong } from '../ui/Loaded'
 import { Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
 import { Conflict } from './Conflict'
-import { Area } from './fields'
 import { type Opening, openingQuery, openingsQuery, savedOf } from './queries'
 
 const textsOf = (opening: Opening) => ({

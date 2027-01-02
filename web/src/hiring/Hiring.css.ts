@@ -5,13 +5,6 @@ import { vars } from '../ui/theme.css'
 
 const phone = '(max-width: 620px)'
 
-export const area = style([
-  input,
-  { padding: '10px 12px', resize: 'vertical', fieldSizing: 'content', minHeight: 44 },
-])
-
-export const select = style([input, { width: 'auto', minWidth: '12rem', maxWidth: '100%' }])
-
 export const minutes = style([input, { width: '6rem', fontVariantNumeric: 'tabular-nums' }])
 
 /** A focused part stays above the bar at the lower edge. */

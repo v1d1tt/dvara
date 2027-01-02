@@ -130,7 +130,7 @@ class Check:
         if pattern.skill not in self.names.skills.get(group, {}):
             self.fault(where, f"skill: '{pattern.skill}' is not a skill of '{group}' in names.toml")
         questions = [pattern.question, pattern.harder.question, pattern.easier.question]
-        questions += asks(pattern.points)
+        questions += asks(pattern.points) + ([pattern.about] if pattern.about else [])
         self.once(where, "questions", questions)
         if group == "cv":
             used = {slot for question in questions for slot in re.findall(r"\{(\w*)\}", question)}

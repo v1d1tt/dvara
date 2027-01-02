@@ -139,9 +139,16 @@ A call that does not fit the state changes nothing. It gets 409 with the current
 | Route | Who | Input | Limit | Slice |
 |---|---|---|---|---|
 | GET /api/practice/profile | person | - | read | 7 |
-| PUT /api/practice/profile | person | CV text, job description, date, level, minutes | ai | 7 |
-| POST /api/practice/repos | person | name, commit, files | ai | 7 |
+| PUT /api/practice/plan | person | interview date, level, minutes per day | write | 7 |
+| PUT /api/practice/cv | person | the text of the CV, at most 20,000 characters. Never the PDF | ai, and 10 sources a day for a person on the free units; on an own account 40 | 7 |
+| DELETE /api/practice/cv | person | - | write | 7 |
+| PUT /api/practice/job | person | the text of the job description, at most 10,000 characters | ai, and 10 sources a day for a person on the free units; on an own account 40 | 7 |
+| DELETE /api/practice/job | person | - | write | 7 |
+| POST /api/practice/repos | person | name, commit, at most 13 files with 200 KB together. No file that can hold a secret | ai, and 10 sources a day for a person on the free units; on an own account 40 | 7 |
 | DELETE /api/practice/repos/{repo} | person | - | write | 7 |
+| POST /api/practice/facts | person | source, repo, subject, text | write | 7 |
+| PATCH /api/practice/facts/{fact} | person | subject, text | write | 7 |
+| DELETE /api/practice/facts/{fact} | person | - | write | 7 |
 | POST /api/practice/drills | person | topic | ai | 11 |
 | POST /api/practice/retries | person | question | ai | 11 |
 | GET /api/practice/questions/{question}/answers | person | - | read | 11 |

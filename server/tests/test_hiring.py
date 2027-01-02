@@ -14,12 +14,12 @@ from django.test import Client
 from django.utils import timezone
 
 from accounts.models import Person
+from ai.private_life import about
 from config.api import api
 from content.library import cards
 from hiring import checks, scores
 from hiring.guide import Guide, Question
 from hiring.models import MOST_OPENINGS, Opening
-from hiring.private_life import about
 from interviews import rules
 from teams.models import Membership, Team
 from tests.conftest import MakePerson, browser

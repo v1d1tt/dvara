@@ -137,7 +137,7 @@ Try one question without an account and see its points and quotes. Open the demo
 | Drawing | 300 KB |
 | CV text (the PDF stays in the browser) | 20,000 characters |
 | Job description | 10,000 characters |
-| Public code | 3 repos, 12 files and 200 KB for each |
+| Public code | 3 repos, the README and 12 files with code, 200 KB for each repo |
 | Flag picture | 320 pixels wide, 60 KB |
 
 The host refuses a request body above 4.5 million bytes ([limit](https://vercel.com/docs/functions/limitations)); our own test measured the same border. All limits above are far below it. The page checks them first, and the server checks them again.
@@ -246,7 +246,11 @@ Evidence for coding is a test result or lines of code. Evidence for system desig
 | Coding | 1 problem, 40 minutes | understand, approach, code, test, cost |
 | System design | 1 brief, 40 minutes | requirements, big picture, deep part, bottlenecks |
 
-A short interview has about half of the questions. For coding and system design it uses a smaller task. A guide can mix all types, with at most 8 main questions and 60 minutes. Coding and system design can go into a guide when their content exists.
+A short interview has about half of the questions: 2 for CV and project and for behavioural, with about half of the time.
+
+The questions about the own work are written when the interview starts, one call for each. From then on they are fixed, like all others. A question names a fact of the setup that no interview used yet. Each one has 3 to 5 points with a why point, and the server checks this before the start. A bad point can go if three good ones are left. A question that fails twice gets a fixed one in its place, and the interviewer says a fact of the setup before it. So no question is general, unless a behavioural interview has no setup. If no model answers, the interview does not start and does not count. Nobody else knows the story, so the points say what a good answer explains, and the judge never calls a statement about the own work false. A CV interview needs a CV or a repo. A behavioural interview works without a setup.
+
+For coding and system design it uses a smaller task. A guide can mix all types, with at most 8 main questions and 60 minutes. Coding and system design can go into a guide when their content exists.
 
 ### Time targets
 
@@ -290,7 +294,7 @@ First draft. The slices can refine it. Every table with personal data has an own
 
 | App | Table | Holds |
 |---|---|---|
-| accounts | Person | email, name, time zone, level, 18+ confirmed, Google service on or off |
+| accounts | Person | email, name, time zone, 18+ confirmed, Google service on or off |
 | accounts | Session | random number, person, end date |
 | accounts | SocialAccount (from django-allauth) | sign-in way, account number at GitHub or Google, a label for the settings |
 | own_accounts | OwnAccount, Connecting | encrypted OpenRouter key of one person or one team, last 4 characters; a sign-in at OpenRouter that is not finished yet |
@@ -301,7 +305,7 @@ First draft. The slices can refine it. Every table with personal data has an own
 | interviews | SpeechPiece | turn, piece number, text as heard, seconds, claim, model and units of the listener |
 | interviews | CodeSnapshot, Drawing | code with test results and who checked them; drawing with its text |
 | reports | Report, SkillResult, QuestionResult, Evidence | claim and last failure; score or reason for no score, words of the writer; the line of the rule, the false claim that stays, better answer; the exact place and text of each quote |
-| practice | Profile, Repo, TopicState | CV facts, job facts, date, minutes; files read; box and due day of each topic |
+| practice | Profile, Repo, Fact, TopicState | interview date, level, minutes, fields of the job, when the CV and the job were read; name, commit and file names of a repo; each fact with its source and its short piece; box and due day of each topic |
 | hiring | Opening | title, description, contact line, next steps, camera check, state, guide (checked JSON), lock time, a version for the texts and one for the guide with who saved them |
 | hiring | Invite, Candidate | hashed link, end date, extra time, state; name, consent, camera choice, delete date |
 | hiring | Flag, FlagPicture | kind, time, turn; picture and its delete date |
@@ -322,7 +326,7 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 |---|---|
 | Kept for candidates | 3,200 units, about 2 interviews |
 | For students and visitors | 6,800 units, about 4 interviews by voice or 22 typed. Visitors get at most 1,000 of them. |
-| One person | 2 full interviews and 5 drills |
+| One person | 2 full interviews and 5 drills. 10 sources (CV, job or repo) that the finder reads, or 40 on an own account |
 | One team | 2 candidate interviews and 5 drafted guides |
 | One member | 5 drafted guides, also over several teams |
 | All teams together | 10 drafted guides |
@@ -330,6 +334,8 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 
 - The server reserves the units before an interview starts. A running interview never stops because of a budget.
 - A typed interview reserves 300 units (full) or 180 (short), and the question of a visitor 60. That is 20 for each possible answer. In tests one typed answer used about 7 units.
+- A CV or behavioural interview reserves 340 units (full) or 170 (short), because each written question needs up to 25.
+- Reading a CV used 18 to 19 units in tests, a job description 12 to 13 and a repo 67 to 76. Nothing is reserved for it. It is refused when a full interview would not fit after it.
 - An interview by voice reserves 1,600 units (full) or 800 (short). A typed interview gets this amount with its first spoken piece. If the pot has too little for that, the page says so and the person types.
 - All speech of one interview together is at most its time limit and 6 minutes more.
 - A visitor types the answers.
@@ -345,8 +351,10 @@ The free service gives 10,000 units a day and starts again at 00:00 UTC, 05:30 i
 | Data | Goes to | When |
 |---|---|---|
 | Spoken pieces | Cloudflare Workers AI | while somebody speaks. Dvara does not save them. |
+| The text of a CV, a job description, and the files of a repo | Cloudflare Workers AI | once, when the student sends them. Dvara saves only the facts. |
+| Facts of the setup | Cloudflare Workers AI | when a CV or behavioural interview starts |
 | Questions and answers | Cloudflare Workers AI | after each answer |
-| Question, points and answer | Google Gemini, free service | students only. A notice says that Google can use this text. A switch turns it off. |
+| Question, points and answer | Google Gemini, free service | students only. A question can name the own project. A notice says this, and that Google can use the text. A switch turns it off. |
 | The same data | OpenRouter | only when an interview runs on an own account. We ask for companies that save nothing and train on nothing. |
 | That a person signs in to Dvara | GitHub or Google | at the sign-in |
 | IP address | Hugging Face | when the browser loads the voice, in most cases once |

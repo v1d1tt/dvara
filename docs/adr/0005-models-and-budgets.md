@@ -100,6 +100,22 @@ Slice 4 built it from the documentation. No real account has tried it yet. An in
 - The reservation now lives until the report is saved. If the person comes back more than an hour later, the server takes 100 units for the report. If the pot is empty then, the page says when new units come, and the scores and quotes are there already.
 - An interview on an own account pays its writer there too.
 
+## The finder and the asker (slice 7)
+
+- **Gemma 4 26B finds the facts and writes the questions, and gpt-oss-120b is its backup.** So nothing of a CV, a job description or a repo goes to Google. Google sees a question with its answer later, when it judges. The switch turns that off.
+- There is one call for each source, and one for each question. The calls for the questions run at the same time.
+- **Only facts are saved,** each with a short piece of the source. The server looks for the piece in the source, and a fact without it is thrown away.
+- **Measured on 2027-01-02** with 5 made-up people and 5 public repos: a CV needed 3.4 to 6.9 s and 18 to 19 units, a job description 2.4 to 3.4 s and 12 to 13 units, a repo 5.4 to 6.4 s. One try for a question used 17 to 24 units.
+- **The wait before the first question:** 8.9 s (median of 11 starts). The longest was 32.6 s: Gemma needed 12 s for one question, and then the backup gave a wrong form.
+- **How many questions are fixed ones.** In the first version 22 of 44. Then the server became more tolerant: it takes out one bad point if three good ones are left. We measured again with new starts and stopped at our limit of 500 units: 3 of 16 questions were fixed, all 3 in one start that took 31.7 s. The other 3 starts took 4.0, 6.0 and 6.9 s. 5 of the 7 refused answers had a wrong first word in a point of the harder question. So we allowed more of these words after that, and this last change is not measured.
+- **A bad start is expensive:** that one start used 274 units in place of about 75.
+- **A fixed question names a real thing too.** The interviewer first says a fact that passed the checks: 'From your CV, Notes app: Built the search.' Then comes the fixed question.
+- **A repo was too expensive at first.** 36,000 characters used 114 to 117 units. Now the model reads at most 20,000 characters of a repo and uses 67 to 76. Long files are cut, short ones are not.
+- **Amounts:** an interview about the own work reserves 340 units (full) or 170 (short). That is 60 for the answers to a question and 25 for writing it. 25 is enough for one try. More tries are paid from the part for the answers, which is about three times what they need. The one bad start above used 274 of its 340 units. Its answers and its report can then use up to about 80 units more than it reserved. The interview still goes on.
+- **Sources reserve nothing,** as with drafted guides. The server counts 10 a day for a person under the lock of the pot. It refuses one when a full interview would not fit after it.
+- If no model answers, the interview does not start and does not count.
+- An interview on an own account pays for its questions there too, and so does a source.
+
 ## Consequences
 
 - About 5 full interviews by voice fit into one day for the whole site. That is enough for a student project, not for a company.

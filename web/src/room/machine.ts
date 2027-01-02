@@ -69,7 +69,8 @@ type Event =
 const LOOK_AGAIN_MS = 2000
 
 /** The server answered and refused. In all other cases it is not reachable or broken. */
-const isOurs = (error: unknown) => error instanceof Problem && error.status < 500
+const isOurs = (error: unknown) =>
+  error instanceof Problem && (error.status < 500 || error.code === 'questions_failed')
 /** Too many calls: the same look works a minute later. */
 const isTooFast = (error: unknown) => error instanceof Problem && error.status === 429
 
@@ -128,6 +129,8 @@ export const room = setup({
   },
   guards: {
     isFinished: ({ context }) => context.interview !== null && isOver(context.interview),
+    /** The server writes the questions. Another call waits for them, or this page opened again. */
+    isPreparing: ({ context }) => context.interview?.is_preparing === true,
     isReady: ({ context }) => context.interview?.state === 'ready',
     isListening: ({ context }) => context.interview?.state === 'listening',
     canGoOn: ({ context }) => context.interview?.can_go_on === true,
@@ -225,6 +228,7 @@ export const room = setup({
         sorting: {
           always: [
             { guard: 'isFinished', target: 'finished' },
+            { guard: 'isPreparing', target: 'thinking' },
             { guard: 'isReady', target: 'ready' },
             { guard: 'isListening', target: 'listening' },
             { guard: 'canGoOn', target: 'failed' },
@@ -264,7 +268,7 @@ export const room = setup({
             },
           },
         },
-        /** The server works on an answer, and no call of this page waits for it. */
+        /** The server works on an answer or on the questions, and no call of this page waits. */
         thinking: { after: { lookAgain: 'loading' } },
         /** The AI services did not answer. The answer of the person is saved. */
         failed: {

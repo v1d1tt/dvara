@@ -33,6 +33,7 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Why point** | A point that says why something works, what it costs or where it fails. |
 | **Fact point** | A point that a program decides, for example 'the visible tests pass'. No model decides it. |
 | **Reference** | The trusted answer to a question. Points come from it. |
+| **Own work** | What a CV, project or behavioural question is about. Only the person knows it, so the judge never calls it wrong. |
 | **Ask** | The written question for one point. The interviewer says it word for word when the point is missing. |
 | **Turn** | One question together with its answer. Turns have the numbers 1, 2, 3 and so on. |
 | **Claim** | A random number that a turn gets when the server starts to work on its answer. Only the task with the newest claim may write. |
@@ -59,7 +60,8 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | **Basis** | The line of the score table that gave a question its number, for example `half`. The page has one sentence for each basis. |
 | **On the topic** | The answer is about what was asked. The judge decides it. It only matters for an answer without a point: on the topic is 1, another topic is 0. |
 | **False claim that stays** | A wrong statement that no later answer to the same main question corrects. It lowers the score of the question by 1. |
-| **Better answer** | An answer to the main question as a person would say it in an interview. The writer makes it from the reference. |
+| **Better answer** | An answer to the main question as a person would say it in an interview. The writer makes it from the reference. For own work it uses only what the person said. |
+| **Open place** | A part of a better answer in square brackets. The person puts in a fact there that only they know. Not a 'gap': that belongs to a guide. |
 | **Next step** | One small exercise for today, from the writer. |
 | **Depth note** | One dot in the picture of a report: the level after one answer. It counts all that was said about the question until then. A harder question starts again. |
 | **Report** | The result page of one interview. It never has one total score. Its numbers and quotes are there first, and the words of the writer come after them. |
@@ -68,7 +70,12 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 
 | Word | Meaning |
 |---|---|
-| **Profile** | What a student gives for the practice: CV, public code, job description, interview date, level and minutes per day. |
+| **Setup** | The page where a student gives a CV, public code, a job description and the plan. Each part can stay empty. |
+| **Profile** | What the server keeps from the setup: the facts, the names of the repos, the interview date, the level and the minutes per day. Never the texts or the code. |
+| **Source** | Where a fact comes from: `cv`, `repo` or `job`. |
+| **Fact** | One short statement about the person's work or about the job, with the piece of the source that proves it. The person can change it, and then their word counts. Not a 'fact point': that belongs to a question. |
+| **Subject** | The project or the job that a fact is about. |
+| **Repo** | A public project on GitHub that the browser of the student read. |
 | **Topic** | One subject of the question content, for example `os.deadlock`. |
 | **Skill map** | All topics of a student with their level and the day when they are due again. |
 | **Due** | The topic must come back today, or its day has passed. |
@@ -101,9 +108,11 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 
 | Word | Meaning |
 |---|---|
-| **Interviewer** | The side that asks the questions in an interview. The questions are written before the interview. The AI job of the interviewer writes only the bridge. |
+| **Interviewer** | The side that asks the questions in an interview. The questions are written before the first one is asked. The AI job of the interviewer writes only the bridge. |
 | **Judge** | The AI job that finds the sentence for each point. |
 | **Writer** | The AI job that writes the reason, the better answer and the next step in a report. |
+| **Finder** | The AI job that finds the facts in a CV, a repo or a job description. |
+| **Asker** | The AI job that writes one question about the person's own work, before the interview starts. |
 | **Drafter** | The AI job that writes a drafted guide. |
 | **Listener** | The AI job that turns speech into text. |
 | **Speech piece** | A part of a spoken answer, cut at a pause, at most 20 s long. It has a number, and the number decides its place in the answer. The server saves its text and never its sound. |
@@ -138,7 +147,7 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | Word | Meaning |
 |---|---|
 | **Card** | One concept question with its reference, points, follow-ups and sources. A part of a page is never only 'card': say 'question card' or 'skill card'. |
-| **Pattern** | One CV or behavioural question with its points. The person's own story fills it. |
+| **Pattern** | One fixed CV or behavioural question with its points. It is used when no model can write a question. Then the interviewer says a fact before it. It is also used when there is no setup. |
 | **Terms** | The technical words of a card, problem, brief or pattern. The listener gets them, so that it hears them right. |
 | **Problem** | One coding task with visible tests and hidden tests. |
 | **Technique** | The way to solve a problem, for example 'two pointers'. |

@@ -1,0 +1,38 @@
+title = "The weakest part"
+skill = "result"
+level = "internship"
+fits = "Any project of the person."
+question = "What came out of {project} in the end, and which part of it are you still not happy with?"
+reference = '''
+A strong answer names a result that somebody can check, for example what runs today, who uses it or what got faster.
+It then names one weak part without excuses, and explains where the weakness comes from.
+It says what the person would do about it first.
+'''
+[[points]]
+text = "Names a result of the project that somebody can check."
+ask = "What is there today that was not there before {project}?"
+[[points]]
+text = "Says how the person knows this result."
+ask = "How do you know this result?"
+[[points]]
+text = "Names one weak part and explains where the weakness comes from."
+ask = "Which part is the weakest one, and how did it become like that?"
+why = true
+[[points]]
+text = "Says what the person would improve first, and why this."
+ask = "What would you improve first, and why exactly that?"
+why = true
+
+[harder]
+question = "Suppose a company wants to use {project} next month. What do you have to tell them honestly before they start?"
+reference = '''
+A strong answer names the one or two limits that would hurt this company most, and not a long list of small things. It says what would happen if they ignored them, and what has to be done before.
+'''
+points = [
+  "Names a limit that would really hurt a company.",
+  "Says what has to be done before, or what happens if nobody does it.",
+]
+
+[easier]
+question = "Is {project} finished? What can it do today?"
+points = [1]

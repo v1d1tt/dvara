@@ -86,4 +86,4 @@ export const choices = style({
   border: 'none',
 })
 
-export const legend = style({ padding: 0, fontWeight: 500 })
+export const legend = style({ padding: 0, fontSize: 'inherit', fontWeight: 500 })

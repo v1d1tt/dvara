@@ -1706,6 +1706,329 @@
         ]
       }
     },
+    "/api/practice/profile": {
+      "get": {
+        "operationId": "practice_api_show_profile",
+        "summary": "Show Profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/plan": {
+      "put": {
+        "operationId": "practice_api_save_plan",
+        "summary": "Save Plan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/practice/cv": {
+      "put": {
+        "operationId": "practice_api_read_cv",
+        "summary": "Read Cv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CvIn"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "operationId": "practice_api_delete_cv",
+        "summary": "Delete Cv",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/job": {
+      "put": {
+        "operationId": "practice_api_read_job",
+        "summary": "Read Job",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobIn"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "operationId": "practice_api_delete_job",
+        "summary": "Delete Job",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/repos": {
+      "post": {
+        "operationId": "practice_api_read_repo",
+        "summary": "Read Repo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepoIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/practice/repos/{repo}": {
+      "delete": {
+        "operationId": "practice_api_delete_repo",
+        "summary": "Delete Repo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "repo",
+            "schema": {
+              "format": "uuid",
+              "title": "Repo",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/api/practice/facts": {
+      "post": {
+        "operationId": "practice_api_add_fact",
+        "summary": "Add Fact",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "practice"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/practice/facts/{fact}": {
+      "patch": {
+        "operationId": "practice_api_change_fact",
+        "summary": "Change Fact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact",
+            "schema": {
+              "format": "uuid",
+              "title": "Fact",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "From now on it is the word of the person, and it counts more than the source.",
+        "tags": [
+          "practice"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactChange"
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "operationId": "practice_api_delete_fact",
+        "summary": "Delete Fact",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fact",
+            "schema": {
+              "format": "uuid",
+              "title": "Fact",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "practice"
+        ]
+      }
+    },
     "/api/jobs/delete-old": {
       "get": {
         "operationId": "jobs_api_delete_old",
@@ -3332,6 +3655,9 @@
             "title": "Id",
             "type": "string"
           },
+          "type": {
+            "$ref": "#/components/schemas/Type"
+          },
           "state": {
             "$ref": "#/components/schemas/State"
           },
@@ -3380,6 +3706,10 @@
             "title": "Turns",
             "type": "array"
           },
+          "is_preparing": {
+            "title": "Is Preparing",
+            "type": "boolean"
+          },
           "can_go_on": {
             "title": "Can Go On",
             "type": "boolean"
@@ -3405,6 +3735,7 @@
         },
         "required": [
           "id",
+          "type",
           "state",
           "length",
           "skills",
@@ -3414,6 +3745,7 @@
           "end_reason",
           "own_account",
           "turns",
+          "is_preparing",
           "can_go_on",
           "seconds_left",
           "clock_runs_for",
@@ -3507,6 +3839,14 @@
         "title": "TurnOut",
         "type": "object"
       },
+      "Type": {
+        "enum": [
+          "concepts",
+          "cv",
+          "behavioural"
+        ],
+        "type": "string"
+      },
       "TrialIn": {
         "additionalProperties": false,
         "properties": {
@@ -3532,11 +3872,11 @@
             "title": "Fields",
             "type": "array"
           },
-          "lengths": {
+          "types": {
             "items": {
-              "$ref": "#/components/schemas/LengthOut"
+              "$ref": "#/components/schemas/TypeOut"
             },
-            "title": "Lengths",
+            "title": "Types",
             "type": "array"
           },
           "today": {
@@ -3549,7 +3889,7 @@
         },
         "required": [
           "fields",
-          "lengths",
+          "types",
           "today",
           "own_account"
         ],
@@ -3631,6 +3971,31 @@
         "title": "Today",
         "type": "object"
       },
+      "TypeOut": {
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/Type"
+          },
+          "lengths": {
+            "items": {
+              "$ref": "#/components/schemas/LengthOut"
+            },
+            "title": "Lengths",
+            "type": "array"
+          },
+          "is_ready": {
+            "title": "Is Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "lengths",
+          "is_ready"
+        ],
+        "title": "TypeOut",
+        "type": "object"
+      },
       "InterviewPage": {
         "properties": {
           "interviews": {
@@ -3658,6 +4023,9 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/Type"
           },
           "state": {
             "$ref": "#/components/schemas/State"
@@ -3710,6 +4078,7 @@
         },
         "required": [
           "id",
+          "type",
           "state",
           "length",
           "skills",
@@ -3757,9 +4126,7 @@
             "type": "string"
           },
           "type": {
-            "const": "concepts",
-            "title": "Type",
-            "type": "string"
+            "$ref": "#/components/schemas/Type"
           },
           "length": {
             "enum": [
@@ -3774,7 +4141,6 @@
               "type": "string"
             },
             "maxItems": 20,
-            "minItems": 1,
             "title": "Fields",
             "type": "array"
           }
@@ -3782,8 +4148,7 @@
         "required": [
           "key",
           "type",
-          "length",
-          "fields"
+          "length"
         ],
         "title": "InterviewCreate",
         "type": "object"
@@ -4335,6 +4700,426 @@
           "depth"
         ],
         "title": "SpokenOut",
+        "type": "object"
+      },
+      "FactOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "by_person": {
+            "title": "By Person",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "repo",
+          "file",
+          "subject",
+          "text",
+          "quote",
+          "by_person"
+        ],
+        "title": "FactOut",
+        "type": "object"
+      },
+      "Level": {
+        "enum": [
+          "internship",
+          "graduate",
+          "experienced"
+        ],
+        "type": "string"
+      },
+      "ProfileOut": {
+        "properties": {
+          "interview_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interview Date"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minutes_per_day": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Per Day"
+          },
+          "cv_read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Read At"
+          },
+          "job_read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Read At"
+          },
+          "repos": {
+            "items": {
+              "$ref": "#/components/schemas/RepoOut"
+            },
+            "title": "Repos",
+            "type": "array"
+          },
+          "most_repos": {
+            "title": "Most Repos",
+            "type": "integer"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "today": {
+            "$ref": "#/components/schemas/SourcesToday"
+          }
+        },
+        "required": [
+          "interview_date",
+          "level",
+          "minutes_per_day",
+          "cv_read_at",
+          "job_read_at",
+          "repos",
+          "most_repos",
+          "facts",
+          "today"
+        ],
+        "title": "ProfileOut",
+        "type": "object"
+      },
+      "RepoOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "commit": {
+            "title": "Commit",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "read_at": {
+            "format": "date-time",
+            "title": "Read At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "commit",
+          "files",
+          "read_at"
+        ],
+        "title": "RepoOut",
+        "type": "object"
+      },
+      "Source": {
+        "enum": [
+          "cv",
+          "repo",
+          "job"
+        ],
+        "type": "string"
+      },
+      "SourcesToday": {
+        "description": "How many sources the finder read on this UTC day.",
+        "properties": {
+          "read": {
+            "title": "Read",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "new_at": {
+            "format": "date-time",
+            "title": "New At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "read",
+          "limit",
+          "new_at"
+        ],
+        "title": "SourcesToday",
+        "type": "object"
+      },
+      "PlanIn": {
+        "additionalProperties": false,
+        "properties": {
+          "interview_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interview Date"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minutes_per_day": {
+            "anyOf": [
+              {
+                "maximum": 240,
+                "minimum": 5,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes Per Day"
+          }
+        },
+        "required": [
+          "interview_date",
+          "level",
+          "minutes_per_day"
+        ],
+        "title": "PlanIn",
+        "type": "object"
+      },
+      "CvIn": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 20000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "CvIn",
+        "type": "object"
+      },
+      "JobIn": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 10000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "JobIn",
+        "type": "object"
+      },
+      "FileIn": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "text"
+        ],
+        "title": "FileIn",
+        "type": "object"
+      },
+      "RepoIn": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 140,
+            "pattern": "^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "commit": {
+            "pattern": "^[0-9a-f]{40}$",
+            "title": "Commit",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileIn"
+            },
+            "maxItems": 13,
+            "minItems": 1,
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "commit",
+          "files"
+        ],
+        "title": "RepoIn",
+        "type": "object"
+      },
+      "FactIn": {
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Subject",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo"
+          }
+        },
+        "required": [
+          "text",
+          "source"
+        ],
+        "title": "FactIn",
+        "type": "object"
+      },
+      "FactChange": {
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Subject",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "FactChange",
         "type": "object"
       },
       "Deleted": {

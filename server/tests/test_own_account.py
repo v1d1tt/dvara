@@ -28,6 +28,7 @@ from teams.models import Team
 from tests.conftest import MakePerson, browser
 from tests.fake_ai import FakeAI, status
 from tests.room import Room
+from tests.setup import CV, good, send
 from tests.test_me import rows_with
 from tests.test_rights import make_team
 
@@ -409,3 +410,21 @@ def test_the_payer_before_the_start(asha: Person, ai: FakeAI) -> None:
 def test_deleting_the_account_deletes_the_key(asha: Person) -> None:
     connect(asha).delete("/api/me", {"word": "delete"}, JSON)
     assert not OwnAccount.objects.exists()
+
+
+# The setup and the questions about the own work
+
+
+def test_the_own_account_pays_for_the_facts_and_the_questions(asha: Person, ai: FakeAI) -> None:
+    client = connect(asha)
+    good(send(client, "PUT", "cv", {"text": CV}))
+    body = {"key": str(uuid4()), "type": "cv", "length": "full"}
+    made = client.post("/api/interviews", body, "application/json").json()["id"]
+    assert client.post(f"/api/interviews/{made}/start").json()["state"] == "listening"
+    assert len(ai.calls) == 5
+    for _, _, request in ai.calls:
+        assert request.url.host == "openrouter.ai"
+        assert request.headers["authorization"] == f"Bearer {KEY}"
+    # No free unit and no free source.
+    assert not Used.objects.exists()
+    assert list(Start.objects.values_list("kind", flat=True)) == ["own_facts"]

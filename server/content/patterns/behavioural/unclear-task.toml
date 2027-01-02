@@ -1,0 +1,37 @@
+title = "A task that was not clear"
+skill = "steps"
+level = "internship"
+question = "Tell me about a task that was not clear to you at the start. What did you do?"
+about = "What was not clear to you at the start of this work, and which steps did you take?"
+reference = '''
+A strong answer describes one real task and says what exactly was not clear.
+It names the steps that the person took to make it clear, such as a question to somebody, a small try or a written plan.
+It gives the reason for the first step, and says how the task ended.
+'''
+[[points]]
+text = "Describes one real task and what was not clear about it."
+ask = "What was the task, and which part of it did you not understand?"
+[[points]]
+text = "Names the person's own steps to make it clear."
+ask = "What did you do yourself to find out what was needed?"
+[[points]]
+text = "Gives a reason why the person began with this step."
+ask = "Why did you start with that and not with something else?"
+why = true
+[[points]]
+text = "Says how the task ended."
+ask = "How did it end?"
+
+[harder]
+question = "At which moment should you have asked for help earlier in that task, and how would you notice this moment today?"
+reference = '''
+A strong answer names one concrete moment and what the waiting cost. It names a sign that the person watches for today, for example a time limit for trying alone.
+'''
+points = [
+  "Names one concrete moment and what the waiting cost.",
+  "Names a sign that tells the person today that it is time to ask.",
+]
+
+[easier]
+question = "What was the last thing that somebody asked you to do and that you did not understand at once?"
+points = [1]

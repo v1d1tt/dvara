@@ -28,7 +28,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from ai.models import GEMINI
-from tests.fake_ai import FILLED, PLAN
+from tests.fake_ai import FILLED, PLAN, found_in, question_about
 
 POINTS = ("first", "second", "third", "fourth")
 SLOW = 1.5  # seconds
@@ -136,10 +136,14 @@ def answer_to(body: dict[str, Any]) -> dict[str, Any]:
     system, user = (message["content"] for message in body["messages"])
     if "write the guide for one job interview" in system:
         content = json.dumps(draft_for(user))
+    elif "You find facts" in system:
+        content = json.dumps(found_in(user))
+    elif "You prepare a practice job interview" in system:
+        content = json.dumps(question_about(user))
     elif "calm interviewer" in system:
         content = "You mentioned something about the topic."
     elif "prepare for a job" in system:
-        count = user.count("Reference answer (trusted)")
+        count = user.count("\nWhat was said:")
         content = json.dumps(
             {
                 "reason": "You left out why it happens, and that is the main part.",

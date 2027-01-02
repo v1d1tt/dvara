@@ -251,6 +251,15 @@ Slice 5 built them. ![The first page, the result of one question, and the first 
 - The result says with words which points were explained. 'Explained' is stronger text, 'Not explained' is small text. No colour, because a colour never says good or bad.
 - When a person has to choose how to go on, the choices stand next to 'Try again' at the bottom of the room.
 
+### The setup
+
+Slice 7 built it. ![The part for the CV with the facts that were found](docs/design/setup.png)
+
+- One white sheet for each source, and one for the plan. Each sheet saves by itself, so no main button stands at the end.
+- The first sheet says what happens with the texts, before anybody can send one.
+- A fact is one line. Below it, in small type, stands the piece that it comes from. A fact opens in place to be changed.
+- A button that deletes names its part: 'Delete your CV'.
+
 ### Openings of a team
 
 Slice 13 built them. ![The guide of an opening with one skill open](docs/design/opening.png)

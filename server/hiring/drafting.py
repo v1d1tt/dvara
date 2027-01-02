@@ -13,10 +13,11 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from ai import drafter
+from ai.forms import REFUSALS, Calls
+from ai.private_life import about
 from config.problems import Problem
 from hiring import checks
 from hiring.guide import Easier, Guide, Harder, Point, Question, Skill
-from hiring.private_life import about
 from interviews.graph import in_database
 from limits import budget, model_state
 from own_accounts.models import OwnAccount
@@ -26,8 +27,6 @@ log = logging.getLogger(__name__)
 LIMIT = 60.0  # seconds. The page waits 70 s (web/src/api/client.ts).
 MAX_SKILLS = 8
 STORY = "A good answer tells the candidate's own story. It explains these things: "
-# What OpenRouter says about an own account.
-REFUSALS = {"http_401": "own_account_refused", "http_402": "own_account_no_money"}
 
 
 @dataclass(frozen=True)
@@ -73,7 +72,7 @@ async def make(order: Order) -> DraftedGuide:
             await in_database(model_state.saw, failed, worked)
 
     down = () if key else await in_database(model_state.down)
-    calls = drafter.Calls(key=key, down=down, used=count)
+    calls = Calls(key=key, down=down, used=count)
     result = "failed"
     try:
         async with asyncio.timeout(LIMIT):
@@ -93,15 +92,13 @@ async def make(order: Order) -> DraftedGuide:
         log.info("draft result=%s own_account=%d units=%.0f ms=%d", result, bool(key), used, ms)
 
 
-def _failed(calls: drafter.Calls) -> Problem:
-    if calls.key:
-        for reason in calls.reasons:
-            if reason in REFUSALS:
-                return Problem(409, REFUSALS[reason])
+def _failed(calls: Calls) -> Problem:
+    if calls.refused:
+        return Problem(409, calls.refused)
     return Problem(503, "draft_failed")
 
 
-async def _write(calls: drafter.Calls, order: Order) -> DraftedGuide:
+async def _write(calls: Calls, order: Order) -> DraftedGuide:
     plan = await drafter.plan(calls, order.description, order.wishes)
     if plan is None:
         raise _failed(calls)

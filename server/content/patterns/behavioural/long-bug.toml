@@ -1,0 +1,37 @@
+title = "A bug that took long"
+skill = "steps"
+level = "internship"
+question = "Tell me about a bug that took you a long time to find. How did you find it?"
+reference = '''
+A strong answer tells one real situation: what should happen, and what happened instead.
+It then names the steps that the person took, and why each step made the search smaller.
+It ends with the real cause and with what the person does differently since then.
+'''
+[[points]]
+text = "One real situation: what should happen, and what happened instead."
+ask = "What did you expect to happen, and what did you see instead?"
+[[points]]
+text = "The person's own steps, with a reason why a step made the search smaller."
+ask = "What did you do first to find it, and why did you start there?"
+why = true
+[[points]]
+text = "The real cause of the bug."
+ask = "What was the real cause in the end?"
+[[points]]
+text = "The result, or what the person does differently now."
+ask = "What changed in the way you work after this bug?"
+
+[harder]
+question = "Looking back, which step would have found that bug in ten minutes, and why did you not take it at the time?"
+reference = '''
+A strong answer names one concrete step, for example a smaller test case or a look at the first wrong value.
+It explains honestly why the person did not think of it, such as a wrong belief about where the cause was, and says how they would notice that belief earlier today.
+'''
+points = [
+  "One concrete step that would have shown the cause earlier.",
+  "An honest reason why the person did not take it, such as a wrong belief about the cause.",
+]
+
+[easier]
+question = "Think of any program that did not work at first. What did you see, and what did you check first?"
+points = [1, 2]

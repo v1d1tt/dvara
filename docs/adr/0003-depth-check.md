@@ -81,6 +81,16 @@ An answer from before this change has no value. It counts as on the topic, so no
 - Very short answers need more cases. In a later try by hand, Gemini missed one point in each of two short answers, and Gemma found them. Then a person gets the easier question in place of the missing point. In slice 8 it missed a point again: 'one counterexample is enough to show that it does not work' counted for nothing, and the score was 1 in place of 2. So the report says that the judge can be wrong, and shows all points and the whole text.
 - If both judges fail, the answer is safe and the page offers to try again.
 
+## Questions about the own work (slice 7)
+
+Nobody has a model answer for 'What did you build yourself?'. So three things are different for CV, project and behavioural questions:
+
+- The points say what a good answer explains, for example 'Names one thing that they built themself'. Only the question about code can have technical points, because the code is there.
+- The judge gets another text: all that the person says about their own work is true. Only a wrong statement about computer science in general is a false claim. General talk that fits every project shows no point.
+- The rule for the level stays the same.
+
+**Tested** on 2027-01-02 with 10 answers that we wrote, 40 points together. We marked them by hand first. Gemini gave the same mark for 39 of 40 points, and Gemma for 36. All 4 differences of Gemma were too kind. Both were right about a false claim in all 10 answers. An answer with an order in it got no point. 10 answers are a small test, and we wrote both the answers and the marks.
+
 ## Consequences
 
 - A person can read why an answer is partial: the page shows the points and the sentence for each one.

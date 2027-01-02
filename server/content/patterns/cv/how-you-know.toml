@@ -1,0 +1,38 @@
+title = "How you know that it works"
+skill = "result"
+level = "internship"
+fits = "Any project of the person."
+question = "How do you know that {project} really works? What did you do to check it?"
+reference = '''
+A strong answer names a concrete check, such as tests, a measurement or real users, and says what it found.
+It explains why this check says something about the thing that matters most in the project.
+It also says what the check does not cover.
+'''
+[[points]]
+text = "Names a concrete check that the person did."
+ask = "What did you do to check it, and how often?"
+[[points]]
+text = "Says what the check found."
+ask = "What did you learn from this check?"
+[[points]]
+text = "Explains why this check says something about what matters in the project."
+ask = "Why is this a good check for {project}?"
+why = true
+[[points]]
+text = "Names something that the check does not cover."
+ask = "What could still be broken without you noticing it?"
+why = true
+
+[harder]
+question = "You may check only one single thing in {project} before each new version. What do you choose, and why?"
+reference = '''
+A strong answer chooses one check and gives up the others. It explains what would hurt the users most if it broke, and why this one check finds it better than the others.
+'''
+points = [
+  "Chooses one concrete check for this project.",
+  "Explains why a failure there would hurt most.",
+]
+
+[easier]
+question = "Who used {project} so far, and what did they say?"
+points = [2]

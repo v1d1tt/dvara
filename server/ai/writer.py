@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from ai.models import writers
+from ai.proof import stands_in
 from ai.service import Failed, WrongForm, ask_cloudflare, ask_openrouter, last_object
 
 log = logging.getLogger(__name__)
@@ -32,6 +33,15 @@ SYSTEM = (
     "Take every fact from the reference answer and add no facts of your own. "
     "Write simple English with short sentences. No lists, no headings, no quotation marks, no "
     "links, no praise. Reply with JSON only."
+)
+# For a question about the person's own work. Nobody else knows the story, so the writer shows only
+# the form of a better answer, and an open place where the person must put in a fact.
+OWN_WORK = SYSTEM.replace(
+    "Take every fact from the reference answer and add no facts of your own. ",
+    "The questions are about the person's own work, and only the person knows it. Take every fact "
+    "about it from the questions and from what the person said. Never make up an event, a reason, "
+    "a number, a name, a technology or a result. Where a fact is missing, write a gap in square "
+    "brackets that says what to put there, for example [say here how much faster it was]. ",
 )
 RESULT = {
     0: "The person gave no answer, or nothing about the topic.",
@@ -67,6 +77,14 @@ class Asked:
     # A false claim stays. The sentence is empty when the judge did not name it.
     false_claim: bool = False
     false_sentence: str = ""
+    own_work: bool = False
+
+    @property
+    def known(self) -> str:
+        """All that a better answer about the person's own work can take its facts from."""
+        return "\n".join(
+            [self.question, self.reference, *(text for one in self.talk for text in one)]
+        )
 
 
 @dataclass(frozen=True)
@@ -74,6 +92,10 @@ class Skill:
     name: str
     score: int
     questions: Sequence[Asked]
+
+    @property
+    def own_work(self) -> bool:
+        return any(one.own_work for one in self.questions)
 
     @property
     def opposite(self) -> re.Pattern[str] | None:
@@ -132,7 +154,8 @@ def _part(number: int, asked: Asked) -> str:
     )
     lines = [
         f"Question {number}: {asked.question}",
-        f"Reference answer (trusted):\n{asked.reference}",
+        ("What a good answer explains:" if asked.own_work else "Reference answer (trusted):")
+        + f"\n{asked.reference}",
         "The person explained:\n" + _list(asked.explained),
         "The person did not explain:\n" + _list(asked.missing),
     ]
@@ -164,6 +187,13 @@ def prompt(skill: Skill) -> str:
             "You explained all points. So never write that something was missing. Say only what "
             "you explained."
         )
+    better = "Use the reference answer, and put in all points that the person did not explain. The "
+    if skill.own_work:
+        better = (
+            "Say it as 'I'. Keep the good things that the person said, in a better order. For each "
+            "point that the person did not explain, write one sentence with a gap in square "
+            "brackets in the place of the missing fact. Never fill a gap yourself. The "
+        )
     keys = ["reason", *_keys(count), "next_step"]
     form = json.dumps(dict.fromkeys(keys, "..."), separators=(",", ":"))
     return (
@@ -171,8 +201,8 @@ def prompt(skill: Skill) -> str:
         "Write to the person as 'you':\n"
         f"reason: one or two sentences. {what} Do not judge how well it was said.\n"
         f"{' and '.join(_keys(count))}: a complete answer to the question with this number, as a "
-        "person would say it aloud in an interview, in 60 to 100 words. Use the reference answer, "
-        "and put in all points that the person did not explain. The other questions of the "
+        "person would say it aloud in an interview, in 60 to 100 words. "
+        f"{better}other questions of the "
         "interviewer are follow-ups and get no answer here.\n"
         "next_step: one small exercise for today, in one sentence, about what was missing. It "
         "needs no more than 15 minutes, for example: draw it, write a short program, or explain "
@@ -211,7 +241,29 @@ NUMBER = re.compile(
 LINK = re.compile(r"https?:|www\.", re.I)
 
 
-def read(text: str, count: int, opposite: re.Pattern[str] | None = None) -> Written:
+OPEN_PLACE = re.compile(r"\[[^\[\]]{3,200}\]")
+
+
+def only_known(answer: str, asked: Asked) -> str:
+    """A better answer about the person's own work, without the sentences that name a number or a
+    name that nobody said. A missing point without an open place gets one: else the text looks
+    complete."""
+    # A full stop in an open place must not cut it into two.
+    whole = OPEN_PLACE.sub(lambda place: re.sub(r"[.!?]+", "", place[0]), answer)
+    sentences = re.split(r"(?<=[.!?])\s+", whole)
+    kept = [one for one in sentences if stands_in(OPEN_PLACE.sub(" ", one), asked.known)]
+    if asked.missing and not any(OPEN_PLACE.search(one) for one in kept):
+        point = asked.missing[0].rstrip(".")
+        kept.append(f"[Add this from your own work: {point[:1].lower()}{point[1:]}]")
+    return " ".join(kept)
+
+
+def read(
+    text: str,
+    count: int,
+    opposite: re.Pattern[str] | None = None,
+    questions: Sequence[Asked] = (),
+) -> Written:
     """The checked words. Raises ValueError when a part is missing or breaks a rule."""
     reply = Reply.model_validate(last_object(text))
     reason, next_step = at_most(plain(reply.reason), 60), at_most(plain(reply.next_step), 45)
@@ -220,6 +272,8 @@ def read(text: str, count: int, opposite: re.Pattern[str] | None = None) -> Writ
         reason = " ".join(one for one in sentences if not opposite.search(one))
     found = [(reply.model_extra or {}).get(key) for key in _keys(count)]
     answers = [at_most(plain(one), MOST_WORDS) if isinstance(one, str) else "" for one in found]
+    if any(one.own_work for one in questions):
+        answers = [only_known(one, asked) for one, asked in zip(answers, questions, strict=True)]
     if any(len(one.split()) < 15 for one in answers):
         raise ValueError("better answers")
     if min(len(reason.split()), len(next_step.split())) < 4:
@@ -231,12 +285,13 @@ def read(text: str, count: int, opposite: re.Pattern[str] | None = None) -> Writ
 
 async def _ask(model: str, skill: Skill, limit: float, key: str) -> Written:
     user, more, units = prompt(skill), {"temperature": 0.3, "max_tokens": 1500}, 0.0
+    system = OWN_WORK if skill.own_work else SYSTEM
     if key:
-        text = await ask_openrouter(key, model, SYSTEM, user, limit, **more)
+        text = await ask_openrouter(key, model, system, user, limit, **more)
     else:
-        text, units = await ask_cloudflare(model, SYSTEM, user, limit, **more)
+        text, units = await ask_cloudflare(model, system, user, limit, **more)
     try:
-        good = read(text, len(skill.questions), skill.opposite)
+        good = read(text, len(skill.questions), skill.opposite, skill.questions)
     except (ValidationError, ValueError):
         raise WrongForm(units) from None
     return Written(good.reason, good.better_answers, good.next_step, model, units)

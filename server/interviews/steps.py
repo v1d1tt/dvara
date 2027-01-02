@@ -6,9 +6,10 @@ nothing and says so. The page then gets the current state.
 """
 
 import secrets
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 from django.db import transaction
@@ -24,8 +25,8 @@ from config.problems import Problem
 from content.library import cards
 from interviews import rules
 from interviews.models import Interview, Question, Turn
-from interviews.outline import choose, last_used, main_question, topics_of
-from interviews.rules import Ask, EndReason, Length
+from interviews.outline import choose, choose_skills, last_used, main_question, topics_of
+from interviews.rules import Ask, EndReason, Length, Type
 from limits import budget
 from limits.address import hidden
 from own_accounts.models import OwnAccount
@@ -156,26 +157,39 @@ def _get_units(interview: Interview) -> None:
 
 
 @transaction.atomic
-def create(person: Person, key: UUID, length: Length, fields: Collection[str]) -> Interview:
+def create(
+    person: Person, key: UUID, length: Length, fields: Collection[str], type: Type = "concepts"
+) -> Interview:
+    """A question about the person's own work has no text before the start
+    (`practice/questions.py`)."""
     Person.objects.select_for_update().filter(id=person.id).first()
     if made := Interview.objects.filter(person=person, create_key=key).first():
         return made
-    plan = rules.PLANS[length]
+    plan = rules.PLANS[type][length]
     interview = Interview.objects.create(
         person=person,
         create_key=key,
         mode="practice",
-        type="concepts",
+        type=type,
         length=length,
         own_account=OwnAccount.objects.filter(person=person).exists(),
         seconds_limit=plan.minutes * 60,
         ends_at=timezone.now() + KEEP_OPEN,
     )
     # The new interview has no question yet, so it does not count here.
-    topics = choose(topics_of(fields), last_used(person), plan.questions)
-    Question.objects.bulk_create(
-        main_question(interview, position, topic) for position, topic in enumerate(topics, 1)
-    )
+    used = last_used(person)
+    if type == "concepts":
+        profile = getattr(person, "profile", None)
+        wanted = (profile.job_fields, profile.level) if profile else ((), "")
+        topics = choose(topics_of(fields), used, plan.questions, *wanted)
+        questions = [main_question(interview, n, topic) for n, topic in enumerate(topics, 1)]
+    else:
+        skills = choose_skills(type, used, plan.questions)
+        questions = [
+            Question(interview=interview, position=n, type=type, topic=topic, skill=name)
+            for n, (topic, name) in enumerate(skills.items(), 1)
+        ]
+    Question.objects.bulk_create(questions)
     return interview
 
 
@@ -190,7 +204,7 @@ def create_trial(address: str) -> tuple[Interview, str]:
         mode="trial",
         type="concepts",
         length="one",
-        seconds_limit=rules.PLANS["one"].minutes * 60,
+        seconds_limit=rules.PLANS["concepts"]["one"].minutes * 60,
         ends_at=timezone.now() + KEEP_TRIAL,
     )
     budget.reserve(interview, hidden("address", address))
@@ -206,19 +220,86 @@ def delete_old_trials() -> int:
     return old.delete()[1].get("interviews.Interview", 0)
 
 
-@transaction.atomic
-def start(interview_id: UUID) -> bool:
-    """The page shows the limits before. But only this step knows if there are still units."""
-    interview = _open(interview_id)
-    if interview is None or interview.state != State.READY:
-        return False
+def _not_written(interview: Interview) -> QuerySet[Question]:
+    return interview.questions.filter(parent=None, text="")
+
+
+def is_writing(interview: Interview) -> bool:
+    """If a task writes the questions now. An older one belongs to a server that is gone."""
+    since = interview.writing_since
+    return since is not None and since > timezone.now() - CLAIM_TTL
+
+
+def _get_payer(interview: Interview) -> None:
+    """Only the start knows if there are still units. The page shows the limits before."""
     if not interview.own_account:
         _get_units(interview)
     elif key_of(interview) is None:
         raise Problem(409, "no_own_account")
+
+
+@transaction.atomic
+def start(interview_id: UUID) -> bool:
+    interview = _open(interview_id)
+    if interview is None or interview.state != State.READY or _not_written(interview).exists():
+        return False
+    _get_payer(interview)
+    _begin(interview)
+    return True
+
+
+def _begin(interview: Interview) -> None:
     interview.ends_at = timezone.now() + KEEP_OPEN
     _ask(interview, 1, interview.questions.get(position=1, parent=None))
+
+
+@dataclass(frozen=True)
+class Writing:
+    claim: UUID
+    key: str = field(default="", repr=False)
+
+
+@transaction.atomic
+def take_writing(interview_id: UUID) -> Writing | None:
+    """The claim to write the questions of an interview, at its start. None: nothing to write, or
+    another task does it. The units are put aside first, for the questions too."""
+    interview = _open(interview_id)
+    if interview is None or interview.state != State.READY or is_writing(interview):
+        return None
+    if not _not_written(interview).exists():
+        return None
+    _get_payer(interview)
+    interview.writing_claim, interview.writing_since = uuid4(), timezone.now()
+    interview.save()
+    return Writing(interview.writing_claim, _key(interview))
+
+
+@transaction.atomic
+def save_questions(interview_id: UUID, claim: UUID, texts: Sequence[Mapping[str, Any]]) -> bool:
+    """All questions at once, and the first one is asked. From now on they are fixed."""
+    interview = _open(interview_id)
+    if interview is None or interview.state != State.READY or interview.writing_claim != claim:
+        return False
+    questions = interview.questions.filter(parent=None).order_by("position")
+    for question, one in zip(questions, texts, strict=True):
+        for name in ("text", "reference", "points", "harder", "easier"):
+            setattr(question, name, one[name])
+        question.save()
+    interview.writing_claim = interview.writing_since = None
+    _begin(interview)
     return True
+
+
+@transaction.atomic
+def stop_writing(interview_id: UUID, claim: UUID) -> None:
+    """There are no questions, so the interview waits as before, and the start does not count."""
+    interview = _locked(interview_id)
+    if interview is None or interview.writing_claim != claim:
+        return
+    interview.writing_claim = interview.writing_since = None
+    interview.save()
+    budget.release(interview)
+    budget.forget_start(interview.id)
 
 
 @transaction.atomic
@@ -447,7 +528,9 @@ def to_judge(interview_id: UUID, number: int, claim: UUID) -> ToJudge | None:
     if question.parent:
         text = f"{group.main.text}\nFollow-up question: {text}"
     return ToJudge(
-        Answered(text, reference, points, rules.sentences(turn.answer)),
+        Answered(
+            text, reference, points, rules.sentences(turn.answer), group.main.type in rules.OWN_WORK
+        ),
         interview.mode,  # type: ignore[arg-type]
         interview.person is not None and interview.person.google_service,
         _key(interview),
@@ -558,6 +641,7 @@ def _follow_up(main: Question, ask: Ask) -> Question:
         interview_id=main.interview_id,
         position=main.position,
         parent=main,
+        type=main.type,
         follow_up=ask.follow_up,
         point=ask.point,
         topic=main.topic,

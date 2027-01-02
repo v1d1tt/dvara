@@ -1,0 +1,38 @@
+title = "Something that you made better"
+skill = "result"
+level = "internship"
+question = "Tell me about something that already worked and that you made better. What was the result?"
+about = "What was better after this work than before it, and how do you know that?"
+reference = '''
+A strong answer describes the old state and who was not happy with it.
+It says what the person changed, and why they changed exactly this.
+It compares before and after with something concrete, and names what the change cost.
+'''
+[[points]]
+text = "Describes how it was before, and what was not good about it."
+ask = "What was not good about the old way?"
+[[points]]
+text = "Says what the person changed, and why exactly this."
+ask = "What did you change, and why did you choose that?"
+why = true
+[[points]]
+text = "Compares before and after with something concrete."
+ask = "How do you know that it was better after that?"
+[[points]]
+text = "Names what the change cost, or what it made worse."
+ask = "What did the change cost, or what got worse?"
+why = true
+
+[harder]
+question = "How could you be sure that your change made it better, and that it was not only luck or something else?"
+reference = '''
+A strong answer names other things that could explain the improvement. It says how the person could tell them apart, for example with a comparison of the old and the new way under the same conditions.
+'''
+points = [
+  "Names another thing that could explain the improvement.",
+  "Says how one could tell both apart.",
+]
+
+[easier]
+question = "What do you do faster or better today than a year ago?"
+points = [1, 2]

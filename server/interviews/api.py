@@ -31,10 +31,12 @@ from config.schemas import Answer, Input
 from content.library import cards, field_of, fields
 from interviews import rules, speech, steps, work
 from interviews.models import Interview, Question, Turn
-from interviews.rules import EndReason, Length
+from interviews.rules import EndReason, Length, Type
 from limits import budget
 from limits.address import address_of, hidden
 from own_accounts.models import OwnAccount
+from practice import questions
+from practice.models import has_work
 
 router = Router(tags=["interviews"])
 trial = Router(tags=["interviews"])
@@ -56,6 +58,13 @@ class LengthOut(Schema):
     minutes: int
 
 
+class TypeOut(Schema):
+    type: Type
+    lengths: list[LengthOut]
+    # False: the person gave no CV and no code yet, so there is nothing to ask about.
+    is_ready: bool
+
+
 class Today(Schema):
     """The free interviews of the UTC day."""
 
@@ -69,7 +78,7 @@ class Choices(Schema):
     """What a person can choose before an interview."""
 
     fields: list[FieldOut]
-    lengths: list[LengthOut]
+    types: list[TypeOut]
     today: Today
     own_account: bool
 
@@ -82,6 +91,7 @@ class SkillScore(Schema):
 
 class InterviewLine(Schema):
     id: UUID
+    type: Type
     state: State
     length: Length
     # The name of the field for each main question, for example 'Databases'.
@@ -133,6 +143,8 @@ class TurnOut(Schema):
 class InterviewOut(InterviewLine):
     # All questions so far. The last one waits for an answer when the state is `listening`.
     turns: list[TurnOut]
+    # In `ready`: a task writes the questions now. The first one comes by itself.
+    is_preparing: bool
     # In `thinking`: nobody works on the answer any more, so the person can try again.
     can_go_on: bool
     seconds_left: int
@@ -144,14 +156,17 @@ class InterviewOut(InterviewLine):
 
 class InterviewCreate(Input):
     key: UUID
-    type: Literal["concepts"]
+    type: Type
     length: Literal["short", "full"]
-    fields: list[str] = Field(min_length=1, max_length=20)
+    # Only for concepts.
+    fields: list[str] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode="after")
     def has_cards(self) -> Self:
         if not set(self.fields) <= set(fields()):
             raise ValueError("unknown field")
+        if (self.type == "concepts") != bool(self.fields):
+            raise ValueError("fields")
         return self
 
 
@@ -203,6 +218,7 @@ def line_fields(interview: Interview, outline: list[Question]) -> dict[str, obje
     state, end_reason = state_now(interview)
     return {
         "id": interview.id,
+        "type": interview.type,
         "state": state,
         "length": interview.length,
         "skills": [question.skill for question in outline],
@@ -239,6 +255,7 @@ def describe(interview_id: UUID) -> InterviewOut:
     return InterviewOut(
         **fields,  # type: ignore[arg-type]
         turns=[describe_turn(turn) for turn in turns],
+        is_preparing=fields["state"] == "ready" and steps.is_writing(interview),
         can_go_on=fields["state"] == "thinking" and steps.can_go_on(turns[-1]),
         seconds_left=max(0, left),
         clock_runs_for=rules.MAX_SECONDS_FOR_A_TURN - open_for,
@@ -288,10 +305,17 @@ def show_choices(request: PersonRequest) -> Choices:
             FieldOut(field=field, name=name, cards=topics.count(field))
             for field, name in fields().items()
         ],
-        lengths=[
-            LengthOut(length=length, questions=plan.questions, minutes=plan.minutes)
-            for length, plan in rules.PLANS.items()
-            if length != "one"
+        types=[
+            TypeOut(
+                type=type,
+                lengths=[
+                    LengthOut(length=length, questions=plan.questions, minutes=plan.minutes)
+                    for length, plan in plans.items()
+                    if length != "one"
+                ],
+                is_ready=type != "cv" or has_work(request.auth),
+            )
+            for type, plans in rules.PLANS.items()
         ],
         today=Today(
             started=budget.starts_today(hidden("person", request.auth.email), "interview"),
@@ -329,7 +353,10 @@ def list_interviews(
 
 @router.post("", auth=ai(person), response=InterviewOut)
 def create_interview(request: PersonRequest, body: InterviewCreate) -> InterviewOut:
-    return describe(steps.create(request.auth, body.key, body.length, body.fields).id)
+    if body.type == "cv" and not has_work(request.auth):
+        raise Problem(409, "setup_first")
+    made = steps.create(request.auth, body.key, body.length, body.fields, body.type)
+    return describe(made.id)
 
 
 @router.get("/{uuid:interview}", auth=read(holder), response=InterviewOut)
@@ -344,8 +371,9 @@ def delete_interview(request: HolderRequest, interview: UUID) -> Status[None]:
 
 
 @router.post("/{uuid:interview}/start", auth=ai(holder), response=STATES)
-def start_interview(request: HolderRequest, interview: UUID) -> Result:
-    return result(interview, steps.start(interview))
+async def start_interview(request: HolderRequest, interview: UUID) -> Result:
+    await give_connection_back()
+    return await sync_to_async(result)(interview, await questions.start(interview))
 
 
 @router.post("/{uuid:interview}/answers", auth=ai(holder), response=STATES)

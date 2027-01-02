@@ -103,3 +103,7 @@ export const pointsOf = ({ points, harder }: Asked) => [...points, ...(harder?.p
 /** The id of a sentence in the transcript, and the end of the address that leads to it. */
 export const placeOf = (turn: number, sentence: number | null) =>
   sentence === null ? `answer-${turn}` : `answer-${turn}-${sentence}`
+
+/** In a question about the own work the writer leaves open places: `[say here how much faster it was]`.
+ * `a[i]` in an answer about code is none. */
+export const hasGap = (answer: string) => /\[[a-z]{2,} [a-z]+/i.test(answer)
