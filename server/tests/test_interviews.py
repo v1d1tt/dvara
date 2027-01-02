@@ -96,10 +96,10 @@ def test_a_whole_interview(room: MakeRoom, ai: FakeAI) -> None:
 
     for _ in range(2):
         assert one.answer(None) == 200
-    assert (one.state["state"], one.state["end_reason"]) == ("finishing", "all_questions")
+    assert (one.state["state"], one.state["end_reason"]) == ("scored", "all_questions")
     assert [turn["position"] for turn in one.state["turns"]] == [1, 1, 1, 2, 3]
     assert one.answer("More", turn=5) == 409
-    assert one.look()["state"] == "finishing"
+    assert one.look()["state"] == "scored"
 
 
 def test_the_judge_reads_the_main_question_and_only_the_missing_points(
@@ -384,7 +384,9 @@ def by_deleting_the_account(one: Room) -> None:
 
 
 def by_ending_it(one: Room) -> None:
+    """The page of the report asks for the words. Until then the thread waits too."""
     assert one.post("end") == 200
+    assert one.post("continue") == 200
 
 
 def by_answering_all(one: Room) -> None:
@@ -530,7 +532,7 @@ def test_the_interview_ends_after_the_answer_when_the_time_is_over(
     ai.shown = {1: 1}
     assert one.look()["seconds_left"] == 0
     assert one.answer("My last words.") == 200
-    assert (one.state["state"], one.state["end_reason"]) == ("finishing", "time")
+    assert (one.state["state"], one.state["end_reason"]) == ("scored", "time")
     assert one.asked["answer"] == "My last words."
     assert one.saved(1).depth == "partial"
 
@@ -552,7 +554,7 @@ def test_the_person_ends_it(room: MakeRoom) -> None:
     assert one.post("end") == 200
     assert (one.state["state"], one.state["end_reason"]) == ("finishing", "person")
     assert (one.turn, one.asked["answered"]) == (2, False)
-    for path, body in (("end", None), ("start", None), ("continue", None), ("hint", {"turn": 2})):
+    for path, body in (("end", None), ("start", None), ("hint", {"turn": 2})):
         assert one.post(path, body) == 409
     assert one.answer("Late", turn=2) == 409
     assert one.saved(2).answer == ""
@@ -579,10 +581,10 @@ def test_after_the_end_date_nobody_goes_on(room: MakeRoom, started: bool) -> Non
     one = room(start=started)
     Interview.objects.update(ends_at=timezone.now() - timedelta(seconds=1))
     assert (one.look()["state"], one.state["end_reason"]) == ("finishing", "end_date")
-    assert one.row.state != "finishing"  # Reading changes nothing.
+    assert one.row.state not in Interview.OVER  # Reading changes nothing.
     status = one.answer("Late") if started else one.post("start")
     assert (status, one.state["end_reason"]) == (409, "end_date")
-    assert one.row.state == "finishing"
+    assert one.row.state == "scored"  # No answer, so nobody has to write anything.
     assert not Turn.objects.exclude(answer="").exists()
 
 

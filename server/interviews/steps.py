@@ -12,11 +12,13 @@ from datetime import timedelta
 from uuid import UUID, uuid4
 
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from accounts.models import Person
 from ai.judge import Answered, Judgement
 from ai.models import Mode
+from ai.writer import Skill, Written
 from config.access import token_hash
 from config.problems import Problem
 from content.library import cards
@@ -27,6 +29,8 @@ from interviews.rules import Ask, EndReason, Length
 from limits import budget
 from limits.address import hidden
 from own_accounts.models import OwnAccount
+from reports import numbers, words
+from reports.models import Report, SkillResult
 
 State = Interview.State
 
@@ -54,7 +58,7 @@ def _open(interview_id: UUID) -> Interview | None:
     """The locked interview, if it still takes steps. The end date counts from the moment when
     it passes, also before the daily job comes."""
     interview = _locked(interview_id)
-    if interview is None or interview.state == State.FINISHING:
+    if interview is None or interview.state in Interview.OVER:
         return None
     if interview.ends_at <= timezone.now():
         _finish(interview, "end_date")
@@ -63,14 +67,36 @@ def _open(interview_id: UUID) -> Interview | None:
 
 
 def _finish(interview: Interview, reason: EndReason) -> None:
-    """The thread of LangGraph goes at the same moment (`graph_tables.py`)."""
+    """The scores and the quotes are there at once. The units stay until the writer is done."""
     interview.state = State.FINISHING
     interview.end_reason = reason
     interview.ended_at = timezone.now()
     interview.save()
-    budget.release(interview)
+    _make_report(interview)
     if not interview.turns.filter(answered_at__isnull=False).exists():
         budget.forget_start(interview.id)
+
+
+def _make_report(interview: Interview) -> None:
+    numbers.make(interview)
+    if not _to_write(interview).exists():
+        _close(interview)
+
+
+def _to_write(interview: Interview) -> QuerySet[SkillResult]:
+    """The skills that wait for the writer. It writes nothing for a visitor, and nothing about a
+    skill without a score."""
+    if interview.mode == "trial":
+        return SkillResult.objects.none()
+    return SkillResult.objects.filter(report=interview.pk, score__isnull=False, reason="")
+
+
+def _close(interview: Interview) -> None:
+    """The report is complete. The thread of LangGraph goes at the same moment
+    (`graph_tables.py`)."""
+    interview.state = State.SCORED
+    interview.save()
+    budget.release(interview)
 
 
 def newest_turn(interview: Interview) -> Turn:
@@ -78,11 +104,17 @@ def newest_turn(interview: Interview) -> Turn:
     return turns.order_by("-number")[:1].get()
 
 
-def can_go_on(turn: Turn) -> bool:
-    """If an answer waits for a new try: the judges failed, or its server is gone."""
-    return turn.failed or (
-        turn.claimed_at is not None and turn.claimed_at <= timezone.now() - CLAIM_TTL
+def can_go_on(work: Turn | Report) -> bool:
+    """If an answer or a report waits for a new try: the models failed, or its server is gone."""
+    return work.failed or (
+        work.claimed_at is not None and work.claimed_at <= timezone.now() - CLAIM_TTL
     )
+
+
+def report_waits(report: Report | None) -> bool:
+    """If nobody writes the words of a report that is not complete. An interview from before the
+    reports has none yet."""
+    return report is None or report.claimed_at is None or can_go_on(report)
 
 
 def _claim(interview: Interview, turn: Turn) -> UUID:
@@ -231,14 +263,18 @@ def take_again(interview_id: UUID) -> tuple[int, UUID] | None:
 def choose_payer(interview_id: UUID, own_account: bool) -> bool:
     """Free units or the own account. Only the person changes it: nothing else may cost money, and
     nothing goes back to the free units in silence."""
-    interview = _open(interview_id)
-    if interview is None or interview.own_account == own_account:
-        return interview is not None
+    interview = _open(interview_id) or _locked(interview_id)
+    if interview is None or interview.state == State.SCORED:
+        return False
+    if interview.own_account == own_account:
+        return True
     interview.own_account = own_account
     if own_account:
         if key_of(interview) is None:
             raise Problem(409, "no_own_account")
         budget.release(interview)
+    elif interview.state == State.FINISHING:
+        budget.keep_for_report(interview)
     elif interview.state != State.READY:  # Else the start gets them.
         _get_units(interview)
     interview.save(update_fields=["own_account"])
@@ -292,13 +328,13 @@ def end(interview_id: UUID) -> bool:
 
 def end_old() -> int:
     """Ends each interview whose last day has passed."""
-    old = Interview.objects.exclude(state=State.FINISHING).filter(ends_at__lte=timezone.now())
+    old = Interview.objects.exclude(state__in=Interview.OVER).filter(ends_at__lte=timezone.now())
     count = 0
     for interview_id in list(old.values_list("id", flat=True)):
         with transaction.atomic():
             interview = _locked(interview_id)
             # An answer can come between the list and the lock. It moves the end date.
-            if interview and interview.state != State.FINISHING:
+            if interview and interview.state not in Interview.OVER:
                 if interview.ends_at <= timezone.now():
                     _finish(interview, "end_date")
                     count += 1
@@ -316,14 +352,14 @@ class Group:
     turns: list[Turn]
 
     @classmethod
-    def of(cls, turn: Turn, all_turns: bool = False) -> "Group":
-        """Up to this turn, or also with the later ones."""
+    def of(cls, turn: Turn) -> "Group":
+        """Up to this turn."""
         main = turn.question.parent or turn.question
         turns = Turn.objects.filter(
-            interview_id=turn.interview_id, question__position=main.position
+            interview_id=turn.interview_id,
+            question__position=main.position,
+            number__lte=turn.number,
         )
-        if not all_turns:
-            turns = turns.filter(number__lte=turn.number)
         return cls(main, list(turns.select_related("question").order_by("number")))
 
     @property
@@ -437,6 +473,7 @@ def save_judgement(interview_id: UUID, number: int, claim: UUID, found: Judgemen
     turn.judged = True
     turn.depth = depth
     turn.shown = [{"point": point, "sentence": sentence} for point, sentence in shown.items()]
+    turn.on_topic = found.on_topic
     turn.false_claim, turn.false_sentence = found.false_claim, found.false_sentence
     turn.judge_model = found.model
     turn.units += found.units
@@ -550,5 +587,102 @@ def save_failure(
         turn.save(update_fields=["failed", "units", "failed_why"])
 
 
-def is_running(interview_id: UUID) -> bool:
-    return Interview.objects.filter(id=interview_id).exclude(state=State.FINISHING).exists()
+def needs_thread(interview_id: UUID) -> bool:
+    return Interview.objects.filter(id=interview_id).exclude(state=State.SCORED).exists()
+
+
+# Steps of the task that writes a report
+
+
+def take_report(interview_id: UUID) -> UUID | None:
+    """A claim for the words of the report. Only one of two calls at the same moment gets it."""
+    with transaction.atomic():
+        interview = _open(interview_id) or _locked(interview_id)
+        # From before the reports. Its numbers stay, also when there are no units for the words.
+        if interview and interview.state == State.FINISHING:
+            _make_report(interview)
+    with transaction.atomic():
+        interview = _locked(interview_id)
+        if interview is None or interview.state != State.FINISHING:
+            return None
+        report = Report.objects.get(interview=interview)
+        if not report_waits(report):
+            return None
+        if not interview.own_account:
+            budget.keep_for_report(interview)
+        report.claim, report.claimed_at = uuid4(), timezone.now()
+        report.failed, report.failed_why = False, ""
+        report.save()
+        return report.claim
+
+
+def _report(interview_id: UUID, claim: UUID) -> tuple[Interview, Report]:
+    """The locked interview with its report, for the task that holds the claim."""
+    interview = _locked(interview_id)
+    if interview is None or interview.state != State.FINISHING:
+        raise ClaimLost
+    report = Report.objects.get(interview=interview)
+    if report.claim != claim:
+        raise ClaimLost
+    return interview, report
+
+
+@dataclass(frozen=True)
+class ToWrite:
+    skill: Skill
+    mode: Mode
+    key: str = field(default="", repr=False)
+
+
+@transaction.atomic
+def skills_to_write(interview_id: UUID, claim: UUID) -> list[int]:
+    """Only what is missing: each skill saves its own words."""
+    interview, _ = _report(interview_id, claim)
+    return list(_to_write(interview).order_by("position").values_list("id", flat=True))
+
+
+@transaction.atomic
+def to_write(interview_id: UUID, skill_id: int, claim: UUID) -> ToWrite | None:
+    """What the writer must read about one skill. None when its words are there."""
+    interview, _ = _report(interview_id, claim)
+    skill = _to_write(interview).filter(id=skill_id).first()
+    if skill is None:
+        return None
+    return ToWrite(words.about(skill), interview.mode, _key(interview))  # type: ignore[arg-type]
+
+
+@transaction.atomic
+def save_words(interview_id: UUID, skill_id: int, claim: UUID, written: Written) -> None:
+    interview, _ = _report(interview_id, claim)
+    if skill := _to_write(interview).filter(id=skill_id).first():
+        words.save(skill, written)
+
+
+@transaction.atomic
+def save_report(interview_id: UUID, claim: UUID) -> bool:
+    """False: a skill has no words yet."""
+    interview, _ = _report(interview_id, claim)
+    if _to_write(interview).exists():
+        return False
+    _close(interview)
+    return True
+
+
+@transaction.atomic
+def save_report_failure(interview_id: UUID, claim: UUID, reasons: Collection[str] = ()) -> None:
+    """The numbers, the quotes and the words that are there stay, and the person can try again."""
+    interview = _locked(interview_id)
+    if interview is None or interview.state != State.FINISHING:
+        return
+    report = Report.objects.get(interview=interview)
+    if report.claim == claim:
+        report.failed = True
+        if interview.own_account:
+            report.failed_why = next((WHY[one] for one in reasons if one in WHY), "")
+        report.save()
+
+
+def ms_since_the_end(interview_id: UUID) -> int:
+    """For the log: how long the person waited for the report after the last answer."""
+    ended = Interview.objects.filter(id=interview_id).values_list("ended_at", flat=True).first()
+    return round((timezone.now() - ended).total_seconds() * 1000) if ended else 0

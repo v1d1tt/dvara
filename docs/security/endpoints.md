@@ -122,13 +122,15 @@ The switch for the Google service came with slice 3, together with the part that
 | PUT /api/interviews/{interview}/payer | person who holds it | own account or free units | write | 5 |
 | POST /api/interviews/{interview}/hint | holder | turn | ai | 3 |
 | POST /api/interviews/{interview}/end | holder | - | write | 3 |
-| POST /api/interviews/{interview}/continue | holder | - | ai, only after the AI failed | 3 |
+| POST /api/interviews/{interview}/continue | holder | - | ai, only after the AI failed or for a report | 3 |
 | POST /api/interviews/{interview}/speech | holder | turn, piece number, WAV (16 kHz, one channel, 16 bit, at most 21 s and 700 KB) | speech, and the units of the budget. One turn: 40 pieces and 6 minutes. One interview: its time limit and 6 minutes more. A visitor gets 403, because that question is typed. | 4 |
 | PUT /api/interviews/{interview}/code | holder | turn, language, code, test results | write | 9 |
 | PUT /api/interviews/{interview}/drawing | holder | turn, drawing | write | 10 |
 | GET /api/interviews/{interview}/report | holder, but never a candidate | - | read | 8 |
 
-A call that does not fit the state changes nothing. It gets 409 with the current state, so the page can go on from there. No answer of these routes holds a point, a level or the reference text: the interviewer never says what is right. There is one exception: after the one question of a visitor, the answer names the points and says which ones were explained.
+A call that does not fit the state changes nothing. It gets 409 with the current state, so the page can go on from there. While an interview runs, no answer holds a point, a level or the reference text: the interviewer never says what is right. Only the report names them, and it gives 409 until the interview is over. A visitor gets the report of the one question in the same way, without the words of the writer. A candidate gets 404 for it, also with the right cookie.
+
+`POST .../continue` also starts the report, or tries it again. `PUT .../payer` also changes who pays for it. Both stay within the same limits.
 
 `GET /api/me/own-account/callback` is a read that writes, because OpenRouter sends the browser there. A random value in the address does the work of the CSRF header: it belongs to one session, works once and only for 10 minutes.
 

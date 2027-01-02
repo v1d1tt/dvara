@@ -213,7 +213,7 @@ def test_a_running_interview_goes_on_to_its_end_without_any_units(asha: Person, 
     fill("students", 50_000)
     for _ in range(9):
         assert room.answer() == 200
-        if room.state["state"] == "finishing":
+        if room.state["state"] == "scored":
             break
     assert room.state["end_reason"] == "all_questions"
     assert not Reservation.objects.exists()
@@ -307,7 +307,10 @@ def test_the_end_gives_the_rest_back(asha: Person, ai: FakeAI) -> None:
     room = Room(asha)
     room.answer(None)
     assert room.post("end") == 200
-    assert budget.taken(("students",)) == 0
+    assert budget.taken(("students",)) == budget.amount("short")  # The writer comes next.
+    assert room.post("continue") == 200
+    assert not Reservation.objects.exists()
+    assert budget.taken(("students",)) == Used.objects.get().units == 4  # One call of the writer.
 
 
 def test_candidates_have_their_own_pot(asha: Person) -> None:

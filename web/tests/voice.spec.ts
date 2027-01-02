@@ -195,6 +195,25 @@ test('a microphone that goes away in the middle loses nothing', async ({ page, c
   await expect(field(page)).toHaveValue(`${WORDS} ${WORDS}`)
 })
 
+test('a choice counts also before the page knows the person', async ({ page, context }) => {
+  await makeUpSound(context)
+  await signIn(context, 'Asha')
+  const body = { key: crypto.randomUUID(), type: 'concepts', length: 'short', fields: ['os'] }
+  const { id } = await call(context, 'POST', '/api/interviews', body)
+  let isFirst = true
+  await page.route('**/api/me', async (route) => {
+    if (route.request().method() === 'GET' && isFirst) {
+      isFirst = false
+      const answer = await route.fetch()
+      await seconds(1)
+      await route.fulfill({ response: answer })
+    } else await route.continue()
+  })
+  await page.goto(`/interviews/${id}`)
+  await page.getByText('I speak').click()
+  await expect(page.getByText('The voice of this device')).toBeVisible()
+})
+
 test('a browser that refuses the microphone: help, and typing still works', async ({
   page,
   context,

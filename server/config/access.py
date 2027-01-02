@@ -118,13 +118,20 @@ def interview_of_cookie(request: HttpRequest) -> Interview | None:
 
 class Holder:
     """For a route with `{uuid:interview}` in its address. An interview belongs to a person, or to
-    the browser that has its cookie. Some routes are only for a person."""
+    the browser that has its cookie. Some routes are only for a person, or not for a candidate."""
 
-    def __init__(self, who: str, cookie: bool) -> None:
+    def __init__(self, who: str, cookie: bool, candidate: bool = True) -> None:
         self.who = who
         self.cookie = cookie
+        self.candidate = candidate
 
     def __call__(self, request: HttpRequest) -> Interview | None:
+        interview = self._find(request)
+        if interview and interview.mode == "candidate" and not self.candidate:
+            raise Problem(404, "not_found")
+        return interview
+
+    def _find(self, request: HttpRequest) -> Interview | None:
         wanted = id_in_address(request, "interview")
         by_cookie = interview_of_cookie(request) if self.cookie else None
         if by_cookie and by_cookie.id == wanted:
@@ -223,6 +230,7 @@ owner_or_the_member = TeamRule(
 member_of_opening = OpeningRule("member", lambda mine, request: True)
 owner_of_opening = OpeningRule("owner", lambda mine, request: mine.is_owner)
 holder = Holder("holder", cookie=True)
+holder_but_no_candidate = Holder("holder, but never a candidate", cookie=True, candidate=False)
 person_who_holds_it = Holder("person who holds it", cookie=False)
 everybody = Everybody()
 job = JobSecret()

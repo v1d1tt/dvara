@@ -54,8 +54,12 @@ test('a visitor tries one question and sees what the answers showed', async ({ p
     await page.waitForTimeout(100)
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^You explained 1 of \d points$/)
-  await expect(page.getByText('Explained', { exact: true })).toHaveCount(1)
-  await state(page, 'The first thing is this.')
+  await expect(link(page, '‘The first thing is this.’')).toBeVisible()
+  // Nobody writes an explanation for a visitor.
+  await expect(page.getByText('The explanation is being written.')).toHaveCount(0)
+  await button(page, 'Turn the card').click()
+  await expect(page.getByText('What you left out')).toBeVisible()
+  await expect(page.getByText('A better answer')).toHaveCount(0)
   await link(page, 'Sign in').click()
   await expect(page).toHaveURL('/sign-in?next=%2Fpractise')
   expect(found).toEqual([])

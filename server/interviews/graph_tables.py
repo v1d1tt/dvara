@@ -14,7 +14,7 @@ from psycopg.rows import dict_row
 
 TABLES = ("checkpoint_writes", "checkpoint_blobs", "checkpoints")
 
-# An interview that is deleted or finished needs no thread any more, whoever changed it and why.
+# An interview that is deleted or has its report needs no thread any more, whoever changed it.
 TRIGGERS = """
 CREATE OR REPLACE FUNCTION delete_graph_thread() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -28,7 +28,7 @@ CREATE OR REPLACE TRIGGER thread_of_a_deleted_interview
     FOR EACH ROW EXECUTE FUNCTION delete_graph_thread();
 CREATE OR REPLACE TRIGGER thread_of_a_finished_interview
     AFTER UPDATE OF state ON interviews_interview
-    FOR EACH ROW WHEN (NEW.state = 'finishing') EXECUTE FUNCTION delete_graph_thread();
+    FOR EACH ROW WHEN (NEW.state = 'scored') EXECUTE FUNCTION delete_graph_thread();
 """
 
 
@@ -58,13 +58,14 @@ def make_graph_tables(using: str, **_: object) -> None:
 
 
 def delete_lost_threads() -> int:
-    """A server that stops in the last moment of an interview can leave a thread behind."""
+    """A server that stops in the last moment of an interview can leave a thread behind. And a
+    report starts without the old thread, so one that waits for its page needs none."""
     with transaction.atomic(), connections["default"].cursor() as cursor:
         threads = 0
         for table in TABLES:
             cursor.execute(
                 f"DELETE FROM {table} WHERE NOT EXISTS (SELECT 1 FROM interviews_interview"  # noqa: S608
-                f" WHERE id::text = {table}.thread_id AND state <> 'finishing')"
+                f" WHERE id::text = {table}.thread_id AND state IN ('listening', 'thinking'))"
             )
             threads += cursor.rowcount
         return threads

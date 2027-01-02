@@ -28,7 +28,8 @@ export function HomePage() {
         <Sheet title="Where the work stands">
           <p>
             You can practise now: an interview about concepts, with spoken or typed answers and
-            follow-up questions. Coding and the report with scores do not exist yet.
+            follow-up questions, and a report with a score and your own words for each skill.
+            Interviews with coding do not exist yet.
           </p>
           <p>
             <Link to="/status" className={page.link}>
@@ -58,7 +59,7 @@ function TryOne() {
       </h2>
       <p className={css.sentence}>
         Answer one question about a computer science concept. The interviewer asks again about what
-        you wrote. Then you see which points you explained.
+        you wrote. Then you see which points you explained, each with your own sentence.
       </p>
       <p className={css.facts}>
         You type, and it takes at most 6 minutes. An AI model at Cloudflare reads your answers, so

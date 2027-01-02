@@ -19,8 +19,9 @@ from django.db import connection
 from django.test import Client
 from django.utils import timezone
 
-from interviews.models import Turn
+from interviews.models import Interview, Turn
 from limits.models import Count
+from reports.models import Report
 from tests.conftest import MakePerson, browser
 from tests.room import SIGNALS
 
@@ -195,6 +196,42 @@ def test_a_server_that_is_killed_while_it_thinks(asha: Person, world: World) -> 
     after = asha.call(f"/{asha.id}/continue")
     assert after.status_code == 200
     assert (after.json()["state"], len(after.json()["turns"])) == ("listening", 3)
+
+
+def last_answer(asha: Person) -> dict[str, Any]:
+    """No time is left, so the next answer is the last one."""
+    Interview.objects.filter(id=asha.id).update(seconds_used=25 * 60)
+    state: dict[str, Any] = asha.answer(1).json()
+    return state
+
+
+def report_of(asha: Person) -> dict[str, Any]:
+    report: dict[str, Any] = asha.call(f"/{asha.id}/report", method="GET").json()
+    return report
+
+
+def test_the_last_answer_does_not_wait_for_the_report(asha: Person, world: World) -> None:
+    """The server writes the report after its answer, and nobody has to ask for it."""
+    world.play("slow_writer")
+    assert last_answer(asha)["state"] == "finishing"
+    early = report_of(asha)
+    assert (early["state"], early["can_go_on"]) == ("finishing", False)
+    assert (early["skills"][0]["score"], early["skills"][0]["reason"]) == (2, "")
+    wait_for(lambda: report_of(asha)["state"] == "scored")
+    assert report_of(asha)["skills"][0]["reason"]
+
+
+def test_a_server_that_is_killed_while_it_writes(asha: Person, world: World) -> None:
+    world.play("slow_writer")
+    assert last_answer(asha)["state"] == "finishing"
+    world.kill()
+    world.start()
+    world.play("normal")
+    report = report_of(asha)
+    assert (report["state"], report["can_go_on"]) == ("finishing", False)
+    Report.objects.update(claimed_at=timezone.now() - timedelta(seconds=61))
+    assert report_of(asha)["can_go_on"] is True
+    assert asha.call(f"/{asha.id}/continue").json()["state"] == "scored"
 
 
 def test_a_server_that_is_killed_while_the_person_thinks(asha: Person, world: World) -> None:

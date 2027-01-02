@@ -33,7 +33,7 @@ def choose(topics: Sequence[str], last_used: dict[str, int], count: int) -> list
 def last_used(person: Person) -> dict[str, int]:
     """The topics that the person was asked, or that wait in an open interview."""
     asked = Question.objects.filter(
-        Q(turn__isnull=False) | ~Q(interview__state=Interview.State.FINISHING),
+        Q(turn__isnull=False) | ~Q(interview__state__in=Interview.OVER),
         interview__person=person,
         parent=None,
     )

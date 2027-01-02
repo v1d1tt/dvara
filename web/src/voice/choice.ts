@@ -27,6 +27,8 @@ export function useVoiceChoice(enabled = true) {
       // The page shows the wish at once. It counts for this visit also when nobody saves it.
       queries.setQueryData(meQuery.queryKey, (old) => old && ({ ...old, ...change } as typeof old))
     },
+    // A press before the page knows the person would be lost: then `old` is empty.
+    onSuccess: (me) => queries.setQueryData(meQuery.queryKey, me),
   })
 
   const first: VoiceName = hasDeviceVoice && isPhone() ? 'device' : 'delia'

@@ -64,12 +64,13 @@ test('a whole interview with the keyboard only', async ({ page, context, browser
   await expect(field(page)).toBeFocused()
   await go('Skip')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'The interview is over' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'What was said' })).toBeVisible()
   await state(page, 'You reached the last question.')
-  await state(page, 'The first thing is this.')
-  await expect(page.getByText('You skipped this question.')).toHaveCount(3)
+  await expect(page.locator('mark')).toHaveText(/^The first thing is this\./)
+  await state(page, 'Your report is complete.')
+  await expect(page.getByText('You skipped this question.', { exact: true })).toHaveCount(3)
   await page.getByRole('link', { name: 'Go to your interviews' }).click()
-  await expect(page.getByText('Finished.')).toBeVisible()
+  await expect(page.getByText(/Finished\. .* [0-5] of 5/)).toBeVisible()
   expect(found).toEqual([])
 })
 

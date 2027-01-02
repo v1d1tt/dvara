@@ -67,10 +67,18 @@ On 2027-01-01 slice 3 asked the same 120 answers again through the code of the p
 | Gemini Decision 2 | 96% | 95% | 60 of 60 | 23 of 24 | 32 of 36 | 36 of 36 | 12 of 12 | 0.69 s | 1.2 s |
 | Gemma 4 26B | 93% | 94% | 54 of 60 | 23 of 24 | 35 of 36 | 34 of 36 | 12 of 12 | 1.23 s | 16.3 s, with a second try |
 
+### On the topic (slice 8)
+
+The score needs one more fact about an answer without a point: was it about the question at all? So the judge also says if the answer is on the topic. It is one more value in the same call.
+
+On 2027-01-02 we asked about 24 own answers, half of them on the topic. Both judges got 23 of 24. We also ran the 120 answers again with the new value: Gemini got 115 right as before. Gemma got 109, and 111 after the server learned to read the last of two JSON objects. It had 112 before.
+
+An answer from before this change has no value. It counts as on the topic, so nobody gets a lower score for it.
+
 ### What this test does not show
 
 - We wrote the 120 answers. Their sentences are clean and their levels are clear. Real speech is harder.
-- Very short answers need more cases. In a later try by hand, Gemini missed one point in each of two short answers, and Gemma found them. Then a person gets the easier question in place of the missing point.
+- Very short answers need more cases. In a later try by hand, Gemini missed one point in each of two short answers, and Gemma found them. Then a person gets the easier question in place of the missing point. In slice 8 it missed a point again: 'one counterexample is enough to show that it does not work' counted for nothing, and the score was 1 in place of 2. So the report says that the judge can be wrong, and shows all points and the whole text.
 - If both judges fail, the answer is safe and the page offers to try again.
 
 ## Consequences

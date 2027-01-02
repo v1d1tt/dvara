@@ -14,7 +14,10 @@ class Interview(models.Model):
         READY = "ready"
         LISTENING = "listening"  # The newest turn waits for an answer.
         THINKING = "thinking"  # The newest turn has an answer, and a task works on it.
-        FINISHING = "finishing"  # No more answers. The report comes next.
+        FINISHING = "finishing"  # No more answers. The scores are there, and the writer works.
+        SCORED = "scored"  # The report is complete.
+
+    OVER = (State.FINISHING, State.SCORED)
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     # Empty for a visitor or a candidate: then the cookie of one browser opens it.
@@ -50,7 +53,8 @@ class Interview(models.Model):
                 fields=["person", "create_key"], name="interview_is_made_once_per_key"
             ),
             models.CheckConstraint(
-                condition=Q(state="finishing", ended_at__isnull=False) & ~Q(end_reason="")
+                condition=Q(state__in=["finishing", "scored"], ended_at__isnull=False)
+                & ~Q(end_reason="")
                 | Q(state__in=["ready", "listening", "thinking"], ended_at=None, end_reason=""),
                 name="interview_ends_with_a_reason",
             ),
@@ -140,6 +144,8 @@ class Turn(models.Model):
     shown = models.JSONField(default=list, blank=True)
     false_claim = models.BooleanField(default=False)
     false_sentence = models.PositiveSmallIntegerField(null=True, blank=True)
+    # If the answer is about the topic of the question. Null: no model was asked.
+    on_topic = models.BooleanField(null=True)
     # The level of the main question after this answer, or of the harder question. Empty after
     # a skip.
     depth = models.CharField(max_length=7, blank=True)

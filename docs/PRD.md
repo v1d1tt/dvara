@@ -170,7 +170,8 @@ stateDiagram-v2
 ```
 
 - The server owns the state. The page only shows it. A page that opens again asks for the current state and goes on from there.
-- The report comes with slice 8. Until then a finished interview stays in `finishing`, and the page shows the transcript.
+- `finishing` has two steps. First a rule makes all scores and quotes, in one database step and without a model. Then the writer explains each skill, and every skill is saved for itself. When the last words are there, the state is `scored`.
+- The task that ends the last answer also writes the report. If the person ends the interview, or its last day passes, the report starts when somebody opens its page. Interviews from before slice 8 get their report in the same way.
 - If the AI fails in `thinking` or `finishing`, the state stays. The answer is safe, and the page has a button to try again.
 - The end date of an invite is the last moment to start or to go on. A practice interview ends 7 days after its last answer. What was answered until then is scored, and the report says 'not finished'.
 - A candidate can still decline in the middle. The server then deletes the answers at once, and the team sees only 'declined'.
@@ -227,9 +228,11 @@ The points of a main question and its follow-ups count together. The rule for on
 | 4 | Three quarters or more, with a why point | deep |
 | 5 | All points, and the answer to a harder follow-up was at least partial | deep |
 
-A false claim that the person does not correct lowers the score by 1. The score of a skill is the mean of its questions, rounded to the nearest whole number. The report shows this calculation. The writer only explains the number in words.
+A false claim lowers the score by 1, until a later answer to the same main question shows a point and has no false claim. The score of a skill is the mean of its questions, rounded to the nearest whole number. A half goes up. The report shows this calculation. The writer only explains the number in words.
 
-A skill without a question has no score. The report then says 'not asked'.
+A hint does not change the score. The report says that there was one.
+
+There are three reasons for no score, and none of them is a 0: the question was not asked, it was open at the end, or no judge read the answer. The report names the reason.
 
 Evidence for coding is a test result or lines of code. Evidence for system design is a sentence or a part of the drawing. Hidden tests run in the recruiter's browser, because a result from the candidate's browser proves nothing.
 
@@ -294,10 +297,10 @@ First draft. The slices can refine it. Every table with personal data has an own
 | teams | Team, Membership, MemberInvite | name, contact line, owner (exactly one, and the database checks that the owner is a member), hashed link, end date |
 | interviews | Interview | mode, type, length, state, reason of the end, person or invite, opening, time limit, seconds used, end date, AI source (free units or own account), hash of the visitor's cookie |
 | interviews | Question | position, parent, follow-up kind, type, topic, skill, text, reference, points, source |
-| interviews | Turn | number (unique per interview), bridge, time of the question and the answer, claim, heard text, final text, input, signals, hint, depth, shown points with sentence numbers, false claim, model and units of the judge |
+| interviews | Turn | number (unique per interview), bridge, time of the question and the answer, claim, heard text, final text, input, signals, hint, depth, shown points with sentence numbers, on the topic or not, false claim, model and units of the judge |
 | interviews | SpeechPiece | turn, piece number, text as heard, seconds, claim, model and units of the listener |
 | interviews | CodeSnapshot, Drawing | code with test results and who checked them; drawing with its text |
-| reports | Report, SkillResult, Evidence | state, score or reason for no score, reason, missing points, better answer; exact place of each quote |
+| reports | Report, SkillResult, QuestionResult, Evidence | claim and last failure; score or reason for no score, words of the writer; the line of the rule, the false claim that stays, better answer; the exact place and text of each quote |
 | practice | Profile, Repo, TopicState | CV facts, job facts, date, minutes; files read; box and due day of each topic |
 | hiring | Opening | title, description, contact line, next steps, camera check, state, guide (checked JSON), lock time, a version for the texts and one for the guide with who saved them |
 | hiring | Invite, Candidate | hashed link, end date, extra time, state; name, consent, camera choice, delete date |

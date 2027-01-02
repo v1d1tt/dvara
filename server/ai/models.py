@@ -37,3 +37,9 @@ def judges(mode: Mode, google_service: bool, own_account: bool = False) -> tuple
     if mode in MODES_WITH_GOOGLE and google_service:
         return GEMINI, GEMMA
     return GEMMA, GPT_OSS
+
+
+def writers(own_account: bool = False) -> tuple[str, str]:
+    """The writer and its backup, for every mode. None of them runs at Google: the model there
+    makes decisions and writes no text. So the switch of the person has nothing to turn off."""
+    return (OWN_GEMMA, OWN_GPT_OSS) if own_account else (GEMMA, GPT_OSS)

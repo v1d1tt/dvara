@@ -273,7 +273,12 @@ Slice 13 built them. ![The guide of an opening with one skill open](docs/design/
 
 - The head is 54 px high: name, five dots, 'n of 5'. The whole head is one button that opens and closes the card.
 - 'Not asked' has no dots, only the words. A score of 0 has five empty dots and '0 of 5'.
-- The open card holds a white sheet with two sides. The front shows the reason, the quotes and the question 'What did you leave out?'. The back shows what was missing and 'Practise this card'.
+- The open card holds a white sheet with two sides. The front shows the reason, the quotes and the question 'What did you leave out?'. The back shows what was missing, a better answer and one next step. 'Practise this card' comes with the drills.
+- 'Turn the card back' stands at the top of the back side, because that side can be long.
+- **A quote** is a button. It leads to its sentence in the text below, and the back button leads to the quote again.
+- **A marked sentence** has the light colour of its skill and a solid line below it. A false claim has a dashed line and no colour. Words for screen readers say the same.
+- **The depth of the answers** is one line of dots for each question, on three levels and 'No answer'. All of it is `main`: the place shows the level, not a colour. The same facts stand in a table that opens below.
+- [Picture of the built page](docs/design/report-page.png)
 - After a turn the focus moves to the button on the visible side. The hidden side cannot take the focus.
 
 ### Buttons

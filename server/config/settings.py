@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "accounts",
     "teams",
     "interviews",
+    "reports",
     "limits",
     "own_accounts",
     "hiring",

@@ -10,6 +10,9 @@ import httpx
 
 from ai.models import GEMINI
 
+BETTER = "Two threads each hold one lock and wait for the lock of the other one, so nobody goes on."
+NEXT = "Explain it aloud with two locks."
+
 type Play = Callable[[dict[str, Any]], httpx.Response | Exception | float]
 
 
@@ -45,6 +48,9 @@ class FakeAI:
         self.false_sentence = 0
         self.sentence = "You mentioned that the threads wait."
         self.words = "Both threads wait."
+        self.on_topic = True
+        # What the writer gives: a reason, and one better answer for each question.
+        self.reason = "You left out why it happens, and that is the main part."
         self.plan = PLAN
         self.filled = FILLED
         self.plays: dict[str, list[Play]] = {}
@@ -53,7 +59,16 @@ class FakeAI:
     @property
     def models(self) -> list[str]:
         """The models of the judges that were asked, in order."""
-        return [model for model, _, request in self.calls if not is_bridge(request)]
+        return [
+            model
+            for model, _, request in self.calls
+            if not is_bridge(request) and not is_writer(request)
+        ]
+
+    @property
+    def writers(self) -> list[str]:
+        """The models that were asked to write, in order."""
+        return [model for model, _, request in self.calls if is_writer(request)]
 
     @property
     def bridges(self) -> int:
@@ -65,7 +80,8 @@ class FakeAI:
         body = json.loads(sent) if sent.startswith(b"{") else {}
         model = listener or body["model"]
         self.calls.append((model, body, request))
-        kind = "bridge" if is_bridge(request) else "draft" if is_drafter(request) else model
+        kinds = {"bridge": is_bridge, "writer": is_writer, "draft": is_drafter}
+        kind = next((name for name, fits in kinds.items() if fits(request)), model)
         plays = self.plays.get(kind, [])
         if plays:
             play = plays.pop(0) if len(plays) > 1 else plays[0]
@@ -81,6 +97,8 @@ class FakeAI:
             return httpx.Response(200, json={"text": self.words})
         if kind == "bridge":
             return text(self.sentence, units=2)
+        if kind == "writer":
+            return text(self.writes(body), units=0 if request.url.host == "openrouter.ai" else 4)
         if kind == "draft":
             asked_for_plan = "<job_description>" in body["messages"][-1]["content"]
             return text(json.dumps(self.plan if asked_for_plan else self.filled), units=20)
@@ -98,16 +116,32 @@ class FakeAI:
                 place = self.shown.get(int(number), 0)
                 answers[name] = {"type": "choice", "choice": f"s{place:02}" if place else "none"}
         answers["false_claim"] = {"type": "noul", "noul": 0.9 if self.false_sentence else 0.1}
+        answers["on_topic"] = {"type": "noul", "noul": 0.9 if self.on_topic else 0.1}
         return httpx.Response(200, json={"answers": answers})
+
+    def writes(self, body: dict[str, Any]) -> str:
+        count = body["messages"][-1]["content"].count("Reference answer (trusted)")
+        answers = {
+            f"better_answer_{n}": f"{BETTER} This is answer {n}." for n in range(1, count + 1)
+        }
+        return json.dumps({"reason": self.reason, **answers, "next_step": NEXT})
 
     def text_judge(self) -> httpx.Response:
         points = [{"n": n, "sentence": self.shown.get(n, 0)} for n in range(1, 6)]
-        found = {"points": points, "false_sentence": self.false_sentence}
+        found = {
+            "points": points,
+            "false_sentence": self.false_sentence,
+            "on_topic": self.on_topic,
+        }
         return text(f"Here it is: {json.dumps(found)}", units=10)
 
 
 def is_bridge(request: httpx.Request) -> bool:
     return b"You are a calm interviewer" in request.content
+
+
+def is_writer(request: httpx.Request) -> bool:
+    return b"You help a person to prepare" in request.content
 
 
 def is_drafter(request: httpx.Request) -> bool:
