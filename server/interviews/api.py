@@ -41,7 +41,7 @@ trial = Router(tags=["interviews"])
 
 PAGE_SIZE = 20
 
-type State = Literal["ready", "listening", "thinking", "finishing"]
+type State = Literal["ready", "listening", "thinking", "finishing", "scored"]
 
 
 class FieldOut(Schema):
@@ -74,6 +74,12 @@ class Choices(Schema):
     own_account: bool
 
 
+class SkillScore(Schema):
+    skill: str
+    # None: no question about it was answered and judged.
+    score: int | None
+
+
 class InterviewLine(Schema):
     id: UUID
     state: State
@@ -88,8 +94,13 @@ class InterviewLine(Schema):
     own_account: bool
 
 
+class InterviewWithScores(InterviewLine):
+    # Empty while the interview runs.
+    scores: list[SkillScore]
+
+
 class InterviewPage(Schema):
-    interviews: list[InterviewLine]
+    interviews: list[InterviewWithScores]
     has_more: bool
 
 
@@ -119,11 +130,6 @@ class TurnOut(Schema):
     answered: bool
 
 
-class PointOut(Schema):
-    text: str
-    explained: bool
-
-
 class InterviewOut(InterviewLine):
     # All questions so far. The last one waits for an answer when the state is `listening`.
     turns: list[TurnOut]
@@ -134,8 +140,6 @@ class InterviewOut(InterviewLine):
     clock_runs_for: int
     # Why the own account gave no answer. Empty when we do not know it.
     own_account_problem: Literal["", "removed", "refused", "no_money"]
-    # Only after the one question of a visitor. A person gets a report.
-    points: list[PointOut]
 
 
 class InterviewCreate(Input):
@@ -190,7 +194,7 @@ class HintIn(Input):
 
 def state_now(interview: Interview) -> tuple[State, EndReason | None]:
     """An interview is over when its last day has passed, also before the daily job writes it."""
-    if interview.state != Interview.State.FINISHING and interview.ends_at <= timezone.now():
+    if interview.state not in Interview.OVER and interview.ends_at <= timezone.now():
         return "finishing", "end_date"
     return interview.state, interview.end_reason or None  # type: ignore[return-value]
 
@@ -215,13 +219,20 @@ def outline_of(interview: Interview) -> list[Question]:
     return sorted(main, key=lambda question: question.position)
 
 
+def scores_of(interview: Interview) -> list[SkillScore]:
+    if not hasattr(interview, "report"):
+        return []
+    skills = sorted(interview.report.skills.all(), key=lambda one: one.position)
+    return [SkillScore(skill=one.skill, score=one.score) for one in skills]
+
+
 def describe(interview_id: UUID) -> InterviewOut:
     interview = Interview.objects.filter(id=interview_id).prefetch_related("questions").first()
     if interview is None:  # Deleted in this moment.
         raise Problem(404, "not_found")
     turns = list(interview.turns.select_related("question").order_by("number"))
     fields = line_fields(interview, outline_of(interview))
-    open_for, is_trial = 0, interview.mode == "trial"
+    open_for = 0
     if fields["state"] == "listening":
         open_for = rules.counted((timezone.now() - turns[-1].asked_at).total_seconds())
     left = interview.seconds_limit - interview.seconds_used - open_for
@@ -232,14 +243,7 @@ def describe(interview_id: UUID) -> InterviewOut:
         seconds_left=max(0, left),
         clock_runs_for=rules.MAX_SECONDS_FOR_A_TURN - open_for,
         own_account_problem=turns[-1].failed_why if turns else "",  # type: ignore[arg-type]
-        points=points_of(turns[0]) if fields["state"] == "finishing" and is_trial and turns else [],
     )
-
-
-def points_of(first: Turn) -> list[PointOut]:
-    shown = steps.Group.of(first, all_turns=True).shown
-    points = enumerate(first.question.points, 1)
-    return [PointOut(text=point["text"], explained=number in shown) for number, point in points]
 
 
 def describe_turn(turn: Turn) -> TurnOut:
@@ -306,13 +310,17 @@ def list_interviews(
     outline = Question.objects.filter(parent=None).only(
         "interview", "position", "skill", "follow_up"
     )
-    mine = request.auth.interviews.prefetch_related(Prefetch("questions", outline))
+    mine = request.auth.interviews.select_related("report")
+    mine = mine.prefetch_related(Prefetch("questions", outline), "report__skills")
     mine = mine.order_by("-created_at", "id")
     start = (page - 1) * PAGE_SIZE
     found = list(mine[start : start + PAGE_SIZE + 1])
     return InterviewPage(
         interviews=[
-            InterviewLine(**line_fields(one, outline_of(one)))  # type: ignore[arg-type]
+            InterviewWithScores(
+                **line_fields(one, outline_of(one)),  # type: ignore[arg-type]
+                scores=scores_of(one),
+            )
             for one in found[:PAGE_SIZE]
         ],
         has_more=len(found) > PAGE_SIZE,

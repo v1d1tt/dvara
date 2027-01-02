@@ -17,7 +17,7 @@ import type { Trouble as MicrophoneTrouble } from '../voice/microphone'
 import { numbers } from '../voice/numbers'
 import type { FromOutbox, NoWords } from '../voice/outbox'
 import { speak, type VoiceName } from '../voice/speaker'
-import { type Answer, type Interview, type Result, type Step, take } from './calls'
+import { type Answer, type Interview, isOver, type Result, type Step, take } from './calls'
 import { type Piece, put, wordsToSay } from './speech'
 
 /** Why the interview does not go on by voice. */
@@ -127,7 +127,7 @@ export const room = setup({
     })),
   },
   guards: {
-    isFinished: ({ context }) => context.interview?.state === 'finishing',
+    isFinished: ({ context }) => context.interview !== null && isOver(context.interview),
     isReady: ({ context }) => context.interview?.state === 'ready',
     isListening: ({ context }) => context.interview?.state === 'listening',
     canGoOn: ({ context }) => context.interview?.can_go_on === true,

@@ -4,8 +4,9 @@ import { useMachine } from '@xstate/react'
 import { useEffect } from 'react'
 import { GoBackLater } from '../account/Gate'
 import { Problem } from '../api/client'
+import { ReportPage } from '../student/report/ReportPage'
 import { useVoiceChoice } from '../voice/choice'
-import { After, Before, Closed } from './Around'
+import { Before, Closed } from './Around'
 import { room } from './machine'
 import { Question } from './Question'
 import { useDraft } from './useDraft'
@@ -54,7 +55,9 @@ function Room({ id }: { id: string }) {
   const gate = now.matches({ interview: 'gone' }) && gateOf(now.context.error)
   if (gate) return <GoBackLater to={gate} />
   if (now.matches({ interview: 'gone' }) || !interview) return <Closed now={now} send={send} />
-  if (now.matches({ interview: 'finished' })) return <After interview={interview} />
+  if (now.matches({ interview: 'finished' })) {
+    return <ReportPage interview={id} isVisitor={interview.length === 'one'} />
+  }
   const open = interview.turns.at(-1)
   if (!open) return <Before now={now} send={send} interview={interview} choice={choice} />
   return <Question {...{ now, send, interview, open, draft, change, voice }} />

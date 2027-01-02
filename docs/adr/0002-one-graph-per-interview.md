@@ -1,6 +1,6 @@
 # 0002. One LangGraph thread runs each interview
 
-- Status: accepted, tested on 2026-12-25. Slice 3 built it on 2027-01-01 and changed some rules, see below.
+- Status: accepted, tested on 2026-12-25. Slice 3 built it on 2027-01-01 and changed some rules, see below. Slice 8 added the report on 2027-01-02.
 - Date: 2026-12-25
 
 ## Context
@@ -16,7 +16,9 @@ flowchart LR
     ask[ask: wait for the answer] --> judge[judge: find the points]
     judge --> go_on[go_on: fixed rule, bridge, save the next question]
     go_on -->|follow-up or next question| ask
-    go_on -->|all questions asked or no time left| finish[the interview is finished]
+    go_on -->|all questions asked or no time left| find[find_skills: which skills have no words?]
+    find -->|one for each skill, at the same time| write[write: explain the skill]
+    write --> finish[finish: the report is saved]
 ```
 
 - **Rows are the truth.** Questions, turns and results are normal Django rows. The graph state holds only the number of the turn and if the interview goes on. So no answer is saved twice. If a server stops between a row and the graph, the graph runs its old steps again. They find their work done.
@@ -42,11 +44,18 @@ flowchart LR
 5. Each run of the graph opens one connection by hand with `autocommit=True`, `row_factory=dict_row` and `prepare_threshold=None`. The helper `from_conn_string` prepares each statement, and that breaks behind a pooler.
 6. There is no LangGraph pool. A pool belongs to one event loop and needs a start and a stop, and Django under ASGI has neither. Neon's own pooler makes a new connection cheap.
 7. A task that lives longer than its request uses `thread_sensitive=False` for database calls and closes its connections.
-8. Two triggers in the database delete the thread when an interview is finished or deleted, whoever does it. A daily job removes what a stopped server left behind.
+8. Two triggers in the database delete the thread when a report is saved or an interview is deleted, whoever does it. A daily job removes what a stopped server left behind.
 9. The tables of LangGraph are made after each `migrate`, by the signal `post_migrate`. Its `setup()` builds an index in a way that cannot run inside a transaction, so it is no normal migration.
 10. `durability="exit"`: the graph saves once at the end of a run. The rows already hold each step.
 
 Rules 3 to 6 and 8 were different before slice 3: a stream, 330 s in place of 60 s, a pool, and a delete in the code.
+
+## The report runs in the same thread (slice 8)
+
+- **The numbers are not a step of the graph.** They are made in the database step that ends the interview or takes the claim. So they are there before any writer works, and they cannot be lost with it.
+- **One step for each skill, at the same time.** Each one saves its own words. A skill that fails does not stop the others: an error inside a parallel step would cancel them, so the step only remembers the reason. `finish` then sees what is missing and leaves the state at `finishing`. The next try asks only for that.
+- **Work after the answer.** The person who sends the last answer gets the new state at once, and the task goes on with the report. Vercel stops a server when no call is open. An ASGI call is open until the application returns, also when its answer is sent already. So the application waits for this work. We cannot prove it on the live site without a signed-in person. If a host stops the work, nothing is lost: the claim is old after 60 s, and the open page takes over.
+- **Two open pages** ask for the same report. The claim on the row of the report lets one of them in, and the other one waits.
 
 ## Options considered
 

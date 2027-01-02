@@ -1,6 +1,6 @@
 # 0004. A fixed rule makes each score
 
-- Status: accepted
+- Status: accepted. Slice 8 built it on 2027-01-02 and wrote down the open cases, see below.
 - Date: 2026-12-25
 
 ## Context
@@ -21,10 +21,32 @@ The judge finds which sentence shows which point ([0003](0003-depth-check.md)). 
 | 5 | All points, and the answer to a harder follow-up was at least partial | deep |
 
 - Points from follow-ups count for their main question.
-- A false claim that stays lowers the score by 1.
-- The score of a skill is the mean of its questions, rounded to the nearest whole number. The report shows the calculation.
+- A false claim that stays lowers the score by 1. It stays unless a later answer to the same main question shows a point and has no false claim.
+- The score of a skill is the mean of its questions, rounded to the nearest whole number. A half goes up: 2 and 3 give 3. The report shows the calculation.
 - **No evidence, no score.** A skill that nobody asked about gets 'not asked'. A skipped question counts as 0, and the report says 'skipped'.
 - There is no total score. There is no advice to hire or not.
+
+### Cases that the table does not name
+
+| Case | Result | Why |
+|---|---|---|
+| The question was open when the interview ended | no score, 'not answered' | Nobody said no to it. |
+| No judge read the answer | no score, 'not judged' | A 0 would be a guess. |
+| One of two questions has no score | the mean of the other one | The page names the one that is missing. |
+| A hint | the score does not change, and the report names it | The table has no line for it. |
+| Points of the harder question | only count for 5 | They are other points than those of the main question. |
+| A false claim with a score of 0 | stays 0 | |
+
+## Who writes what in a report
+
+| Part | Comes from |
+|---|---|
+| Score, level, calculation | the rule |
+| Names of the points | the card |
+| Quotes | a copy of the saved answer, with its place |
+| Reason, better answer, next step | the writer |
+
+The writer gets the reference, the two lists of points and what was said. It never gets the number: it gets a sentence for it. The server checks its words. A text with a score, a link or a missing part is refused. Its reason must not say the opposite of the number. So when no point was found, a sentence such as 'You explained ...' is taken out, and when every point was shown, a sentence such as 'You did not mention ...'.
 
 Human raters use the same table, so that people and AI can be compared.
 

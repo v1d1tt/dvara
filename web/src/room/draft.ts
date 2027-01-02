@@ -1,5 +1,5 @@
 import type { components } from '../api/schema'
-import type { Interview } from './calls'
+import { type Interview, isOver } from './calls'
 import type { Piece } from './speech'
 
 type Signals = components['schemas']['Signals']
@@ -111,7 +111,7 @@ export function settle(
   const old = interview.turns.find(({ number }) => number === draft?.turn)
   const isThere = isSaved || (old?.answered && old.answer === draft?.text.trim())
   const text = isThere ? '' : (draft?.text ?? '')
-  if (interview.state === 'finishing' || !open) return null
+  if (isOver(interview) || !open) return null
   if (open.answered) return text && draft ? draft : null
   return draft?.turn === open.number && !isSaved ? draft : newDraft(open.number, now, text)
 }

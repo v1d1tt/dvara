@@ -87,6 +87,17 @@ Slice 4 built it from the documentation. No real account has tried it yet. An in
 
 **Schedules.** Each one runs once a day. Two pages of the Vercel documentation say different things about the free plan: [one](https://vercel.com/docs/schedules/configuration) allows shorter times with a window of 15 minutes, and [the older one](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing) allows one run a day and stops the deployment else. So the clean-up has two daily schedules, at 00:00 and 12:00 UTC.
 
+## The writer (slice 8)
+
+- **Gemma 4 26B writes, and gpt-oss-120b is its backup,** for students and for candidates. None of them runs at Google: the model there makes decisions and writes no text. So the Google switch has nothing to turn off here, and a team interview can use the same function.
+- There is one call for each skill, and all of them run at the same time.
+- **Measured on 2027-01-02:** 10 reports with 20 calls needed 3.0 s (median), and one call used 13.6 units. In a run before, the slowest report needed 14.6 s, with the backup.
+- **What that test missed:** it had no follow-up questions. In the first whole interview with real models, both models wrote one better answer for each follow-up too. So 2 of 3 skills had no words. Now each answer has its own name in the JSON. 5 more reports, all with follow-ups: 10 of 10 calls were right at the first try, 3.3 s (median), 14.8 units a call.
+- We read 24 better answers next to their references. None contradicts its reference. The backup added three facts that are true but not in the reference.
+- **The amounts stay.** A full interview reserves 300 units. Its judge needs about 7 for each answer and its writer about 15 for each skill.
+- The reservation now lives until the report is saved. If the person comes back more than an hour later, the server takes 100 units for the report. If the pot is empty then, the page says when new units come, and the scores and quotes are there already.
+- An interview on an own account pays its writer there too.
+
 ## Consequences
 
 - About 5 full interviews by voice fit into one day for the whole site. That is enough for a student project, not for a company.

@@ -12,7 +12,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Both jobs are required on `main`. Give no job a condition: GitHub counts a skipped job as passed.
+# `server` and `page` are required on `main`. GitHub counts a skipped job as passed. So no job has a
+# condition but the last one: it always runs, and it is red when a job that it needs is not green.
 jobs:
   server:
     runs-on: ubuntu-latest
@@ -42,16 +43,17 @@ jobs:
       - name: Known holes in the packages
         run: uv audit --locked --preview-features audit-command
 
-  page:
+  page-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     services: { postgres: *postgres }
     env: *env
     defaults: { run: { working-directory: web } }
     steps:
       - *checkout
       - *uv
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - &pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with: { working-directory: web, runtime: node@26, cache: true, require-lockfile: true }
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
@@ -69,10 +71,28 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner ..
           "$RUNNER_TEMP/gitleaks" dir --redact --no-banner dist
-      - name: Browsers for the tests
-        run: pnpm exec playwright install --with-deps
+
+  # Each browser has its own machine, so all three run at the same time.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { browser: [chromium, firefox, webkit] }
+    services: { postgres: *postgres }
+    env: *env
+    defaults: { run: { working-directory: web } }
+    steps:
+      - *checkout
+      - *uv
+      - *pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: The browser for the tests
+        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
         timeout-minutes: 6
       - name: A silent sound output (Firefox plays no sound without one)
+        if: matrix.browser == 'firefox'
         run: |
           sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
           pulseaudio --start
@@ -81,7 +101,21 @@ jobs:
       - name: Tables for the browser tests
         run: uv run python manage.py migrate
         working-directory: server
-      - run: pnpm e2e
+      - run: pnpm e2e --project=${{ matrix.browser }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: browser-tests, path: web/test-results, retention-days: 3, if-no-files-found: ignore }
+        with:
+          name: browser-tests-${{ matrix.browser }}
+          path: web/test-results
+          retention-days: 3
+          if-no-files-found: ignore
+
+  page:
+    needs: [page-checks, browsers]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Each job before this one is green
+        env: { RESULTS: '${{ join(needs.*.result) }}' }
+        run: test "$RESULTS" = "success,success"

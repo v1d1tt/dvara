@@ -54,6 +54,12 @@ class Room:
         self.state = state
         return state
 
+    def report(self) -> dict[str, Any]:
+        answer = self.client.get(f"/api/interviews/{self.id}/report")
+        assert answer.status_code == 200, answer.content
+        report: dict[str, Any] = answer.json()
+        return report
+
     @property
     def turn(self) -> int:
         return len(self.state["turns"])

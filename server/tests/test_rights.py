@@ -90,6 +90,7 @@ EXPECTED: dict[str, tuple[object, ...]] = {
     "owner, or the member": (NOBODY, HALF, HIDDEN, NO_RIGHT, IN),
     # A colleague in the team is a stranger here.
     "holder": (NOBODY, HALF, HIDDEN, HIDDEN, IN),
+    "holder, but never a candidate": (NOBODY, HALF, HIDDEN, HIDDEN, IN),
     "person who holds it": (NOBODY, HALF, HIDDEN, HIDDEN, IN),
     "job": (NOBODY, NOBODY, NOBODY, NOBODY, NOBODY),
 }

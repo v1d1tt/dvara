@@ -63,6 +63,8 @@ STARTS: dict[Kind, int] = {"interview": 2, "drill": 5, "trial": 3}
 # for long answers, a second try and the backup.
 UNITS_FOR_A_TYPED_ANSWER = 20
 ANSWERS_FOR_A_QUESTION = 3  # A main question and two follow-ups.
+# The writer makes one call for each skill, and an interview has at most 5 skills.
+UNITS_FOR_A_REPORT = 100
 # 46.6 units for each minute of sound, and the judge.
 UNITS_BY_VOICE: dict[Length, int] = {"full": 1_600, "short": 800, "one": 250}
 
@@ -135,7 +137,7 @@ def starts_today(who: str, kind: Kind) -> int:
 
 
 def reserve(
-    interview: Interview, who: str = "", units: int | None = None, by_voice: bool = False
+    interview: Interview, who: str = "", units: float | None = None, by_voice: bool = False
 ) -> None:
     """Puts units aside for the interview, or raises the reason why not. Call it in the
     transaction that starts the interview or goes on with it.
@@ -156,7 +158,7 @@ def reserve(
     old = Reservation.objects.filter(interview=interview).first()
     used = old.used if old else 0
     length: Length = interview.length  # type: ignore[assignment]
-    wanted = units or amount(length, by_voice)
+    wanted = amount(length, by_voice) if units is None else units
     if not has_room(group, max(wanted - used, 0), but=interview.id):
         can_type = by_voice and has_room(group, max(amount(length) - used, 0), but=interview.id)
         raise Problem(429, "voice_pot_empty" if can_type else "pot_empty", until_next_day())
@@ -185,8 +187,19 @@ def keep_for_voice(interview: Interview) -> None:
         reserve(interview, by_voice=True)
 
 
+def keep_for_report(interview: Interview) -> None:
+    """Before the writer starts. The units of the interview are still there, so an empty pot stops
+    no report. Only after a break of an hour it needs new ones, for the writer alone."""
+    reservation = Reservation.objects.filter(interview=interview)
+    if not reservation.filter(lives_until__gt=timezone.now()).update(
+        lives_until=timezone.now() + LIFE
+    ):
+        used = reservation.values_list("used", flat=True).first() or 0
+        reserve(interview, units=used + UNITS_FOR_A_REPORT)
+
+
 def release(interview: Interview) -> None:
-    """At the end of the interview, or when it goes on with an own account."""
+    """When the report is complete, or when the interview goes on with an own account."""
     Reservation.objects.filter(interview=interview).delete()
 
 

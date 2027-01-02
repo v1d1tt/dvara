@@ -5,6 +5,10 @@ export type Interview = components['schemas']['InterviewOut']
 export type Turn = components['schemas']['TurnOut']
 export type Answer = components['schemas']['AnswerIn']
 
+/** No question comes any more. Its page shows the report. */
+export const isOver = ({ state }: Pick<Interview, 'state'>) =>
+  state === 'finishing' || state === 'scored'
+
 /** One call of the room. */
 export type Step =
   | { do: 'look' | 'start' | 'continue' | 'end' }

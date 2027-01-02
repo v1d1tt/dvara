@@ -24,6 +24,7 @@ from tests.test_rights import HIDDEN, NOBODY, ROUTES, World, call, world  # noqa
 pytestmark = pytest.mark.django_db(transaction=True)
 
 JSON = "application/json"
+BY_COOKIE = ("holder", "holder, but never a candidate")
 COOKIE = live_settings.INTERVIEW_COOKIE_NAME
 
 
@@ -45,16 +46,22 @@ def test_a_visitor_answers_one_question_and_sees_the_points(ai: FakeAI) -> None:
     visitor = Visitor()
     assert visitor.state["state"] == "listening"
     assert len(visitor.state["turns"]) == 1
-    assert visitor.state["points"] == []
     ai.shown = {1: 1}
     assert visitor.answer("My first try.") == 200
     assert visitor.asked["is_follow_up"]
-    assert visitor.state["points"] == []  # Not before the end: they would give the answer away.
+    # Not before the end: the points would give the answer away.
+    early = visitor.client.get(f"/api/interviews/{visitor.id}/report")
+    assert (early.status_code, early.json()) == (409, {"code": "not_over"})
     ai.shown = {}
-    while visitor.state["state"] != "finishing":
+    while visitor.state["state"] != "scored":
         assert visitor.answer(None) == 200
-    points = visitor.state["points"]
-    assert [one["explained"] for one in points] == [True] + [False] * (len(points) - 1)
+    report = visitor.report()
+    assert (report["state"], report["has_writer"], report["can_go_on"]) == ("scored", False, False)
+    [question] = report["skills"][0]["questions"]
+    points = question["points"]
+    quote = {"turn": 1, "sentence": 1, "text": "My first try."}
+    assert [one["quote"] for one in points] == [quote] + [None] * (len(points) - 1)
+    assert ai.writers == []
     assert points[0]["text"] == visitor.saved(1).question.points[0]["text"]
     assert not Reservation.objects.exists()
     assert Used.objects.get().group == "visitors"
@@ -65,16 +72,10 @@ def test_the_points_of_later_answers_count_too(ai: FakeAI) -> None:
     ai.shown = {1: 1}  # The follow-up gets the points that are missing. Its point 1 is another one.
     visitor.answer("One.")
     visitor.answer("Two.")
-    while visitor.state["state"] != "finishing":
+    while visitor.state["state"] != "scored":
         visitor.answer(None)
-    assert sum(one["explained"] for one in visitor.state["points"]) == 2
-
-
-def test_a_person_never_gets_the_points(make_person: MakePerson, ai: FakeAI) -> None:
-    room = Room(make_person("asha"))
-    room.answer(None)
-    room.post("end")
-    assert room.state["points"] == []
+    points = visitor.report()["skills"][0]["questions"][0]["points"]
+    assert sum(one["quote"] is not None for one in points) == 2
 
 
 def test_visitors_never_reach_google(ai: FakeAI) -> None:
@@ -100,7 +101,7 @@ def test_a_browser_gets_the_same_question_again() -> None:
     assert again.json()["id"] == visitor.id
     assert not again.cookies
     visitor.answer(None)
-    assert visitor.try_it().json()["state"] == "finishing"
+    assert visitor.try_it().json()["state"] == "scored"
     assert Interview.objects.count() == 1
 
 
@@ -153,11 +154,11 @@ def test_the_cookie_against_every_route(
         if who == "all":
             assert status < 500, path
         else:
-            assert (status, code) == (HIDDEN if who == "holder" else NOBODY), path
+            assert (status, code) == (HIDDEN if who in BY_COOKIE else NOBODY), path
         if ":interview}" in path:
             world.interview = visitor.row
             status, code = call(visitor.client, method, world.address(path, world.asha))
-            if who == "holder":
+            if who in BY_COOKIE:
                 assert (status, code) not in (NOBODY, HIDDEN), path
                 assert status < 500, path
             else:

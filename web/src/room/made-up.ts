@@ -27,7 +27,6 @@ export const interview = (change: Partial<Interview> = {}): Interview => ({
   end_reason: null,
   own_account: false,
   own_account_problem: '',
-  points: [],
   turns: [turn(1)],
   can_go_on: false,
   seconds_left: 720,

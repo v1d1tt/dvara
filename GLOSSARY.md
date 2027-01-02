@@ -52,11 +52,17 @@ Each word below has one meaning everywhere in Dvara: in the code, the database, 
 | Word | Meaning |
 |---|---|
 | **Skill** | The ability that a question measures, for example 'Explains trade-offs'. A report has one result per skill. |
-| **Evidence** | What proves a point: a sentence, lines of code, a test result or a part of the drawing. |
+| **Evidence** | What proves a point: a sentence, lines of code, a test result or a part of the drawing. A report keeps one piece of evidence for each point, with its exact place. |
 | **Quote** | Evidence that is a sentence. The server copies it from the transcript. No model writes it. |
 | **Score** | A number from 0 to 5 for one skill. A fixed rule makes it from the points. |
-| **No score** | The skill was not asked. This is different from a score of 0. |
-| **Report** | The result page of one interview. It never has one total score. |
+| **No score** | There is no number, because a number would be a guess. The reason is `not_asked` (the interview ended before the question), `not_answered` (the question was open at the end) or `not_judged` (no judge read the answer). This is different from a score of 0. |
+| **Basis** | The line of the score table that gave a question its number, for example `half`. The page has one sentence for each basis. |
+| **On the topic** | The answer is about what was asked. The judge decides it. It only matters for an answer without a point: on the topic is 1, another topic is 0. |
+| **False claim that stays** | A wrong statement that no later answer to the same main question corrects. It lowers the score of the question by 1. |
+| **Better answer** | An answer to the main question as a person would say it in an interview. The writer makes it from the reference. |
+| **Next step** | One small exercise for today, from the writer. |
+| **Depth note** | One dot in the picture of a report: the level after one answer. It counts all that was said about the question until then. A harder question starts again. |
+| **Report** | The result page of one interview. It never has one total score. Its numbers and quotes are there first, and the words of the writer come after them. |
 
 ## Practice
 

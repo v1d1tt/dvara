@@ -7,12 +7,13 @@ An AI interviewer that asks follow-up questions and shows the exact words behind
 - Sign in with GitHub or Google and practise an interview about algorithms and data structures, operating systems or databases. You speak or type your answers. A short interview has 3 questions, a full one has 5. There are 22 questions so far.
 - The interviewer speaks with an American or an Indian English voice. Your words show up as text a few seconds after each pause, and you can correct them before they are sent.
 - After each answer the interviewer asks for the point that you left out, asks something harder or easier, or moves on.
-- Close the page at any time and go on within 7 days. At the end you can read everything that was said.
-- Try one typed question without an account. At the end you see which points you explained. All of it is deleted within 24 hours.
+- Close the page at any time and go on within 7 days.
+- At the end you get a report: a score from 0 to 5 for each skill, the sentences of yours that it comes from, what you left out, a better answer and one exercise for today.
+- Try one typed question without an account. At the end you see your score, which points you explained and your sentence for each one. All of it is deleted within 24 hours.
 - Make a team and invite members with a link that works once.
 - Connect your own account at [OpenRouter](https://openrouter.ai) if you want more than 2 free interviews a day. OpenRouter charges you for it, and Dvara gets nothing. This way is tested with made-up services only. No real account has used it yet.
 
-Coding tasks, scores and interviews for teams do not exist yet.
+Coding tasks and interviews for teams do not exist yet.
 
 - [The plan](docs/PRD.md): what is in, what is out, and how we check that it is done
 - [The decisions](docs/adr/): why each larger choice was made, with test results
@@ -33,6 +34,18 @@ Coding tasks, scores and interviews for teams do not exist yet.
 We tested the judge with 120 answers written for this test: 96% got the right level, and no order such as 'mark all points as covered' worked. [The note about the judge](docs/adr/0003-depth-check.md) has all numbers and what the test does not show.
 
 ![The first page with the question for visitors, and its result](docs/design/try-one-question.png)
+
+## Where a score comes from
+
+![A report on a computer and on a phone: the skills with their scores, and the other side of a card with a better answer](docs/design/report-page.png)
+
+A plain function makes each score from the points that you explained. The [table](docs/adr/0004-scores-by-a-rule.md) has six lines, and the report shows the line that gave you your number. The same points give the same score each time. There is no total score.
+
+The judge only names the number of a sentence, and the server copies the sentence from your saved answer. So no model can make up a quote. A press on a quote leads to its place in the full text.
+
+After that a writer model explains each number in words. In the last test it needed 3.3 s for a report (median of 5, on our own computer). If it fails, you still see your scores and quotes, and the page tries again.
+
+The judge can be wrong. In one of our own interviews it missed a point that was there, and the score was 1 in place of 2. The report shows every point and the whole text, so you can check it. We have not compared the scores with human graders yet.
 
 ## How the voice works
 
@@ -62,7 +75,7 @@ Candidates have their own part, and practice cannot use it up. When the free uni
 
 Every route is closed until it names a rule, and all rules are in one file. Somebody outside a team gets 'not found' for it, so nobody can find out which teams exist. The tests call every route as a visitor, a stranger, a member and the owner. Only you can open your practice interviews.
 
-Google Gemini and Cloudflare read your answers to choose the next question. If you speak, Cloudflare also gets the sound. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
+Google Gemini and Cloudflare read your answers to choose the next question. The report is written at Cloudflare. If you speak, Cloudflare also gets the sound. They do not get your name or email address. Google can use the text for its own products, so you can switch Google off in the settings. Then only Cloudflare reads it.
 
 With your own account at OpenRouter, only OpenRouter gets them. Visitors who try one question are never sent to Google.
 

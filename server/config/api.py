@@ -15,6 +15,7 @@ from interviews.api import trial
 from jobs.api import router as jobs
 from limits.api import router as budget
 from own_accounts.api import mine, of_a_team
+from reports.api import router as reports
 from teams.api import invites, teams
 
 api = NinjaAPI(title="Dvara", auth=closed, docs_url=None, openapi_url=None)
@@ -28,6 +29,7 @@ api.add_router("/member-invites", invites)
 api.add_router("/budget", budget)
 api.add_router("/trial", trial)
 api.add_router("/interviews", interviews)
+api.add_router("/interviews", reports)
 api.add_router("/jobs", jobs)
 
 if not settings.LIVE:

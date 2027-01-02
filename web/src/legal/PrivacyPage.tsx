@@ -40,7 +40,8 @@ export function PrivacyPage() {
           </li>
           <li>
             <strong>Your interviews:</strong> the questions, your answers, the hints, the times, and
-            which points each answer shows. An interview stays until you delete it.
+            which points each answer shows. Also your report: the scores, the sentences that prove
+            them, and the explanations. All of it stays until you delete the interview.
           </li>
           <li>
             <strong>How you answered:</strong> for each answer, how often and how long you left the
@@ -112,8 +113,9 @@ export function PrivacyPage() {
           <li>
             <strong>Cloudflare Workers AI</strong> gets the question and your answer, to write a
             short sentence before the next question. It also finds the points when Google is
-            switched off or does not answer. Cloudflare says that it does not train on these texts
-            and does not keep them.
+            switched off or does not answer. At the end it gets your answers again, to explain your
+            scores in the report. Google never writes the report. Cloudflare says that it does not
+            train on these texts and does not keep them.
           </li>
           <li>
             <strong>OpenRouter</strong> gets the same texts in their place, and only when an

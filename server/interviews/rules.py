@@ -39,13 +39,23 @@ PLANS: dict[Length, Plan] = {"short": Plan(3, 12), "full": Plan(5, 25), "one": P
 MAX_SENTENCES = 200
 
 
-def sentences(answer: str) -> list[str]:
-    """The numbered sentences of an answer. A sentence without a full stop is cut after 40 words."""
-    found: list[str] = []
-    for part in re.split(r"(?<=[.!?])\s+", answer.strip()):
-        words = part.split()
-        found += [" ".join(words[i : i + 40]) for i in range(0, len(words), 40)]
+def places(answer: str) -> list[tuple[int, int]]:
+    """Where each numbered sentence of an answer begins and ends. So a quote is a copy of the
+    answer, letter by letter. A sentence without a full stop is cut after 40 words."""
+    found: list[tuple[int, int]] = []
+    start = 0
+    for end in [*(gap.start() for gap in re.finditer(r"(?<=[.!?])\s+", answer)), len(answer)]:
+        words = [word.span() for word in re.finditer(r"\S+", answer[start:end])]
+        for i in range(0, len(words), 40):
+            part = words[i : i + 40]
+            found.append((start + part[0][0], start + part[-1][1]))
+        start = end
     return found[:MAX_SENTENCES]
+
+
+def sentences(answer: str) -> list[str]:
+    """The numbered sentences of an answer, as the judge gets them."""
+    return [" ".join(answer[start:end].split()) for start, end in places(answer)]
 
 
 _BEFORE = r"(?:sorry|um+|uh+|hm+|well|ok|okay|honestly|actually|no|to be honest|but|and|so)"

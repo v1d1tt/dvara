@@ -4,6 +4,8 @@ An error never holds the address, a key or a text. The log gets only its short r
 """
 
 import asyncio
+import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -163,3 +165,17 @@ async def hear_openrouter(key: str, model: str, body: dict[str, Any], limit: flo
 def _words(found: Any) -> str:
     text = found["text"]
     return text if isinstance(text, str) else ""
+
+
+def last_object(text: str) -> object:
+    """The last JSON object in the text of a model. Gemma sometimes thinks aloud, and then it
+    writes a better object below the first one. It also writes 02 for the number 2."""
+    text = re.sub(r"(:\s*)0+(?=\d)", r"\1", text)
+    found, place = None, text.find("{")
+    while place >= 0:
+        try:
+            found, end = json.JSONDecoder().raw_decode(text, place)
+        except ValueError:
+            end = place + 1
+        place = text.find("{", end)
+    return found

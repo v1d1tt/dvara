@@ -1283,6 +1283,39 @@
         ]
       }
     },
+    "/api/interviews/{interview}/report": {
+      "get": {
+        "operationId": "reports_api_show_report",
+        "summary": "Show Report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "interview",
+            "schema": {
+              "format": "uuid",
+              "title": "Interview",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/jobs/delete-old": {
       "get": {
         "operationId": "jobs_api_delete_old",
@@ -2163,13 +2196,6 @@
             ],
             "title": "Own Account Problem",
             "type": "string"
-          },
-          "points": {
-            "items": {
-              "$ref": "#/components/schemas/PointOut"
-            },
-            "title": "Points",
-            "type": "array"
           }
         },
         "required": [
@@ -2186,8 +2212,7 @@
           "can_go_on",
           "seconds_left",
           "clock_runs_for",
-          "own_account_problem",
-          "points"
+          "own_account_problem"
         ],
         "title": "InterviewOut",
         "type": "object"
@@ -2200,30 +2225,13 @@
         ],
         "type": "string"
       },
-      "PointOut": {
-        "properties": {
-          "text": {
-            "title": "Text",
-            "type": "string"
-          },
-          "explained": {
-            "title": "Explained",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "text",
-          "explained"
-        ],
-        "title": "PointOut",
-        "type": "object"
-      },
       "State": {
         "enum": [
           "ready",
           "listening",
           "thinking",
-          "finishing"
+          "finishing",
+          "scored"
         ],
         "type": "string"
       },
@@ -2418,7 +2426,28 @@
         "title": "Today",
         "type": "object"
       },
-      "InterviewLine": {
+      "InterviewPage": {
+        "properties": {
+          "interviews": {
+            "items": {
+              "$ref": "#/components/schemas/InterviewWithScores"
+            },
+            "title": "Interviews",
+            "type": "array"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "interviews",
+          "has_more"
+        ],
+        "title": "InterviewPage",
+        "type": "object"
+      },
+      "InterviewWithScores": {
         "properties": {
           "id": {
             "format": "uuid",
@@ -2465,6 +2494,13 @@
           "own_account": {
             "title": "Own Account",
             "type": "boolean"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/SkillScore"
+            },
+            "title": "Scores",
+            "type": "array"
           }
         },
         "required": [
@@ -2476,30 +2512,35 @@
           "created_at",
           "ends_at",
           "end_reason",
-          "own_account"
+          "own_account",
+          "scores"
         ],
-        "title": "InterviewLine",
+        "title": "InterviewWithScores",
         "type": "object"
       },
-      "InterviewPage": {
+      "SkillScore": {
         "properties": {
-          "interviews": {
-            "items": {
-              "$ref": "#/components/schemas/InterviewLine"
-            },
-            "title": "Interviews",
-            "type": "array"
+          "skill": {
+            "title": "Skill",
+            "type": "string"
           },
-          "has_more": {
-            "title": "Has More",
-            "type": "boolean"
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
           }
         },
         "required": [
-          "interviews",
-          "has_more"
+          "skill",
+          "score"
         ],
-        "title": "InterviewPage",
+        "title": "SkillScore",
         "type": "object"
       },
       "InterviewCreate": {
@@ -2649,6 +2690,446 @@
           "turn"
         ],
         "title": "HintIn",
+        "type": "object"
+      },
+      "HarderOut": {
+        "properties": {
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question",
+          "points"
+        ],
+        "title": "HarderOut",
+        "type": "object"
+      },
+      "PartOut": {
+        "description": "All parts of an answer, one after the other, are the saved answer.",
+        "properties": {
+          "sentence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sentence",
+          "text"
+        ],
+        "title": "PartOut",
+        "type": "object"
+      },
+      "PointOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "quote"
+        ],
+        "title": "PointOut",
+        "type": "object"
+      },
+      "QuestionResultOut": {
+        "properties": {
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "no_score": {
+            "enum": [
+              "",
+              "not_asked",
+              "not_answered",
+              "not_judged"
+            ],
+            "title": "No Score",
+            "type": "string"
+          },
+          "basis": {
+            "enum": [
+              "",
+              "no_answer",
+              "off_topic",
+              "on_topic",
+              "less_than_half",
+              "half",
+              "most",
+              "all"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "harder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HarderOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "false_claim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hint": {
+            "title": "Hint",
+            "type": "boolean"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "boolean"
+          },
+          "better_answer": {
+            "title": "Better Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "question",
+          "score",
+          "no_score",
+          "basis",
+          "points",
+          "harder",
+          "false_claim",
+          "hint",
+          "skipped",
+          "better_answer"
+        ],
+        "title": "QuestionResultOut",
+        "type": "object"
+      },
+      "QuoteOut": {
+        "description": "Words of the person, copied from the saved answer.",
+        "properties": {
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          },
+          "sentence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentence"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn",
+          "sentence",
+          "text"
+        ],
+        "title": "QuoteOut",
+        "type": "object"
+      },
+      "ReportOut": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/State"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EndReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "seconds_used": {
+            "title": "Seconds Used",
+            "type": "integer"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "own_account": {
+            "title": "Own Account",
+            "type": "boolean"
+          },
+          "has_writer": {
+            "title": "Has Writer",
+            "type": "boolean"
+          },
+          "can_go_on": {
+            "title": "Can Go On",
+            "type": "boolean"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "boolean"
+          },
+          "own_account_problem": {
+            "enum": [
+              "",
+              "removed",
+              "refused",
+              "no_money"
+            ],
+            "title": "Own Account Problem",
+            "type": "string"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillResultOut"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/SpokenOut"
+            },
+            "title": "Turns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "state",
+          "end_reason",
+          "created_at",
+          "ended_at",
+          "seconds_used",
+          "minutes",
+          "own_account",
+          "has_writer",
+          "can_go_on",
+          "failed",
+          "own_account_problem",
+          "skills",
+          "turns"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
+      "SkillResultOut": {
+        "properties": {
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "no_score": {
+            "enum": [
+              "",
+              "not_asked",
+              "not_answered",
+              "not_judged"
+            ],
+            "title": "No Score",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "next_step": {
+            "title": "Next Step",
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionResultOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "skill",
+          "score",
+          "no_score",
+          "reason",
+          "next_step",
+          "questions"
+        ],
+        "title": "SkillResultOut",
+        "type": "object"
+      },
+      "SpokenOut": {
+        "description": "One question with its answer.",
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "follow_up": {
+            "enum": [
+              "",
+              "missing_point",
+              "easier",
+              "harder"
+            ],
+            "title": "Follow Up",
+            "type": "string"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "bridge": {
+            "title": "Bridge",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "hint": {
+            "title": "Hint",
+            "type": "string"
+          },
+          "answer": {
+            "items": {
+              "$ref": "#/components/schemas/PartOut"
+            },
+            "title": "Answer",
+            "type": "array"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "boolean"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "boolean"
+          },
+          "judged": {
+            "title": "Judged",
+            "type": "boolean"
+          },
+          "depth": {
+            "enum": [
+              "",
+              "surface",
+              "partial",
+              "deep"
+            ],
+            "title": "Depth",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "position",
+          "follow_up",
+          "skill",
+          "bridge",
+          "question",
+          "hint",
+          "answer",
+          "skipped",
+          "answered",
+          "judged",
+          "depth"
+        ],
+        "title": "SpokenOut",
         "type": "object"
       },
       "Deleted": {

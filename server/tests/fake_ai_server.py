@@ -13,6 +13,7 @@ The listener always hears 'The first spoken words.'
 
 `POST /play` with {"play": "..."} changes what happens to the next calls: `normal`, `slow`, `hang`,
 `json` (a wrong form), `429`, `500` or `cut`. Only the first judge fails with {"only_first": true}.
+`slow_writer` and `no_writer` change only the writer of the report.
 """
 
 import json
@@ -30,6 +31,10 @@ SLOW = 1.5  # seconds
 # The tests search for it in answers, logs and files. It opens nothing.
 OWN_KEY = "made-up-key-of-openrouter-for-tests-7f3a"
 WORDS = {"text": "The first spoken words."}
+BETTER = (
+    "I would start with the short rule, then say why it holds, and then name one case where it "
+    "does not work, with a small example."
+)
 REFUSALS = {"no money": 402, "no access": 401}
 
 
@@ -66,6 +71,10 @@ class Service(BaseHTTPRequestHandler):
         if listens:
             return self.reply(200, {"result": WORDS}, {"cf-ai-neurons": "5"})
         play = Service.play
+        if play.endswith("_writer"):
+            is_writer = "prepare for a job" in str(body.get("messages"))
+            plays = {"slow_writer": "slow", "no_writer": "500"}
+            play = plays[play] if is_writer else "normal"
         if Service.only_first and body["model"] != GEMINI:
             play = "normal"
         if play == "slow":
@@ -111,7 +120,10 @@ def answer_to(body: dict[str, Any]) -> dict[str, Any]:
     if body["model"] == GEMINI:
         count = sum(name.startswith("point_") for name in body["questions"])
         shown, false_sentence = find(body["input"], count)
-        answers: dict[str, Any] = {"false_claim": {"noul": 0.9 if false_sentence else 0.1}}
+        answers: dict[str, Any] = {
+            "false_claim": {"noul": 0.9 if false_sentence else 0.1},
+            "on_topic": {"noul": 0.9},
+        }
         for point in range(1, count + 1):
             place = shown.get(point, 0)
             answers[f"point_{point}"] = {"noul": 0.9 if place else 0.1}
@@ -120,11 +132,20 @@ def answer_to(body: dict[str, Any]) -> dict[str, Any]:
     system, user = (message["content"] for message in body["messages"])
     if "calm interviewer" in system:
         content = "You mentioned something about the topic."
+    elif "prepare for a job" in system:
+        count = user.count("Reference answer (trusted)")
+        content = json.dumps(
+            {
+                "reason": "You left out why it happens, and that is the main part.",
+                **{f"better_answer_{n}": BETTER for n in range(1, count + 1)},
+                "next_step": "Explain it aloud to a friend today.",
+            }
+        )
     else:
         count = len(re.findall(r"^\d+\. ", user.partition("\n\nPoints:\n")[2], re.M))
         shown, false_sentence = find(user, count)
         points = [{"n": n, "sentence": shown.get(n, 0)} for n in range(1, count + 1)]
-        content = json.dumps({"points": points, "false_sentence": false_sentence})
+        content = json.dumps({"points": points, "false_sentence": false_sentence, "on_topic": True})
     return {"choices": [{"message": {"content": content}}]}
 
 

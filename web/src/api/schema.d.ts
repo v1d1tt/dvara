@@ -539,6 +539,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/interviews/{interview}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show Report */
+        get: operations["reports_api_show_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/delete-old": {
         parameters: {
             query?: never;
@@ -910,20 +927,11 @@ export interface components {
              * @enum {string}
              */
             own_account_problem: "" | "removed" | "refused" | "no_money";
-            /** Points */
-            points: components["schemas"]["PointOut"][];
         };
         /** @enum {string} */
         Length: "short" | "full" | "one";
-        /** PointOut */
-        PointOut: {
-            /** Text */
-            text: string;
-            /** Explained */
-            explained: boolean;
-        };
         /** @enum {string} */
-        State: "ready" | "listening" | "thinking" | "finishing";
+        State: "ready" | "listening" | "thinking" | "finishing" | "scored";
         /**
          * TurnOut
          * @description Never a point, a level or the reference: the interviewer does not say what is right.
@@ -1009,8 +1017,15 @@ export interface components {
              */
             new_at: string;
         };
-        /** InterviewLine */
-        InterviewLine: {
+        /** InterviewPage */
+        InterviewPage: {
+            /** Interviews */
+            interviews: components["schemas"]["InterviewWithScores"][];
+            /** Has More */
+            has_more: boolean;
+        };
+        /** InterviewWithScores */
+        InterviewWithScores: {
             /**
              * Id
              * Format: uuid
@@ -1035,13 +1050,15 @@ export interface components {
             end_reason: components["schemas"]["EndReason"] | null;
             /** Own Account */
             own_account: boolean;
+            /** Scores */
+            scores: components["schemas"]["SkillScore"][];
         };
-        /** InterviewPage */
-        InterviewPage: {
-            /** Interviews */
-            interviews: components["schemas"]["InterviewLine"][];
-            /** Has More */
-            has_more: boolean;
+        /** SkillScore */
+        SkillScore: {
+            /** Skill */
+            skill: string;
+            /** Score */
+            score: number | null;
         };
         /** InterviewCreate */
         InterviewCreate: {
@@ -1108,6 +1125,157 @@ export interface components {
         HintIn: {
             /** Turn */
             turn: number;
+        };
+        /** HarderOut */
+        HarderOut: {
+            /** Question */
+            question: string;
+            /** Points */
+            points: components["schemas"]["PointOut"][];
+        };
+        /**
+         * PartOut
+         * @description All parts of an answer, one after the other, are the saved answer.
+         */
+        PartOut: {
+            /** Sentence */
+            sentence: number | null;
+            /** Text */
+            text: string;
+        };
+        /** PointOut */
+        PointOut: {
+            /** Text */
+            text: string;
+            quote: components["schemas"]["QuoteOut"] | null;
+        };
+        /** QuestionResultOut */
+        QuestionResultOut: {
+            /** Position */
+            position: number;
+            /** Question */
+            question: string;
+            /** Score */
+            score: number | null;
+            /**
+             * No Score
+             * @enum {string}
+             */
+            no_score: "" | "not_asked" | "not_answered" | "not_judged";
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "" | "no_answer" | "off_topic" | "on_topic" | "less_than_half" | "half" | "most" | "all";
+            /** Points */
+            points: components["schemas"]["PointOut"][];
+            harder: components["schemas"]["HarderOut"] | null;
+            false_claim: components["schemas"]["QuoteOut"] | null;
+            /** Hint */
+            hint: boolean;
+            /** Skipped */
+            skipped: boolean;
+            /** Better Answer */
+            better_answer: string;
+        };
+        /**
+         * QuoteOut
+         * @description Words of the person, copied from the saved answer.
+         */
+        QuoteOut: {
+            /** Turn */
+            turn: number;
+            /** Sentence */
+            sentence: number | null;
+            /** Text */
+            text: string;
+        };
+        /** ReportOut */
+        ReportOut: {
+            state: components["schemas"]["State"];
+            end_reason: components["schemas"]["EndReason"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Seconds Used */
+            seconds_used: number;
+            /** Minutes */
+            minutes: number;
+            /** Own Account */
+            own_account: boolean;
+            /** Has Writer */
+            has_writer: boolean;
+            /** Can Go On */
+            can_go_on: boolean;
+            /** Failed */
+            failed: boolean;
+            /**
+             * Own Account Problem
+             * @enum {string}
+             */
+            own_account_problem: "" | "removed" | "refused" | "no_money";
+            /** Skills */
+            skills: components["schemas"]["SkillResultOut"][];
+            /** Turns */
+            turns: components["schemas"]["SpokenOut"][];
+        };
+        /** SkillResultOut */
+        SkillResultOut: {
+            /** Skill */
+            skill: string;
+            /** Score */
+            score: number | null;
+            /**
+             * No Score
+             * @enum {string}
+             */
+            no_score: "" | "not_asked" | "not_answered" | "not_judged";
+            /** Reason */
+            reason: string;
+            /** Next Step */
+            next_step: string;
+            /** Questions */
+            questions: components["schemas"]["QuestionResultOut"][];
+        };
+        /**
+         * SpokenOut
+         * @description One question with its answer.
+         */
+        SpokenOut: {
+            /** Number */
+            number: number;
+            /** Position */
+            position: number;
+            /**
+             * Follow Up
+             * @enum {string}
+             */
+            follow_up: "" | "missing_point" | "easier" | "harder";
+            /** Skill */
+            skill: string;
+            /** Bridge */
+            bridge: string;
+            /** Question */
+            question: string;
+            /** Hint */
+            hint: string;
+            /** Answer */
+            answer: components["schemas"]["PartOut"][];
+            /** Skipped */
+            skipped: boolean;
+            /** Answered */
+            answered: boolean;
+            /** Judged */
+            judged: boolean;
+            /**
+             * Depth
+             * @enum {string}
+             */
+            depth: "" | "surface" | "partial" | "deep";
         };
         /** Deleted */
         Deleted: {
@@ -2070,6 +2238,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewOut"];
+                };
+            };
+        };
+    };
+    reports_api_show_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
                 };
             };
         };

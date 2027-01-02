@@ -68,6 +68,7 @@ it.each([
     { turn: 1, text: 'My words. ' },
   ],
   ['the interview is over', interview({ state: 'finishing' }), false, null],
+  ['the report is complete', interview({ state: 'scored' }), false, null],
 ])('settles the draft: %s', (_, now, isSaved, expected) => {
   const after = settle(draft, now, isSaved, 5)
   if (expected) expect(after).toMatchObject(expected)

@@ -68,13 +68,13 @@ def test_each_service_gets_only_its_own_key(ai: FakeAI) -> None:
 
 def test_gemini_finds_points_and_a_false_claim(ai: FakeAI) -> None:
     ai.shown, ai.false_sentence = {1: 1, 3: 3}, 2
-    assert ask() == Judgement({1: 1, 3: 3}, True, None, GEMINI)
+    assert ask() == Judgement({1: 1, 3: 3}, True, None, GEMINI, on_topic=True)
 
 
 def test_a_text_model_finds_points_and_a_false_claim(ai: FakeAI) -> None:
     ai.shown, ai.false_sentence = {1: 1, 2: 2}, 3
     result = ask(google=False)
-    assert result == Judgement({1: 1, 2: 2}, True, 3, GEMMA)
+    assert result == Judgement({1: 1, 2: 2}, True, 3, GEMMA, on_topic=True)
     assert result.units == 10
 
 
@@ -106,6 +106,12 @@ def test_a_point_needs_a_real_sentence(ai: FakeAI, sure: float, place: str, show
         ('{"points":[{"n":"1","sentence":4},{"n":9,"sentence":1}],"false_sentence":4}', {}, None),
         ('```json\n{"points":[{"n":2,"sentence":3}],"false_sentence":"s01"}\n```', {2: 3}, 1),
         ('{"points":[{"n":1,"sentence":null}],"false_sentence":null}', {}, None),
+        ('{"points":[{"n":1,"sentence":02},{"n":2,"sentence":0}]}', {1: 2}, None),
+        (
+            '{"points":[{"n":1,"sentence":1}]} Better: {"points":[{"n":2,"sentence":1}]}',
+            {2: 1},
+            None,
+        ),
     ],
 )
 def test_the_forms_that_text_models_write(
@@ -115,6 +121,16 @@ def test_the_forms_that_text_models_write(
     result = ask(google=False)
     assert (result.shown, result.false_sentence) == (shown, false_sentence)
     assert result.false_claim is (false_sentence is not None)
+
+
+def test_a_judge_that_says_nothing_about_the_topic(ai: FakeAI) -> None:
+    """An answer without the value must not fail: it only counts when no point is shown."""
+    ai.plays = {GEMMA: [says('{"points":[{"n":1,"sentence":1}]}')]}
+    assert ask(google=False).on_topic is None
+    ai.plays = {GEMMA: [says('{"points":[{"n":1,"sentence":0}],"on_topic":false}')]}
+    assert ask(google=False).on_topic is False
+    ai.on_topic = False
+    assert ask().on_topic is False
 
 
 def test_an_answer_cannot_close_its_own_marks() -> None:
@@ -137,7 +153,7 @@ def test_the_backup_answers_at_once(
 ) -> None:
     monkeypatch.setattr(judge, "FIRST_LIMIT", 0.05)
     ai.plays, ai.shown = {GEMINI: [play]}, {1: 1}
-    assert ask() == Judgement({1: 1}, False, None, GEMMA)
+    assert ask() == Judgement({1: 1}, False, None, GEMMA, on_topic=True)
     assert ai.models == [GEMINI, GEMMA]
 
 

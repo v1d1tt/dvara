@@ -13,6 +13,7 @@ import { useMe } from '../account/session'
 import { api, dataOf, done } from '../api/client'
 import type { components } from '../api/schema'
 import { budgetQuery } from '../limits/budget'
+import { isOver } from '../room/calls'
 import { dayOf } from '../teams/queries'
 import { Button } from '../ui/Button'
 import { Confirm } from '../ui/Confirm'
@@ -25,7 +26,7 @@ import * as css from '../ui/Page.css'
 
 type Choices = components['schemas']['Choices']
 type Length = 'short' | 'full'
-type Line = components['schemas']['InterviewLine']
+type Line = components['schemas']['InterviewWithScores']
 
 const choicesQuery = queryOptions({
   queryKey: ['interview-choices'],
@@ -96,7 +97,8 @@ function WhereItGoes() {
         <li>Dvara saves your answers. In practice nobody else sees them.</li>
         <li>
           AI services read each answer, to choose the next question: Google Gemini and Cloudflare.
-          They get the question and your answer, but not your name or email address.
+          At the end Cloudflare reads all answers again, to explain your report. They get the
+          questions and your answers, but not your name or email address.
         </li>
         <li>
           Google can use the text to make its products better, and people at Google can read it. Do
@@ -247,19 +249,23 @@ const states: Record<Line['state'], string> = {
   ready: 'Not started',
   listening: 'Open',
   thinking: 'Open',
-  finishing: 'Finished',
+  finishing: 'Finished, the report is not complete',
+  scored: 'Finished',
 }
 
 function Row({ interview }: { interview: Line }) {
-  const { id, state, skills, created_at, ends_at } = interview
+  const { id, state, skills, scores, created_at, ends_at } = interview
   const queries = useQueryClient()
   const remove = useMutation({
     mutationFn: () =>
       done(api.DELETE('/api/interviews/{interview}', { params: { path: { interview: id } } })),
     onSuccess: () => queries.invalidateQueries({ queryKey: ['interviews'] }),
   })
-  const isOpen = state !== 'finishing'
+  const isRunning = !isOver(interview)
   const name = [...new Set(skills)].join(', ')
+  const numbers = scores
+    .map(({ skill, score }) => `${skill} ${score === null ? 'without a score' : `${score} of 5`}`)
+    .join(', ')
   return (
     <li className={css.row}>
       <span className={css.rowText}>
@@ -268,7 +274,7 @@ function Row({ interview }: { interview: Line }) {
         </Link>
         <span className={css.small}>
           {dayOf(created_at)}. {states[state]}
-          {isOpen && `, until ${dayOf(ends_at)}`}.
+          {isRunning && `, until ${dayOf(ends_at)}`}.{numbers && ` ${numbers}.`}
         </span>
       </span>
       <Confirm
