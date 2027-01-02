@@ -1,6 +1,8 @@
 import { keyframes, style } from '@vanilla-extract/css'
+import { deep } from '../ui/pairs.css'
 import { text } from '../ui/text'
 import { vars } from '../ui/theme.css'
+import { numbers } from '../voice/numbers'
 
 const phone = '(max-width: 620px)'
 const low = '(max-height: 700px)'
@@ -86,6 +88,8 @@ export const card = style([
   lying,
   {
     position: 'relative',
+    // The wash lies between the colour of the card and its words.
+    isolation: 'isolate',
     display: 'flex',
     flexDirection: 'column',
     gap: 12,
@@ -97,6 +101,27 @@ export const card = style([
       [low]: { minHeight: 336 },
     },
   },
+])
+
+const wash = style({
+  position: 'absolute',
+  inset: 0,
+  // Behind the words, and inside the round corners.
+  zIndex: -1,
+  borderRadius: 'inherit',
+  opacity: 'calc(0.15 + 0.85 * var(--level, 0))',
+  '@media': { '(prefers-reduced-motion: reduce)': { opacity: 0.5 } },
+})
+
+/** The colour rises from the lower edge while the person speaks. */
+export const washFromBelow = style([
+  wash,
+  { background: `linear-gradient(to top, ${deep}, transparent 75%)` },
+])
+
+export const washFromTop = style([
+  wash,
+  { background: `linear-gradient(to bottom, ${vars.color.interviewer}, transparent 75%)` },
 ])
 
 export const head = style({
@@ -206,6 +231,15 @@ export const keys = style({
   ...text('small'),
   color: vars.color.soft,
   '@media': { '(pointer: coarse)': { display: 'none' }, [phone]: { display: 'none' } },
+})
+
+const show = keyframes({ from: { opacity: 0 } })
+
+/** Most texts come faster than this, and then the line stays hidden. */
+export const onTheWay = style({
+  ...text('small'),
+  color: vars.color.soft,
+  animation: `${show} 200ms ${numbers.slowText}s both`,
 })
 
 /** The finished questions lie below the card. The button opens them. */

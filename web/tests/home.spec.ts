@@ -9,7 +9,7 @@ test('shows the server version and that the database answers, without a complain
 
   await expect(page.getByText(/^Version /)).toBeVisible()
   await expect(page.getByText('It answers.')).toHaveCount(2)
-  await expect(page.getByText('It works.')).toHaveCount(2)
+  await expect(page.getByText('It works.')).toHaveCount(3)
   await page.getByRole('button', { name: 'Check again' }).click()
   await expect(page.getByRole('button', { name: 'Check again' })).toBeEnabled()
 

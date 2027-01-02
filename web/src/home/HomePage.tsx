@@ -27,8 +27,8 @@ export function HomePage() {
       <div className={css.below}>
         <Sheet title="Where the work stands">
           <p>
-            You can practise now: an interview about concepts, with typed answers and follow-up
-            questions. Voice, coding and the report with scores do not exist yet.
+            You can practise now: an interview about concepts, with spoken or typed answers and
+            follow-up questions. Coding and the report with scores do not exist yet.
           </p>
           <p>
             <Link to="/status" className={page.link}>

@@ -19,6 +19,7 @@ const good: Answers = {
   '/api/health/models': json([
     { job: 'judge', state: 'backup', checked_at: '2026-12-31T00:30:00Z' },
     { job: 'interviewer', state: 'works', checked_at: null },
+    { job: 'listener', state: 'works', checked_at: null },
   ]),
 }
 

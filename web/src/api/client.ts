@@ -3,15 +3,21 @@ import type { paths } from './schema'
 
 /** A sleeping server needs about 3 s, and a sleeping database a little more. */
 const TIME_LIMIT_MS = 15_000
-/** These two wait for the models. The server itself stops after 50 s. */
+/** These wait for the models. The server itself stops after 50 s. */
 const LONG_LIMIT_MS = 70_000
 const isLong = (url: string) => /\/(answers|continue)$/.test(new URL(url).pathname)
+/** The server stops to listen after 22 s. */
+const SPEECH_LIMIT_MS = 25_000
+const isSpeech = (url: string) => new URL(url).pathname.endsWith('/speech')
+
+const limitOf = (url: string) =>
+  isLong(url) ? LONG_LIMIT_MS : isSpeech(url) ? SPEECH_LIMIT_MS : TIME_LIMIT_MS
 
 /** The routes of the server with their types. A call without an answer ends after the time limit. */
 export const api = createClient<paths>({
   baseUrl: window.location.origin,
   fetch: (request) => {
-    const limit = AbortSignal.timeout(isLong(request.url) ? LONG_LIMIT_MS : TIME_LIMIT_MS)
+    const limit = AbortSignal.timeout(limitOf(request.url))
     return fetch(request, { signal: AbortSignal.any([request.signal, limit]) })
   },
 })

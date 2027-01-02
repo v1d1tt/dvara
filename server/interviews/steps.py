@@ -116,7 +116,8 @@ def key_of(interview: Interview) -> str | None:
 def _get_units(interview: Interview) -> None:
     """Before the first question, and when an own account does not go on."""
     assert interview.person  # noqa: S101  A visitor gets the units in `create_trial`.
-    budget.reserve(interview, hidden("person", interview.person.email))
+    person = interview.person
+    budget.reserve(interview, hidden("person", person.email), by_voice=person.voice_on)
 
 
 # Steps of the person

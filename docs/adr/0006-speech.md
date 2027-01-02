@@ -24,10 +24,10 @@ The first plan used one free service for both directions. While we planned, the 
 1. The browser loads the model from Hugging Face, once, and only after the person chose voice. The address names one exact version of the file.
 2. The page gives each sentence to the voice as soon as it is complete.
 3. The microphone is off while the voice speaks. So the interviewer never hears itself.
-4. The person who answers chooses one of two voices before the interview: Delia (American English, the normal one) or Aditya (Indian English). The page keeps the choice for the next interview. A voice file has 256 KB and loads only when it is chosen.
+4. The person who answers chooses one of two voices before the interview: Delia (American English, the normal one) or Aditya (Indian English). The server keeps the choice for the next interview. Since slice 4 there is a third choice, the voice of the device. It loads nothing, and on a phone it is the first choice, because the model needs about 570 MB of memory. Both voice files load together with the model (256 KB each), so a change between them waits for nothing.
 5. If Phonon cannot load, the page uses a voice of the computer. It takes only voices that run on the computer itself, because some browser voices send the text to another company. Without such a voice, only the text shows.
 
-**Turns.** The space key or a button ends the answer. After 4 s of silence a countdown shows, and speaking stops it. The same key stops the interviewer.
+**Turns.** The space key or a button ends the answer. After 4 s of silence a countdown of 3 s shows. Speaking, a tap or any key stops it, and a switch turns it off for good. The same key stops the interviewer.
 
 ## What we measured for the voice
 
@@ -114,10 +114,25 @@ Settings: `language` is `en`, `vad_filter` is `true`, `condition_on_previous_tex
 - The Indian English voice is a Hindi voice that reads English. A few technical words need a changed spelling.
 - The first voice interview starts with a download of about 70 MB. The page shows the size and the progress, and the interview can start with text.
 
+## What slice 4 measured (2027-01-02)
+
+The 8 clips of the owner went through the microphone code of the built page and then through the code of the server. 'Long' is all clips in one go, 60 s, which the page cut into 4 pieces.
+
+| | Limit | 8 clips | Long | The smaller Whisper, 8 clips |
+|---|---|---|---|---|
+| Wrong words | 10% or less | 4.2% | 3.1% | 7.3% |
+| Technical words that are right | 90% or more | 37 of 38 (97%) | 36 of 38 (95%) | 32 of 38 (84%) |
+
+- **Time, from the owner's Mac:** 24 pieces had a median of 2.4 s, and the slowest needed 7.3 s. In an earlier run on the same day, 12 pieces had a median of 2.8 s. The limit is 2.5 s, so there is no reserve. The live site has to show its own number.
+- **The backup is weak.** The smaller Whisper gave no text for a piece of 18 s within 30 s. It takes no hint, so it misses technical words. It helps with short pieces. With long ones, three lost pieces bring the person to the keyboard.
+- **Technical words of all cards.** Both voices said all 173 words in a sentence, and the listener wrote down what it heard. With the spellings in `server/content/spoken.json`, 170 of 173 are right with Delia and 169 of 173 with Aditya. 'Cache' became 'cash' and 'circular wait' became 'circular weight', which sound the same.
+- **The model from Hugging Face.** The built page loaded it with the headers of the live site in Chromium, Firefox and WebKit, each time with three threads. The second visit loaded nothing. Only a private window of WebKit forgets the files at a reload.
+- **First sound.** In the whole room, 60 to 90 ms after the question came from the server. The target is 0.5 s.
+
 ## Not tested yet
 
-- Free speech. The owner read texts and did not answer freely. Slice 4 checks this with a real interview.
-- The time of the listener from the server in Singapore. We measured it from the owner's Mac in India, on one evening. Slice 4 measures it again on the live site.
-- How all technical words of the questions sound with both voices. Slice 4 checks them. If a word sounds wrong, the page changes its spelling before it speaks.
-- The load of the whole model from Hugging Face. In the test it came from our own server. One small voice file did load from there under all our headers, in all three browsers.
+- Free speech. The owner read texts and did not answer freely.
+- The time of the listener from the server in Singapore.
 - The released browsers, phones and a real cheap laptop.
+- The listener on an own account at OpenRouter.
+- A real screen reader.

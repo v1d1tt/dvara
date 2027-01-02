@@ -8,6 +8,8 @@ GEMINI = "gemini-decision-2"
 GEMMA = "@cf/google/gemma-4-26b-a4b-it"
 GPT_OSS = "@cf/openai/gpt-oss-120b"
 LISTENER = "@cf/openai/whisper-large-v3-turbo"
+# It is smaller and takes no hint (ADR 0006).
+LISTENER_BACKUP = "@cf/openai/whisper"
 
 # Google can use what its free service gets. So only the own practice of a person goes there.
 # A mode that is not in this list never reaches Google.
@@ -19,6 +21,8 @@ INTERVIEWER = GEMMA
 OWN_GEMMA = "google/gemma-4-26b-a4b-it"
 OWN_GPT_OSS = "openai/gpt-oss-120b"
 OWN_INTERVIEWER = OWN_GEMMA
+
+OWN_LISTENER = "openai/whisper-large-v3-turbo"
 
 
 def judges(mode: Mode, google_service: bool, own_account: bool = False) -> tuple[str, str]:

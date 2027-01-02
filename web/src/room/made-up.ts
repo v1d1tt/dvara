@@ -9,6 +9,7 @@ export const turn = (number: number, change: Partial<Turn> = {}): Turn => ({
   bridge: '',
   question: `Question ${number}?`,
   hint: '',
+  heard: [],
   answer: '',
   skipped: false,
   answered: false,

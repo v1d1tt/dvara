@@ -1,0 +1,18 @@
+{
+  "delia": {
+    "ACID": "acid",
+    "O(1)": "O of 1",
+    "O(log n)": "O of log n",
+    "O(n log n)": "O of n log n",
+    "O(n)": "O of n"
+  },
+  "aditya": {
+    "ACID": "acid",
+    "AVL": "A V L",
+    "O(1)": "O of 1",
+    "O(log n)": "O of log n",
+    "O(n log n)": "O of n log n",
+    "O(n)": "O of n",
+    "Redis": "Reddis"
+  }
+}

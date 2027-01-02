@@ -134,7 +134,9 @@ def starts_today(who: str, kind: Kind) -> int:
     return Start.objects.filter(day=today(), who=who, kind=kind).count()
 
 
-def reserve(interview: Interview, who: str = "", units: int | None = None) -> None:
+def reserve(
+    interview: Interview, who: str = "", units: int | None = None, by_voice: bool = False
+) -> None:
     """Puts units aside for the interview, or raises the reason why not. Call it in the
     transaction that starts the interview or goes on with it.
 
@@ -153,9 +155,11 @@ def reserve(interview: Interview, who: str = "", units: int | None = None) -> No
         Start.objects.create(day=today(), who=who, kind=kind, interview=name)
     old = Reservation.objects.filter(interview=interview).first()
     used = old.used if old else 0
-    wanted = units or amount(interview.length)  # type: ignore[arg-type]
+    length: Length = interview.length  # type: ignore[assignment]
+    wanted = units or amount(length, by_voice)
     if not has_room(group, max(wanted - used, 0), but=interview.id):
-        raise Problem(429, "pot_empty", until_next_day())
+        can_type = by_voice and has_room(group, max(amount(length) - used, 0), but=interview.id)
+        raise Problem(429, "voice_pot_empty" if can_type else "pot_empty", until_next_day())
     Reservation.objects.update_or_create(
         interview=interview,
         defaults={"group": group, "amount": wanted, "lives_until": timezone.now() + LIFE},
@@ -168,6 +172,17 @@ def keep(interview: Interview) -> None:
     living = Reservation.objects.filter(interview=interview, lives_until__gt=timezone.now())
     if not living.update(lives_until=timezone.now() + LIFE):
         reserve(interview)
+
+
+def keep_for_voice(interview: Interview) -> None:
+    """For each spoken piece. The first one of a typed interview needs more units."""
+    enough = Reservation.objects.filter(
+        interview=interview,
+        lives_until__gt=timezone.now(),
+        amount__gte=amount(interview.length, by_voice=True),  # type: ignore[arg-type]
+    )
+    if not enough.exists():
+        reserve(interview, by_voice=True)
 
 
 def release(interview: Interview) -> None:

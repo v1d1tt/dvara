@@ -106,6 +106,10 @@ function WhereItGoes() {
           </Link>
           .
         </li>
+        <li>
+          If you speak, Cloudflare gets the sound too and turns it into text. We never save the
+          sound.
+        </li>
         <li>If you connect an own account at OpenRouter, only that service gets them.</li>
         <li>You can delete each interview here at any time.</li>
       </ul>

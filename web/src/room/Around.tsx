@@ -6,6 +6,8 @@ import { asLink, button } from '../ui/Button.css'
 import { Wrong } from '../ui/Loaded'
 import { PageTitle, Sheet } from '../ui/Page'
 import * as page from '../ui/Page.css'
+import { openMouth, type useVoiceChoice } from '../voice/choice'
+import { Setup } from '../voice/Setup'
 import type { Interview } from './calls'
 import type { RoomNow, SendToRoom } from './machine'
 import * as css from './Room.css'
@@ -39,17 +41,17 @@ function Plain({ isVisitor = false, children }: { isVisitor?: boolean; children:
 
 /** Loading, no connection, or an interview that this person does not have. */
 export function Closed({ now, send }: Props) {
-  const isGone = now.matches('gone')
+  const isGone = now.matches({ interview: 'gone' })
   return (
     <Plain>
       <PageTitle>{isGone ? 'This interview does not open' : 'Interview'}</PageTitle>
       <Sheet>
-        {now.matches('loading') ? (
+        {now.matches({ interview: 'loading' }) ? (
           <p role="status">Loading. The first answer can take some seconds.</p>
         ) : (
           <Wrong error={now.context.error} />
         )}
-        {now.matches('offline') && (
+        {now.matches({ interview: 'offline' }) && (
           <div>
             <Button look="light" onPress={() => send({ type: 'TRY_AGAIN' })}>
               Try again
@@ -68,10 +70,13 @@ export function Closed({ now, send }: Props) {
   )
 }
 
-export function Before({ now, send, interview }: Props & { interview: Interview }) {
+type BeforeProps = Props & { interview: Interview; choice: ReturnType<typeof useVoiceChoice> }
+
+export function Before({ now, send, interview, choice }: BeforeProps) {
   const { skills, minutes } = interview
   const count = skills.length === 1 ? 'One question' : `${skills.length} questions`
-  const isOffline = now.matches('offline')
+  const isOffline = now.matches({ interview: 'offline' })
+  const needsMicrophone = choice.isOn && !now.matches({ voice: { on: 'waiting' } })
   return (
     <Plain>
       <PageTitle note={`${count}, at most ${minutes} minutes. ${topics(skills)}.`}>
@@ -79,7 +84,7 @@ export function Before({ now, send, interview }: Props & { interview: Interview 
       </PageTitle>
       <Sheet title="How it works">
         <ul className={page.list}>
-          <li>You type your answers. The interviewer asks again about what you said.</li>
+          <li>The interviewer asks again about what you said.</li>
           <li>Nobody tells you during the interview if an answer is right or wrong.</li>
           <li>You can ask for a hint, skip a question or end the interview at any time.</li>
           <li>
@@ -89,21 +94,36 @@ export function Before({ now, send, interview }: Props & { interview: Interview 
           {interview.own_account && <li>Your own account at OpenRouter pays for the AI.</li>}
           <li>
             With each answer we save how often and how long you left this tab, how many characters
-            you pasted, and when you began to type. In practice nobody else sees this.
+            you pasted, and when your answer began. In practice nobody else sees this.
           </li>
         </ul>
+      </Sheet>
+      <Setup now={now} send={send} choice={choice} ownAccount={interview.own_account}>
         <div className={page.actions}>
-          <Button
-            look="main"
-            isPending={!now.matches('ready') && !isOffline}
-            onPress={() => send({ type: isOffline ? 'TRY_AGAIN' : 'START' })}
-          >
-            {isOffline ? 'Try again' : 'Start'}
-          </Button>
+          {needsMicrophone ? (
+            <Button
+              look="main"
+              isPending={now.matches({ voice: 'on' })}
+              onPress={() => {
+                openMouth(choice.voice)
+                send({ type: 'VOICE_ON', choice: {} })
+              }}
+            >
+              {now.context.trouble ? 'Try the microphone again' : 'Turn on the microphone'}
+            </Button>
+          ) : (
+            <Button
+              look="main"
+              isPending={!now.matches({ interview: 'ready' }) && !isOffline}
+              onPress={() => send({ type: isOffline ? 'TRY_AGAIN' : 'START' })}
+            >
+              {isOffline ? 'Try again' : 'Start'}
+            </Button>
+          )}
           <Ways now={now} send={send} interview={interview} />
         </div>
         <Wrong error={now.context.error} />
-      </Sheet>
+      </Setup>
     </Plain>
   )
 }

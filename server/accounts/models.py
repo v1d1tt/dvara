@@ -28,6 +28,12 @@ class Person(AbstractBaseUser):
     adult_confirmed_at = models.DateTimeField(null=True, blank=True)
     # If the judge at Google may read the answers of the own practice. The person can turn it off.
     google_service = models.BooleanField(default=True, db_default=True)
+    # How the person does an interview. The page remembers it for the next one.
+    voice_on = models.BooleanField(default=False, db_default=False)
+    # delia, aditya, or device: the own voice of the computer or phone. Empty: not chosen yet.
+    voice = models.CharField(max_length=6, blank=True, db_default="")
+    # No countdown after a silence. Some people need longer pauses.
+    only_i_end = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     objects: ClassVar[PersonManager] = PersonManager()

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import {
   Dialog,
   DialogTrigger,
@@ -12,6 +12,11 @@ import { Button } from '../ui/Button'
 import { useTitle } from '../ui/Page'
 import * as page from '../ui/Page.css'
 import { pairOf } from '../ui/pairs'
+import { openMouth } from '../voice/choice'
+import { useLevel } from '../voice/Level'
+import { numbers } from '../voice/numbers'
+import type { VoiceName } from '../voice/speaker'
+import { troubles } from '../voice/words'
 import { AnswerField, problemWith } from './AnswerField'
 import { Bar } from './Around'
 import type { Interview, Turn } from './calls'
@@ -20,6 +25,7 @@ import { type Draft, signalsOf } from './draft'
 import type { RoomNow, SendToRoom } from './machine'
 import * as css from './Room.css'
 import { Said, Transcript } from './Transcript'
+import { useKeys } from './useKeys'
 import { accountProblems, Ways } from './Ways'
 
 type Props = {
@@ -30,10 +36,11 @@ type Props = {
   open: Turn
   draft: Draft | null
   change: (next: (draft: Draft) => Draft) => void
+  voice: VoiceName
 }
 
 /** The stack of cards with the open question, and the buttons below it. */
-export function Question({ now, send, interview, open, draft, change }: Props) {
+export function Question({ now, send, interview, open, draft, change, voice }: Props) {
   const { skills } = interview
   const place = `Question ${open.position} of ${skills.length}`
   useTitle(place)
@@ -41,19 +48,35 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
   const field = useRef<HTMLTextAreaElement>(null)
   const [wasSent, setSent] = useState(0) // The number of the turn whose answer was not good.
   const left = useSecondsLeft(interview, now.context.heardAt)
-  const isListening = now.matches('listening')
-  const isStuck = now.matches('failed') || now.matches('offline')
+  const isListening = now.matches({ interview: 'listening' })
+  const turn = turnOf(now)
+  const isStuck = now.matches({ interview: 'failed' }) || now.matches({ interview: 'offline' })
 
   function answer(text: string | null) {
     if (!draft || !isListening) return
     if (text !== null && problemWith(text)) {
       setSent(open.number)
-      field.current?.focus()
+      // In an interview by voice, the space key must stay a key of the room.
+      if (turn === 'types') field.current?.focus()
+      send({ type: 'GO_ON' })
       return
     }
     const words = text === null ? { skip: true } : { skip: false, text: text.trim() }
     send({ type: 'ANSWER', body: { turn: open.number, signals: signalsOf(draft), ...words } })
   }
+
+  /** The button, and Ctrl with Enter. By voice, the last words need their text first. */
+  const end = () => (turn === 'types' ? answer(draft?.text ?? '') : send({ type: 'DONE' }))
+
+  const isComplete = now.matches({ voice: { on: { turn: { finishing: 'complete' } } } })
+  const sendSpoken = useEffectEvent(() => answer(draft?.text ?? ''))
+  useEffect(() => {
+    if (isComplete) sendSpoken()
+  }, [isComplete])
+
+  useKeys(now, send)
+  const card = useRef<HTMLElement>(null)
+  useLevel(card, turn === 'speaks' ? 'interviewer' : turn === 'listens' ? 'person' : null)
 
   const thread = interview.turns.filter(({ position }) => position === open.position)
   const before = thread.slice(0, -1)
@@ -63,14 +86,20 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
         <span role="timer" className={css.time}>
           {minutes(left)} left
         </span>
-        <End isOff={!isListening && !now.matches('failed')} end={() => send({ type: 'END' })} />
+        <End
+          isOff={!isListening && !now.matches({ interview: 'failed' })}
+          end={() => send({ type: 'END' })}
+        />
       </Bar>
       <main className={css.stack}>
         <Next interview={interview} position={open.position} />
         <section
+          ref={card}
           className={`${css.card} ${pairOf(skills, open.skill)}`}
           aria-label={`${place}, ${open.skill}`}
         >
+          {turn === 'speaks' && <div className={css.washFromTop} />}
+          {turn === 'listens' && <div className={css.washFromBelow} />}
           <div className={css.head}>
             <h1 className={css.skill}>{open.skill}</h1>
             <span className={css.place}>{place}</span>
@@ -91,9 +120,11 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
                   draft={draft}
                   change={change}
                   describedBy={id}
-                  isReadOnly={!isListening && !now.matches('offline')}
+                  isReadOnly={!isListening && !now.matches({ interview: 'offline' })}
                   wasSent={wasSent === open.number}
-                  send={() => answer(draft.text)}
+                  send={end}
+                  isSpoken={turn !== 'types'}
+                  firstOpen={now.context.pieces.find(({ text }) => text === null)?.number}
                 />
               )
             )}
@@ -103,27 +134,33 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
       </main>
       <footer className={css.foot}>
         <div className={css.footRow}>
-          <p role="status" className={css.state}>
-            {stateLine(now, left)}
-          </p>
+          <div className={css.state}>
+            <p role="status">{stateLine(now, left)}</p>
+            {turn === 'speaks' && <p>The interviewer speaks.</p>}
+          </div>
           {isStuck ? (
             <Button look="main" onPress={() => send({ type: 'TRY_AGAIN' })}>
               Try again
             </Button>
+          ) : turn === 'asks' ? (
+            <>
+              <Button look="main" onPress={() => send({ type: 'SEND_ANYWAY' })}>
+                Send without it
+              </Button>
+              <Button look="light" onPress={() => send({ type: 'GO_ON' })}>
+                Go on
+              </Button>
+            </>
           ) : (
             <>
-              <Button
-                look="main"
-                isPending={!isListening}
-                onPress={() => answer(draft?.text ?? '')}
-              >
-                Send answer
+              <Button look="main" isPending={!isListening || turn === 'finishes'} onPress={end}>
+                {turn === 'types' ? 'Send answer' : turn === 'speaks' ? 'Answer now' : 'I am done'}
               </Button>
               <Button
                 look="light"
                 isDisabled={!isListening || open.hint !== ''}
                 onPress={() => {
-                  field.current?.focus()
+                  if (turn === 'types') field.current?.focus()
                   send({ type: 'HINT', turn: open.number })
                 }}
               >
@@ -132,6 +169,30 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
               <Button look="light" isDisabled={!isListening} onPress={() => answer(null)}>
                 Skip
               </Button>
+              {/* A visitor has one typed question. */}
+              {interview.length === 'one' ? null : turn === 'types' ? (
+                <Button
+                  look="light"
+                  isDisabled={!isListening}
+                  isPending={now.matches({ voice: { on: 'opening' } })}
+                  onPress={() => {
+                    openMouth(voice)
+                    send({ type: 'VOICE_ON', choice: {} })
+                  }}
+                >
+                  Speak instead
+                </Button>
+              ) : (
+                <Button
+                  look="light"
+                  onPress={() => {
+                    send({ type: 'VOICE_OFF' })
+                    field.current?.focus()
+                  }}
+                >
+                  Type instead
+                </Button>
+              )}
             </>
           )}
           <Ways now={now} send={send} interview={interview} />
@@ -141,24 +202,60 @@ export function Question({ now, send, interview, open, draft, change }: Props) {
   )
 }
 
+/** Who does what in an interview by voice. */
+type Who = 'types' | 'speaks' | 'listens' | 'finishes' | 'asks' | 'waits'
+
+function turnOf(now: RoomNow): Who {
+  const is = (turn: 'speaking' | 'finishing') => now.matches({ voice: { on: { turn } } })
+  if (now.matches({ voice: 'off' }) || now.matches({ voice: { on: 'closing' } })) return 'types'
+  if (now.matches({ voice: { on: 'opening' } })) return 'types'
+  if (now.matches({ voice: { on: 'waiting' } })) return 'waits'
+  if (now.matches({ voice: { on: { turn: { finishing: 'asking' } } } })) return 'asks'
+  if (is('speaking')) return 'speaks'
+  return is('finishing') ? 'finishes' : 'listens'
+}
+
 /** One or two sentences that say who has the turn. Never if an answer is good. */
 function stateLine(now: RoomNow, left: number): string {
   const { interview, error, wentOn, step } = now.context
-  if (now.matches('failed')) {
+  if (now.matches({ interview: 'failed' })) {
     if (error) return `Your answer is saved. ${wordsFor(error)}`
     const problem = accountProblems[interview?.own_account_problem ?? '']
     if (problem) return `Your answer is saved. ${problem} How do you want to go on?`
     return 'Your answer is saved, but the interviewer does not answer now. Try again in a minute.'
   }
-  if (now.matches('offline')) return `${wordsFor(error)} Your text stays in this tab.`
-  if (now.matches('listening')) {
+  if (now.matches({ interview: 'offline' }))
+    return `${wordsFor(error)} Your text stays in this tab.`
+  if (now.matches({ interview: 'listening' })) {
     if (wentOn) return 'The interview went on in another window. Your text is not sent yet.'
     if (hasNoUnits(error)) return `${wordsFor(error)} Your text stays in this tab.`
     if (error) return wordsFor(error)
-    return left === 0 ? 'The time is over. Finish this answer.' : 'Your turn. Type your answer.'
+    return lineOfTurn(now, left)
   }
   const isReading = interview?.state === 'thinking' || step.do === 'answer'
   return isReading ? 'The interviewer reads your answer.' : 'One moment.'
+}
+
+function lineOfTurn(now: RoomNow, left: number): string {
+  const { trouble } = now.context
+  switch (turnOf(now)) {
+    // The voice itself says this to a person with a screen reader. Both at once are hard to hear.
+    case 'speaks':
+      return ''
+    case 'waits': // For the text of an old piece.
+    case 'finishes':
+      return 'Your words are on the way.'
+    case 'asks':
+      return 'One part of your answer has no text yet. Send without it?'
+    case 'types':
+      if (trouble) return troubles[trouble]
+      return left === 0 ? 'The time is over. Finish this answer.' : 'Your turn. Type your answer.'
+    default:
+      if (now.matches({ voice: { on: { turn: { hearing: 'countdown' } } } })) {
+        return `Your answer goes in ${numbers.countdown} seconds. Speak, tap or press a key to go on.`
+      }
+      return left === 0 ? 'The time is over. Finish this answer.' : 'Your turn. Speak.'
+  }
 }
 
 function useSecondsLeft(interview: Interview, heardAt: number): number {

@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { type RefObject, useLayoutEffect, useRef } from 'react'
 import { FieldError, Label, TextArea, TextField } from 'react-aria-components'
 import { type Draft, pasted, typed } from './draft'
 import * as css from './Room.css'
@@ -14,7 +14,7 @@ export function problemWith(text: string): string | undefined {
 }
 
 type Props = {
-  ref: Ref<HTMLTextAreaElement>
+  ref: RefObject<HTMLTextAreaElement | null>
   draft: Draft
   change: (next: (draft: Draft) => Draft) => void
   /** The question. A screen reader says it when the field gets the focus. */
@@ -23,14 +23,20 @@ type Props = {
   /** The person tried to send a text with a problem. */
   wasSent: boolean
   send: () => void
+  /** The person speaks. The field still takes keys, to correct a word. */
+  isSpoken: boolean
+  /** The number of the first spoken piece without a text. */
+  firstOpen: number | undefined
 }
 
 export function AnswerField({ ref, draft, change, describedBy, ...props }: Props) {
-  const { isReadOnly, wasSent, send } = props
+  const { isReadOnly, wasSent, send, isSpoken, firstOpen } = props
   const problem = wasSent ? problemWith(draft.text) : undefined
+  useSameCursor(ref, draft.pieces)
   return (
     <TextField
-      autoFocus
+      // By voice, the space key ends the answer. In the field it is a letter.
+      autoFocus={!isSpoken}
       className={css.answer}
       value={draft.text}
       onChange={(text) => change((old) => typed(old, text, Date.now()))}
@@ -53,8 +59,36 @@ export function AnswerField({ ref, draft, change, describedBy, ...props }: Props
           send()
         }}
       />
-      <p className={css.keys}>Ctrl or Cmd with Enter sends it.</p>
+      {firstOpen ? (
+        <p key={firstOpen} className={css.onTheWay}>
+          More text is on its way.
+        </p>
+      ) : (
+        <p className={css.keys}>
+          {isSpoken ? 'The space key ends your answer.' : 'Ctrl or Cmd with Enter sends it.'}
+        </p>
+      )}
       <FieldError className={css.problem}>{problem}</FieldError>
     </TextField>
   )
+}
+
+/** New spoken words come at the end. A person who corrects a word keeps the place of the cursor. */
+function useSameCursor(ref: RefObject<HTMLTextAreaElement | null>, pieces: number) {
+  const place = useRef([0, 0])
+  const last = useRef(pieces)
+  useLayoutEffect(() => {
+    const field = ref.current
+    if (!field) return
+    if (last.current !== pieces && document.activeElement === field) {
+      field.setSelectionRange(place.current[0] ?? 0, place.current[1] ?? 0)
+    }
+    last.current = pieces
+    const look = () => {
+      place.current = [field.selectionStart, field.selectionEnd]
+    }
+    look()
+    document.addEventListener('selectionchange', look)
+    return () => document.removeEventListener('selectionchange', look)
+  }, [ref, pieces])
 }

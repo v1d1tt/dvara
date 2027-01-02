@@ -8,7 +8,7 @@ from typing import Any
 
 import httpx
 
-from ai.models import GEMINI, LISTENER
+from ai.models import GEMINI
 
 type Play = Callable[[dict[str, Any]], httpx.Response | Exception | float]
 
@@ -21,6 +21,7 @@ class FakeAI:
         self.shown: dict[int, int] = {}
         self.false_sentence = 0
         self.sentence = "You mentioned that the threads wait."
+        self.words = "Both threads wait."
         self.plays: dict[str, list[Play]] = {}
         self.calls: list[tuple[str, dict[str, Any], httpx.Request]] = []
 
@@ -34,9 +35,10 @@ class FakeAI:
         return sum(is_bridge(request) for _, _, request in self.calls)
 
     async def handle(self, _: object, request: httpx.Request) -> httpx.Response:
-        body = json.loads(await request.aread())
-        # Only the listener has its name in the address.
-        model = body.get("model") or LISTENER
+        sent = await request.aread()
+        _, run, listener = request.url.path.partition("/ai/run/")
+        body = json.loads(sent) if sent.startswith(b"{") else {}
+        model = listener or body["model"]
         self.calls.append((model, body, request))
         kind = "bridge" if is_bridge(request) else model
         plays = self.plays.get(kind, [])
@@ -48,12 +50,12 @@ class FakeAI:
             if isinstance(result, httpx.Response):
                 return result
             await asyncio.sleep(result)
+        if run:
+            return hears(self.words)
+        if request.url.path.endswith("/audio/transcriptions"):
+            return httpx.Response(200, json={"text": self.words})
         if kind == "bridge":
             return text(self.sentence, units=2)
-        if model == LISTENER:
-            return httpx.Response(
-                200, json={"result": {"text": ""}}, headers={"cf-ai-neurons": "1.6"}
-            )
         if request.url.host == "openrouter.ai":  # It knows no units.
             return httpx.Response(200, content=self.text_judge().content)
         return self.gemini(body) if model == GEMINI else self.text_judge()
@@ -82,6 +84,11 @@ def is_bridge(request: httpx.Request) -> bool:
 
 def text(content: str | None, units: float = 0) -> httpx.Response:
     body = {"choices": [{"message": {"content": content}}]}
+    return httpx.Response(200, json=body, headers={"cf-ai-neurons": str(units)})
+
+
+def hears(words: object, units: float = 5) -> httpx.Response:
+    body = {"result": {"text": words}, "success": True}
     return httpx.Response(200, json=body, headers={"cf-ai-neurons": str(units)})
 
 

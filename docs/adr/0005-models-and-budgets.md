@@ -83,6 +83,8 @@ In the depth test one call to GLM took 22 s, and one to Gemma 9 s. So the time l
 
 **Speech at OpenRouter.** Whisper large v3 turbo is there with `POST /api/v1/audio/transcriptions`, and some of its providers keep no data (looked up on 2027-01-02). So an interview by voice can run on the own account too. Each call to OpenRouter sends `data_collection: deny` and `zdr: true`.
 
+Slice 4 built it from the documentation. No real account has tried it yet. An interview on an own account never uses our listener.
+
 **Schedules.** Each one runs once a day. Two pages of the Vercel documentation say different things about the free plan: [one](https://vercel.com/docs/schedules/configuration) allows shorter times with a window of 15 minutes, and [the older one](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing) allows one run a day and stops the deployment else. So the clean-up has two daily schedules, at 00:00 and 12:00 UTC.
 
 ## Consequences
